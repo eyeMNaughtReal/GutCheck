@@ -70,3 +70,7 @@ See [release compliance supporting material](RELEASE_COMPLIANCE.md). Public [ter
 Owner confirmed that GutCheck remains the development name and will be replaced before submission. See [name-neutral store metadata and rebrand checklist](STORE_METADATA.md). Apple's current Regulated Medical Devices declaration requirements must be assessed for intended categories, medical content and storefronts. Do not assume that a personal journal is exempt or that it is a regulated medical device.
 
 Portable checks: `bash scripts/test-core-models.sh` now includes separate provider-consent assertions. `python3 scripts/check-privacy-source.py` checks initial manifest structure, matching policy versions and local website links; it is not an archive or compliance validator. Do not treat success as clearance to submit. Verify all actual data flows, final name, published pages, provider rights/retention and required declarations first.
+
+## Review and accessibility handoff
+
+See [App Review, accessibility and security test handoff](REVIEW_AND_ACCESSIBILITY.md) for draft reviewer instructions and test cases. No accessibility label or regulatory classification has been finalized. Local erasure, key rotation, reminder ownership and snapshot race fixes are source changes requiring iOS verification.
