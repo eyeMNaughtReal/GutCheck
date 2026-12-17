@@ -42,6 +42,9 @@ struct SettingsView: View {
                     Button { showWalkthrough = true } label: {
                         Label("Explore GutCheck", systemImage: "book.circle")
                     }
+                    Button { GutCheckFirstUseTip.resetAll() } label: {
+                        Label("Show contextual tips again", systemImage: "lightbulb")
+                    }
                 }
                 Section("Preferences") {
                     NavigationLink(value: SettingsRoute.language) {
