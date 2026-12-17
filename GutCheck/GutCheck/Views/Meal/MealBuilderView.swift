@@ -22,7 +22,6 @@ struct MealBuilderView: View {
     @State private var showingVoiceLogging = false
     @State private var editingFoodItem: FoodItem?
 @State private var loadError: String? = nil
-    @State private var riskService = MealRiskPredictionService.shared
     @State private var dietaryRestrictions: [DietaryRestriction]?
     @State private var dietaryProfileFailed = false
 
@@ -171,11 +170,13 @@ struct MealBuilderView: View {
                         dietaryReview.padding(.horizontal)
                     }
 
-                    // Risk assessment card
-                    if !mealService.currentMeal.isEmpty,
-                       let assessment = riskService.predictRisk(for: mealService.currentMeal) {
-                        MealRiskAssessmentCard(assessment: assessment)
-                            .padding(.horizontal)
+                    if !mealService.currentMeal.isEmpty {
+                        GutCheckWellnessCard {
+                            Text("Ingredient observations").font(.headline)
+                            Text("Review recorded ingredients and known dietary restrictions. GutCheck cannot predict whether eating this meal will cause symptoms.")
+                                .font(.footnote)
+                        }
+                        .padding(.horizontal)
                     }
                     
                     // Food items
@@ -420,7 +421,6 @@ struct MealBuilderView: View {
                 dietaryRestrictions = nil
                 dietaryProfileFailed = true
             }
-            await riskService.loadHistoricalData()
         }
         .alert("Failed to Load Meal", isPresented: .constant(loadError != nil)) {
             Button("OK") { loadError = nil; dismiss() }
