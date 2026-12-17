@@ -203,7 +203,6 @@ import Foundation
             if recentItems.count > 10 {
                 recentItems.removeLast()
             }
-            saveRecentItems()
         }
         
         // Add to unified meal builder service
@@ -231,91 +230,4 @@ import Foundation
         recentItems = []
     }
     
-    private func loadSampleRecentItems() {
-        recentItems = [
-            FoodItem(
-                name: "Steel Cut Oatmeal",
-                quantity: "1 cup cooked",
-                estimatedWeightInGrams: 240.0,
-                ingredients: ["steel cut oats", "water"],
-                allergens: ["Gluten"],
-                nutrition: NutritionInfo(
-                    calories: 158,
-                    protein: 6.0,
-                    carbs: 27.0,
-                    fat: 3.0,
-                    fiber: 4.0,
-                    sugar: 1.0,
-                    sodium: 9.0
-                ),
-                nutritionDetails: [
-                    "calories": "158",
-                    "protein": "6.0",
-                    "total_carbohydrate": "27.0",
-                    "total_fat": "3.0",
-                    "dietary_fiber": "4.0",
-                    "sugars": "1.0",
-                    "sodium": "9.0",
-                    "iron_dv": "10",
-                    "magnesium_mg": "63"
-                ]
-            ),
-            FoodItem(
-                name: "Organic Free-Range Chicken Breast",
-                quantity: "6 oz",
-                estimatedWeightInGrams: 170.0,
-                ingredients: ["chicken breast"],
-                allergens: [],
-                nutrition: NutritionInfo(
-                    calories: 280,
-                    protein: 54.0,
-                    carbs: 0.0,
-                    fat: 6.0,
-                    fiber: 0.0,
-                    sugar: 0.0,
-                    sodium: 126.0
-                ),
-                nutritionDetails: [
-                    "calories": "280",
-                    "protein": "54.0",
-                    "total_carbohydrate": "0.0",
-                    "total_fat": "6.0",
-                    "sodium": "126.0",
-                    "vitamin_b6_mg": "1.6",
-                    "niacin_mg": "22.6",
-                    "phosphorus_mg": "259"
-                ]
-            ),
-            FoodItem(
-                name: "Plain Greek Yogurt",
-                quantity: "1 cup",
-                estimatedWeightInGrams: 245.0,
-                ingredients: ["cultured pasteurized nonfat milk", "live active cultures"],
-                allergens: ["Dairy"],
-                nutrition: NutritionInfo(
-                    calories: 150,
-                    protein: 20.0,
-                    carbs: 9.0,
-                    fat: 4.0,
-                    fiber: 0.0,
-                    sugar: 9.0,
-                    sodium: 65.0
-                ),
-                nutritionDetails: [
-                    "calories": "150",
-                    "protein": "20.0",
-                    "total_carbohydrate": "9.0",
-                    "total_fat": "4.0",
-                    "sugars": "9.0",
-                    "sodium": "65.0",
-                    "calcium_dv": "25",
-                    "vitamin_b12_mcg": "1.4"
-                ]
-            )
-        ]
-    }
-
-    private func saveRecentItems() {
-        // In a real app, save to UserDefaults or Core Data
-    }
 }
