@@ -29,6 +29,7 @@ struct DeleteAccountView: View {
                     Image(systemName: "exclamationmark.triangle")
                         .font(.system(size: 64))
                         .foregroundStyle(.red)
+                    .accessibilityHidden(true)
                     
                     Text("Delete All Your Data")
                         .font(.title.bold())
@@ -46,11 +47,11 @@ struct DeleteAccountView: View {
                         .foregroundStyle(.red)
                     
                     VStack(alignment: .leading, spacing: 8) {
-                        WarningRow(icon: "trash", text: "All your health data will be permanently deleted")
+                        WarningRow(icon: "trash", text: "Your local GutCheck journal will be erased")
                         WarningRow(icon: "chart.bar", text: "All insights and patterns will be lost")
                         WarningRow(icon: "calendar", text: "Your meal and symptom history will be erased")
-                        WarningRow(icon: "person.crop.circle", text: "Your profile and settings will be removed")
-                        WarningRow(icon: "iphone", text: "This is the only copy — nothing is stored anywhere else")
+                        WarningRow(icon: "person.crop.circle", text: "Your local profile and journal preferences will be reset")
+                        WarningRow(icon: "iphone", text: "Previously shared reports, Apple Health, Reminders, Photos and older backups are not erased here")
                     }
                 }
                 .padding()
@@ -67,7 +68,7 @@ struct DeleteAccountView: View {
                         DataRow(icon: "heart", text: "Symptom tracking and health patterns")
                         DataRow(icon: "chart.bar", text: "Insights and correlations")
                         DataRow(icon: "person", text: "User profile and preferences")
-                        DataRow(icon: "gear", text: "App settings and configurations")
+                        DataRow(icon: "gear", text: "Journal and reminder preferences")
                     }
                 }
                 .padding()
@@ -110,7 +111,7 @@ struct DeleteAccountView: View {
             }
             Button("Cancel", role: .cancel) { }
         } message: {
-            Text("Are you absolutely sure? This permanently erases everything "
+            Text("This erases your local GutCheck journal "
                  + "recorded on this device and cannot be undone.")
         }
         .alert(alertTitle, isPresented: $showingAlert) {
@@ -133,13 +134,13 @@ struct DeleteAccountView: View {
                 
                 await MainActor.run {
                     alertTitle = "Data Deleted"
-                    alertMessage = "Everything recorded on this device has been erased."
+                    alertMessage = "Local GutCheck records were erased. External copies and Apple service records may remain."
                     showingAlert = true
                 }
             } catch {
                 await MainActor.run {
                     alertTitle = "Deletion Failed"
-                    alertMessage = error.localizedDescription
+                    alertMessage = "Deletion could not be completed. Some records may already have been removed. Retry or contact support."
                     showingAlert = true
                     isDeleting = false
                 }
