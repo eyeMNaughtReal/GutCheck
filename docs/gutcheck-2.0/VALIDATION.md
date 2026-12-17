@@ -80,3 +80,9 @@ Full iOS compilation, UI/physical-device testing, encrypted storage and upgrade 
 - Repeat with `bash scripts/test-core-models.sh`. CI runs the portable checks before the mandatory SDK gate. These checks do not establish complete app correctness.
 - New report tests and updated dashboard/insights expectations await Xcode execution. Verify actual data selection and privacy independently from CSV serialization; test UIKit PDF pagination and all output formats on iOS.
 - Subscription infrastructure is disabled; no paid restrictions or live product IDs configured. Review [pre-test handoff](PRE_TEST_HANDOFF.md) for first-build and release gates.
+
+## Final pre-test handoff verification
+
+- Recompiled matching committed Foundation-only model blobs and separately recompiled the nutrient calculator with fixture models using Swift 6.2.1. All standalone assertions passed. GitHub Actions run [767](https://github.com/eyeMNaughtReal/GutCheck/actions/runs/50112647624) also passed the portable model step at `932233f` and failed the mandatory SDK gate before iOS compilation.
+- Verify calendar entry indicators without legacy trigger overlays, recorded-dose-only dashboard activity, and local erase of private records, caches and Spotlight index. No deletion from Apple Health or exported files is implied.
+- Use `bash scripts/test-ios.sh` for preflight and `bash scripts/test-ios.sh SIMULATOR_UDID` to build and run unit tests on a compatible Mac. No destructive simulator operation is included. Full app build remains unverified; the first test cycle is the next milestone.
