@@ -19,6 +19,19 @@ enum FoodInputSource: String, Codable {
     case ai
 }
 
+// MARK: - Recorded preparation
+enum FoodPreparation: String, Codable, CaseIterable, Identifiable {
+    case raw = "Raw"
+    case boiled = "Boiled"
+    case steamed = "Steamed"
+    case baked = "Baked"
+    case grilled = "Grilled"
+    case fried = "Fried"
+    case fermented = "Fermented"
+    case other = "Other"
+    var id: String { rawValue }
+}
+
 // MARK: - Food Item
 struct FoodItem: Identifiable, Codable, Hashable, Equatable {
     var nutritionDetails: [String: String] = [:]
@@ -52,6 +65,9 @@ struct FoodItem: Identifiable, Codable, Hashable, Equatable {
     /// rather than being read back out of `quantity`, which is display text.
     var servingCount: Double? = nil
 
+    /// User-recorded preparation. Nil for existing or unspecified items.
+    var preparation: FoodPreparation? = nil
+
     init(
         id: String = UUID().uuidString,
         name: String,
@@ -66,7 +82,8 @@ struct FoodItem: Identifiable, Codable, Hashable, Equatable {
         nutritionDetails: [String: String] = [:],
         servingOptions: [ServingOption]? = nil,
         selectedServing: ServingOption? = nil,
-        servingCount: Double? = nil
+        servingCount: Double? = nil,
+        preparation: FoodPreparation? = nil
     ) {
         self.id = id
         self.name = name
@@ -82,6 +99,7 @@ struct FoodItem: Identifiable, Codable, Hashable, Equatable {
         self.servingOptions = servingOptions
         self.selectedServing = selectedServing
         self.servingCount = servingCount
+        self.preparation = preparation
     }
 
     /// The weight `nutrition` currently describes, when it is known.
