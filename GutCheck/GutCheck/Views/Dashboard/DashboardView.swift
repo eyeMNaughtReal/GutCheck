@@ -51,6 +51,9 @@ struct DashboardView: View {
                     // GutCheck 2.0 welcome scene; existing greeting retains profile access.
                     GutCheckTodayHero()
 
+                    GutCheckFirstUseTip(id: "today", title: "Start with one entry",
+                        message: "Use Quick log to record food, digestive symptoms or a medication dose. Return here to see your day at a glance.", icon: "house")
+
                     GutCheckWellnessCard {
                         Text("Quick log")
                             .font(.title3.weight(.semibold))
