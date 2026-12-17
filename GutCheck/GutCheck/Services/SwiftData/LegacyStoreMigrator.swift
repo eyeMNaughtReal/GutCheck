@@ -94,6 +94,20 @@ final class LegacyStoreMigrator {
         return result
     }
 
+    /// Called only after the user explicitly confirms erasing all local data.
+    /// Retaining this source after an erase would leave old health data behind.
+    func eraseLegacyStore() throws {
+        let legacyURL = NSPersistentContainer.defaultDirectoryURL()
+            .appendingPathComponent(Self.legacyStoreName)
+        for suffix in ["", "-wal", "-shm", "-journal"] {
+            let url = URL(fileURLWithPath: legacyURL.path + suffix)
+            if FileManager.default.fileExists(atPath: url.path) {
+                try FileManager.default.removeItem(at: url)
+            }
+        }
+        UserDefaults.standard.set(true, forKey: Self.completionKey)
+    }
+
     private func loadExistingIDs() -> ExistingIDs {
         let context = SwiftDataStack.shared.context
         var ids = ExistingIDs()
