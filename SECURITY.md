@@ -4,10 +4,10 @@
 
 | Version | Supported |
 |---------|-----------|
-| Latest (main branch) | ✅ |
-| Older releases | ❌ |
+| Current development branches | Reports accepted; no production support commitment |
+| Public App Store releases | Not established for GutCheck 2.0 |
 
-Only the current `main` branch receives security fixes. If you are running an older build, please update to the latest release before reporting.
+GutCheck 2.0 is a pre-validation development project. Do not infer a supported public release from a branch or tag.
 
 ## Reporting a Vulnerability
 
@@ -19,7 +19,7 @@ To report a security issue, use GitHub's private vulnerability reporting:
 2. Click **"Report a vulnerability"**
 3. Fill in the details of the issue
 
-This keeps the report private until a fix is ready and coordinated disclosure can happen.
+If private reporting is unavailable, contact gutcheckapp@protonmail.com with a brief, non-sensitive description. Do not send credentials, real medical records or full journal exports. Confirm mailbox access before launch. Coordinate disclosure privately.
 
 ### What to Include
 
@@ -29,7 +29,7 @@ A good report includes:
 - The affected file(s), function(s), or component(s)
 - Any suggested remediation if you have one
 
-## Response Timeline
+## Proposed response targets (not an SLA)
 
 | Stage | Target |
 |-------|--------|
@@ -42,7 +42,7 @@ A good report includes:
 
 This policy applies to the GutCheck iOS application source code and CI/CD workflows contained in this repository.
 
-**Out of scope:** Third-party dependencies. The app currently declares none — it uses only platform frameworks — but if that changes, please report issues in a dependency directly to its maintainers.
+**Out of scope:** Third-party dependencies. The 2.0 package lockfile contains no pins. Report provider-specific issues to the relevant maintainer; also report any potential GutCheck data exposure privately.
 
 ## Preferred Languages
 
