@@ -50,3 +50,7 @@ Each provider: release status BLOCKED; evidence owner pending; privacy/terms rep
 - https://www.hhs.gov/hipaa/for-professionals/faq/does-hipaa-require-a-covered-entity-to-enter-into-a-business-associate-agreement.html
 - https://www.fda.gov/medical-devices/digital-health-center-excellence/device-software-functions-including-mobile-medical-applications
 - https://developer.apple.com/app-store/review/guidelines/
+
+## Planned sponsorships
+
+Owner approved a limited advertising-supported Free tier and ad-free Plus. No active ad SDK, tracking or sponsorship. Prefer static reviewed creative with no health-based targeting or individual tracking; review the actual architecture, applicable law, sponsor terms and revised notices before activation. Current policy v2.5 is a pre-release draft, not a separate consumer-health policy or compliance determination. See ADVERTISING_PLAN.md.
