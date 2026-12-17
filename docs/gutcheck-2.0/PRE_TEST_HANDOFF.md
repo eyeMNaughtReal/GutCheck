@@ -53,3 +53,10 @@ Exact committed WellnessJournal, DigestiveTrendSummary and HealthcareReport mode
 ## Draft store description (not published)
 
 GutCheck helps you keep a record of meals, ingredients, digestive symptoms, bowel movements and medications in one journal. Explore patterns in your recorded history, review nutritional information and possible ingredient associations, and prepare selected observations to discuss with a healthcare professional. GutCheck is designed around local journal storage and optional sharing. It does not diagnose digestive conditions or determine whether a food or medication is safe for you.
+
+## Final pre-test cleanup
+
+- Legacy meal risk badges, meal suggestions, background predictions and calendar trigger coloring are disabled in the normal experience; older implementation and stored snapshots remain for compatibility and regression review.
+- Local erase now clears derived analysis caches and requests removal of Spotlight items. Verify completion, reminder behavior and external copies on-device.
+- Local test entrypoint: `bash scripts/test-ios.sh` checks the Mac SDK and local credentials and lists available simulators. Run `bash scripts/test-ios.sh SIMULATOR_UDID` with a disposable iOS 27+ iPhone simulator to build and run the unit tests with isolated DerivedData and a result bundle. It does not erase the simulator, overwrite credentials, or upload logs. The iOS invocation has not been executed in this environment.
+- GitHub Actions run [767](https://github.com/eyeMNaughtReal/GutCheck/actions/runs/50112647624) at commit `932233f`: portable core-model checks passed; mandatory iOS 27 SDK gate failed, so the iOS compile and unit-test steps were skipped. Subsequent cleanup commits are not yet iOS-validated.
