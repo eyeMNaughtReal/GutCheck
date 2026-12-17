@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct AppRoot: View {
+    @AppStorage(GutCheckWalkthrough.completionKey) private var walkthroughVersion = 0
+    @State private var showWalkthrough = false
     @State private var router = AppRouter.shared
     @State private var refreshManager = RefreshManager.shared
     @Environment(LocalUserService.self) var userService
@@ -82,10 +84,23 @@ struct AppRoot: View {
 
         .environment(router)
         .environment(refreshManager)
+        .task {
+            if walkthroughVersion < GutCheckWalkthrough.version && router.activeSheet == nil {
+                showWalkthrough = true
+            }
+        }
+        .fullScreenCover(isPresented: $showWalkthrough) {
+            GutCheckWalkthrough {
+                walkthroughVersion = GutCheckWalkthrough.version
+                showWalkthrough = false
+            }
+            .interactiveDismissDisabled()
+        }
     }
 }
 
 private struct GutCheckLogHub: View {
+    @State private var showingDose = false
     @Environment(AppRouter.self) private var router
     @Environment(\.colorScheme) private var scheme
 
@@ -106,10 +121,22 @@ private struct GutCheckLogHub: View {
                         Label("Symptoms and bowel movements", systemImage: "heart.text.square")
                     }
                     .buttonStyle(GutCheckPrimaryButtonStyle())
+                    Button {
+                        showingDose = true
+                    } label: {
+                        Label("Log medication dose", systemImage: "pills.fill")
+                    }
+                    .buttonStyle(GutCheckPrimaryButtonStyle())
+                    NavigationLink {
+                        MedicationListView()
+                    } label: {
+                        Label("Manage medications", systemImage: "list.bullet")
+                            .frame(minHeight: 44)
+                    }
                     NavigationLink {
                         MedicationCalendarView()
                     } label: {
-                        Label("Medication history and doses", systemImage: "pills")
+                        Label("Medication history", systemImage: "clock")
                             .frame(minHeight: 44)
                     }
                     NavigationLink {
@@ -125,6 +152,7 @@ private struct GutCheckLogHub: View {
         }
         .background(GutCheckBrand.background(scheme))
         .navigationTitle("Log")
+        .sheet(isPresented: $showingDose) { LogMedicationDoseView() }
     }
 }
 
