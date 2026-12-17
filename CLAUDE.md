@@ -1,5 +1,9 @@
 # GutCheck — Working Instructions
 
+## GutCheck 2.0 working branch — current priority
+
+For the current redesign, work only on `gutcheck-2.0` until the owner requests integration. No merge into `development` or `main` before full Xcode validation and branch reconciliation. See [CURRENT_STATUS.md](docs/gutcheck-2.0/CURRENT_STATUS.md), [MASTER_PLAN.md](docs/gutcheck-2.0/MASTER_PLAN.md) and [VALIDATION.md](docs/gutcheck-2.0/VALIDATION.md). The older branch procedures below apply to normal release work, not the isolated redesign.
+
 ## Branching and release flow
 
 Two long-lived branches:
@@ -7,7 +11,7 @@ Two long-lived branches:
 - **`development`** — where normal work lands
 - **`main`** — release branch, kept in sync with `development` on request
 
-Both are protected: changes arrive via pull request, force-push and deletion are blocked. A direct `git push` to either will be rejected, so always open a PR.
+Use pull requests for normal release work; verify actual branch protection and permissions before integration. Never force-push or delete either branch.
 
 ### Normal work
 
@@ -95,8 +99,8 @@ Because the bot commits to `development`, a release will usually carry a changel
 
 ## Verification
 
-- **Build before every commit.** `xcodebuild build -project GutCheck.xcodeproj -scheme GutCheck -destination 'platform=iOS Simulator,name=iPhone 16 Pro'` from `GutCheck/`. If that simulator is not installed, use whichever iPhone is — but say which one you used.
-- **CI runs no tests.** `Build and Test` only builds — the test files never execute. Do not describe something as "tested" when it has only compiled.
+- **Build and test on a compatible Mac before merging or releasing.** GutCheck 2.0 requires Xcode with iOS 27 SDK. Use `bash scripts/test-ios.sh` from the repository root to check prerequisites and list devices, then supply an available iOS 27+ simulator UDID. Source-only documentation changes may be committed on the isolated branch with verification limits recorded.
+- **2.0 CI:** privacy/website preflight and portable model checks precede a mandatory SDK gate; iOS build and unit tests are configured but skipped if the SDK is unavailable. Check actual job steps, not just run status. UI/device testing remains separate.
 - **Run the change on the simulator before pushing.** Not "does it compile" — actually drive the app to the screen the change affects and confirm the new behaviour with your own eyes. A green build says nothing about whether the fix worked: the sodium unit bug compiled fine for months while displaying `0 mg`.
   - Reproduce the original problem first where you can, so "fixed" means something.
   - **Verify UI changes in both light and dark.** Dark mode has already caught bugs light mode hid.
@@ -105,9 +109,9 @@ Because the bot commits to `development`, a release will usually carry a changel
 
 ## Project specifics
 
-- **Dependencies:** exactly one direct Swift package — `firebase-ios-sdk`. Everything else in `Package.resolved` is transitive, with versions decided by Firebase's manifest. Editing those entries does nothing; SPM overwrites them on the next resolve. CI enforces this via `-onlyUsePackageVersionsFromResolvedFile`, so lockfile drift fails the build.
-- **Secrets:** `Secrets.swift` and `GoogleService-Info.plist` are gitignored; CI generates mock versions. Never commit real credentials, and never use a placeholder that matches a real key format — a dummy shaped like `AIza…` will trip secret scanning and cost time.
-- **Design tokens** live in `ColorTheme.swift` and `Typography.swift`. Use them rather than raw `Color.red` or `.font(.headline)`. There is no `docs/design.md` yet.
+- **Dependencies:** the current 2.0 `Package.resolved` has no pins; Firebase is not part of the intended architecture. Verify project package references and final linked frameworks before claiming no third-party code.
+- **Secrets:** `GutCheck/GutCheck/Secrets.swift` is a local USDA credential configuration; CI creates a mock when needed. Never commit production credentials, journal data or signing material. Do not add Firebase configuration for 2.0. Release external lookup remains default-deny pending provider review.
+- **Design tokens** live in `ColorTheme.swift` and `Typography.swift`. Use them rather than raw `Color.red` or `.font(.headline)`. See `docs/gutcheck-2.0/DESIGN_SYSTEM.md`.
 - **Backgrounds:** every root view needs `.background(ColorTheme.background)`, and `List`/`Form` also need `.scrollContentBackground(.hidden)` or they paint the system background over it and render black.
 
 ## Working style
