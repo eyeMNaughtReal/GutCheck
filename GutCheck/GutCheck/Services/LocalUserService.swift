@@ -189,6 +189,7 @@ import SwiftData
             // Encrypted loose files written by earlier versions, plus any
             // cached profile image, live outside the store.
             try await LocalStorageService.shared.clearAllPrivateData()
+            try LegacyStoreMigrator.shared.eraseLegacyStore()
             HealthKitSyncManager.shared.clearLocalSnapshot()
             if let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
                 let images = documents.appendingPathComponent("ProfileImages", isDirectory: true)
