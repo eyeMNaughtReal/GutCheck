@@ -6,7 +6,8 @@ struct MedicationReferenceView: View {
     let journalMealContext: MedicationMealContext?
     @State private var query: String
     @State private var submittedQuery = ""
-    @AppStorage(ExternalLookupProvider.dailyMed.preferenceKey) private var dailyMedAllowed = false
+    @AppStorage(ExternalLookupProvider.dailyMed.preferenceKey) private var dailyMedConsent = false
+    private var dailyMedAllowed: Bool { dailyMedConsent && ExternalLookupProvider.dailyMed.isAvailableInBuild }
     @State private var results: [DailyMedLabel] = []
     @State private var currentPage = 0
     @State private var hasMore = false
@@ -46,7 +47,7 @@ struct MedicationReferenceView: View {
                         .font(.footnote)
                     NavigationLink("Manage online lookup permissions") { ExternalLookupSettingsView() }
                     if !dailyMedAllowed {
-                        Text("DailyMed lookup is off. You can still record medications manually.").font(.footnote)
+                        Text("DailyMed lookup is off or unavailable in this build. You can still record medications manually.").font(.footnote)
                     }
                     TextField("Generic or brand medication name", text: $query)
                         .textFieldStyle(.roundedBorder)
