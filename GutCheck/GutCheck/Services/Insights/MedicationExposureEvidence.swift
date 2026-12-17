@@ -44,6 +44,24 @@ enum MedicationExposureCalculator {
         }.sorted { $0.medicationName == $1.medicationName ? $0.id < $1.id : $0.medicationName < $1.medicationName }
     }
 
+    /// Restrict the same comparison to meals matching each compound. This is
+    /// contextual stratification, not an interaction or causal estimate.
+    static func compoundContext(doses: [MedicationDoseLog], meals: [Meal], symptoms: [Symptom],
+                                observationEnd: Date) -> [String: [MedicationMealContext]] {
+        let unique = meals.deduplicatedKeepingNewest()
+        var grouped: [String: [Meal]] = [:]
+        for meal in unique {
+            for definition in CompoundExposureCatalog.candidates(for: meal) {
+                grouped[definition.id, default: []].append(meal)
+            }
+        }
+        return grouped.reduce(into: [:]) { result, pair in
+            let context = mealContext(doses: doses, meals: pair.value,
+                                      symptoms: symptoms, observationEnd: observationEnd)
+            if !context.isEmpty { result[pair.key] = context }
+        }
+    }
+
     static func mealContext(doses: [MedicationDoseLog], meals: [Meal], symptoms: [Symptom],
                             observationEnd: Date) -> [MedicationMealContext] {
         let eligible = meals.deduplicatedKeepingNewest().filter {
