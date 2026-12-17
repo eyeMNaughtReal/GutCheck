@@ -15,6 +15,7 @@ import HealthKit
     static let shared = HealthKitSyncManager()
 
     var latestHealthData: UserHealthData?
+    private var generation = UUID()
 
     private let syncInterval: TimeInterval = 15 * 60 // 15 minutes
     private let authorizedKey   = "healthKitEverAuthorized"
@@ -57,7 +58,12 @@ import HealthKit
             return
         }
 
-        guard let data = await HealthKitManager.shared.fetchUserHealthData() else {
+        let requestedGeneration = generation
+        guard let data = await HealthKitManager.shared.fetchUserHealthData(),
+              requestedGeneration == generation,
+              UserDefaults.standard.bool(forKey: authorizedKey),
+              UserDefaults.standard.bool(forKey: "healthKitSyncEnabled"),
+              !LocalUserService.shared.isLoading else {
             return
         }
 
@@ -68,6 +74,7 @@ import HealthKit
     }
 
     func clearLocalSnapshot() {
+        generation = UUID()
         latestHealthData = nil
         purgeLegacySnapshotIfNeeded()
         UserDefaults.standard.removeObject(forKey: lastSyncKey)
