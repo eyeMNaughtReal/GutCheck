@@ -11,6 +11,8 @@ struct WellnessEntryView: View {
     @State private var severity: Int?
     @State private var notes = ""
     @State private var loaded = false
+    @State private var existingRecord = false
+    @State private var confirmDelete = false
     @State private var error: String?
     @State private var recordID = UUID()
 
@@ -66,6 +68,11 @@ struct WellnessEntryView: View {
                 Section("Notes (optional)") {
                     TextField("Anything else you want to record", text: $notes, axis: .vertical)
                 }
+                if existingRecord && loaded {
+                    Section {
+                        Button("Delete entry", role: .destructive) { confirmDelete = true }
+                    }
+                }
                 if let error {
                     Section {
                         Text(error).foregroundStyle(.secondary)
@@ -87,6 +94,12 @@ struct WellnessEntryView: View {
                 }
             }
             .task { if !loaded { load() } }
+            .confirmationDialog("Delete this journal entry?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                Button("Delete entry", role: .destructive) { deleteEntry() }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("This removes only this recorded symptom or check-in.")
+            }
         }
     }
 
@@ -99,11 +112,25 @@ struct WellnessEntryView: View {
                 severity = existing.discomfort
                 notes = existing.notes
             }
+            existingRecord = mode == .symptom
+                ? journal.symptoms.contains { $0.id == recordID }
+                : journal.checkIns.contains { $0.id == recordID }
             loaded = true
             error = nil
         } catch {
             loaded = false
             self.error = "Your wellness journal could not be opened. Existing records have not been overwritten."
+        }
+    }
+
+    private func deleteEntry() {
+        guard loaded, existingRecord else { return }
+        do {
+            if mode == .symptom { try store.deleteSymptom(id: recordID) }
+            else { try store.deleteCheckIn(id: recordID) }
+            dismiss()
+        } catch {
+            self.error = "Could not delete this entry. Please try again."
         }
     }
 
