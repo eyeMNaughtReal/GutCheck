@@ -160,6 +160,7 @@ struct SettingsView: View {
                 }
                 
                 Section("Privacy & Security") {
+                    NavigationLink("Online lookup permissions") { ExternalLookupSettingsView() }
                     NavigationLink(value: SettingsRoute.privacyPolicy) {
                         HStack {
                             Image(systemName: "lock.shield")
