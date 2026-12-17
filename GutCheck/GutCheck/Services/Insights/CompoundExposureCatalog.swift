@@ -63,8 +63,11 @@ enum CompoundExposureCatalog {
         definitions.filter { !matchedSources(for: $0, in: meal).isEmpty }
     }
 
-    static func evidence(meals: [Meal], symptoms: [Symptom], observationEnd: Date) -> [FoodExposureEvidence] {
-        FoodExposureCalculator.calculate(meals: meals, symptoms: symptoms, observationEnd: observationEnd) { meal in
+    static func evidence(meals: [Meal], symptoms: [Symptom], observationEnd: Date,
+                         window: ClosedRange<TimeInterval> = 7200...28800,
+                         generalSymptoms: [GeneralSymptomEntry] = []) -> [FoodExposureEvidence] {
+        FoodExposureCalculator.calculate(meals: meals, symptoms: symptoms, observationEnd: observationEnd,
+                                         window: window, generalSymptoms: generalSymptoms) { meal in
             candidates(for: meal).map(\.name)
         }
     }
