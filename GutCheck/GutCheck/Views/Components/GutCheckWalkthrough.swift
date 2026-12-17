@@ -24,7 +24,7 @@ struct GutCheckWalkthrough: View {
         .init(title: "Make logging easy.", subtitle: "Record what you actually ate and how you felt, at your own pace.",
               icon: "fork.knife", features: [("camera", "Log food by photo, voice, barcode or manual entry."),
                 ("checklist", "Review identified foods, ingredients and portions before saving."),
-                ("heart.text.square", "Record bowel movements and digestive discomfort.")]),
+                ("heart.text.square", "Record bowel movements, separate digestive symptoms and daily wellness check-ins.")]),
         .init(title: "Remember the whole picture.", subtitle: "Food is only one part of digestive health.",
               icon: "pills", features: [("pills.fill", "Add your medications and record doses you actually took."),
                 ("clock", "Review medication timing alongside meals and symptoms in Journal."),
