@@ -6,7 +6,8 @@ permissions:
 
 on:
   push:
-    branches: [main, development]
+    branches: [main, development, gutcheck-2.0]
+  workflow_dispatch:
   pull_request:
     branches: [main, development]
 
@@ -72,6 +73,12 @@ jobs:
           echo "available=false" >> "$GITHUB_OUTPUT"
           echo "::warning title=Build skipped, not verified::This runner has no iOS 27 SDK ($(xcodebuild -version | head -1)), which the project needs for FoundationModels multimodal prompting. The build did not run — do not read this job as a passing build."
         fi
+
+    - name: Require SDK for GutCheck 2.0 validation
+      if: github.ref == 'refs/heads/gutcheck-2.0' && steps.sdk.outputs.available != 'true'
+      run: |
+        echo 'iOS 27 SDK unavailable; build cannot be verified.'
+        exit 1
 
     - name: Cache Swift Package Manager
       uses: actions/cache@v6
