@@ -48,60 +48,24 @@ final class HealthKitManager: HealthKitManagerProtocol {
     // Declared once, at type level, so the authorization request and the
     // request-status check below can never fall out of step. Asking about a
     // different set than you requested silently reports the wrong status.
+    // Optional profile import, not general wellness monitoring.
     static let readTypes: Set<HKObjectType> = Set([
-            // Basic health characteristics
-            HKObjectType.characteristicType(forIdentifier: .dateOfBirth),
-            HKObjectType.characteristicType(forIdentifier: .biologicalSex),
-            HKObjectType.quantityType(forIdentifier: .bodyMass),
-            HKObjectType.quantityType(forIdentifier: .height),
-
-            // Sleep data
-            HKObjectType.categoryType(forIdentifier: .sleepAnalysis),
-
-            // Cardiovascular data
-            HKObjectType.quantityType(forIdentifier: .bloodPressureSystolic),
-            HKObjectType.quantityType(forIdentifier: .bloodPressureDiastolic),
-            HKObjectType.quantityType(forIdentifier: .bloodGlucose),
-            HKObjectType.quantityType(forIdentifier: .heartRate),
-            HKObjectType.quantityType(forIdentifier: .restingHeartRate),
-
-            // Stress and activity data
-            HKObjectType.quantityType(forIdentifier: .activeEnergyBurned),
-            HKObjectType.quantityType(forIdentifier: .stepCount),
-            HKObjectType.quantityType(forIdentifier: .distanceWalkingRunning),
-
-            // Additional gut health indicators
-            HKObjectType.quantityType(forIdentifier: .bodyFatPercentage),
-            HKObjectType.quantityType(forIdentifier: .waistCircumference),
-            HKObjectType.quantityType(forIdentifier: .bodyMassIndex),
-
-            // Water and hydration
-            HKObjectType.quantityType(forIdentifier: .dietaryWater),
-
-            // Stress indicators
-            HKObjectType.quantityType(forIdentifier: .respiratoryRate),
-            HKObjectType.quantityType(forIdentifier: .oxygenSaturation)
-        ].compactMap { $0 })
+        HKObjectType.characteristicType(forIdentifier: .dateOfBirth),
+        HKObjectType.characteristicType(forIdentifier: .biologicalSex),
+        HKObjectType.quantityType(forIdentifier: .bodyMass),
+        HKObjectType.quantityType(forIdentifier: .height)
+    ].compactMap { $0 })
 
     static let writeTypes: Set<HKSampleType> = Set([
-            // Nutrition data
-            HKObjectType.quantityType(forIdentifier: .dietaryEnergyConsumed),
-            HKObjectType.quantityType(forIdentifier: .dietaryProtein),
-            HKObjectType.quantityType(forIdentifier: .dietaryCarbohydrates),
-            HKObjectType.quantityType(forIdentifier: .dietaryFatTotal),
-            HKObjectType.quantityType(forIdentifier: .dietaryFiber),
-            HKObjectType.quantityType(forIdentifier: .dietarySugar),
-            HKObjectType.quantityType(forIdentifier: .dietarySodium),
-            HKObjectType.quantityType(forIdentifier: .dietaryCalcium),
-            HKObjectType.quantityType(forIdentifier: .dietaryIron),
-            HKObjectType.quantityType(forIdentifier: .dietaryWater),
-            // Digestive symptoms
-            HKObjectType.categoryType(forIdentifier: .abdominalCramps),
-            HKObjectType.categoryType(forIdentifier: .bloating),
-            HKObjectType.categoryType(forIdentifier: .diarrhea),
-            HKObjectType.categoryType(forIdentifier: .constipation),
-            HKObjectType.categoryType(forIdentifier: .nausea)
-        ].compactMap { $0 })
+        HKObjectType.quantityType(forIdentifier: .dietaryEnergyConsumed),
+        HKObjectType.quantityType(forIdentifier: .dietaryProtein),
+        HKObjectType.quantityType(forIdentifier: .dietaryCarbohydrates),
+        HKObjectType.quantityType(forIdentifier: .dietaryFatTotal),
+        HKObjectType.quantityType(forIdentifier: .dietaryFiber),
+        HKObjectType.quantityType(forIdentifier: .dietarySugar),
+        HKObjectType.quantityType(forIdentifier: .dietarySodium),
+        HKObjectType.quantityType(forIdentifier: .dietaryWater)
+    ].compactMap { $0 })
 
     func requestAuthorization() async throws {
         guard HKHealthStore.isHealthDataAvailable() else {
@@ -135,24 +99,10 @@ final class HealthKitManager: HealthKitManagerProtocol {
         healthData.dateOfBirth = try? healthStore.dateOfBirthComponents().date
         healthData.biologicalSex = try? healthStore.biologicalSex().biologicalSex
 
-        // Six independent queries, run concurrently. Each returns its value
-        // rather than writing into `healthData` from a background callback.
         async let weight = fetchLatestQuantity(for: .bodyMass)
         async let height = fetchLatestQuantity(for: .height)
-        async let systolic = fetchLatestQuantity(for: .bloodPressureSystolic)
-        async let diastolic = fetchLatestQuantity(for: .bloodPressureDiastolic)
-        async let glucose = fetchLatestQuantity(for: .bloodGlucose)
-        async let heartRate = fetchLatestQuantity(for: .heartRate)
-
-        let mgPerDL = HKUnit.gramUnit(with: .milli).unitDivided(by: HKUnit.literUnit(with: .deci))
-        let beatsPerMinute = HKUnit.count().unitDivided(by: .minute())
-
         healthData.weight = await weight?.doubleValue(for: .gramUnit(with: .kilo))
         healthData.height = await height?.doubleValue(for: .meter())
-        healthData.bloodPressureSystolic = await systolic?.doubleValue(for: .millimeterOfMercury())
-        healthData.bloodPressureDiastolic = await diastolic?.doubleValue(for: .millimeterOfMercury())
-        healthData.bloodGlucose = await glucose?.doubleValue(for: mgPerDL)
-        healthData.heartRate = await heartRate?.doubleValue(for: beatsPerMinute)
 
         // Nil when nothing came back, rather than an instance of all-nil
         // fields. The old unconditional return made `healthData != nil`
@@ -223,74 +173,32 @@ final class HealthKitManager: HealthKitManagerProtocol {
         var samples: [HKQuantitySample] = []
         let mealDate = meal.date
 
-        // Calculate total nutrition from food items
-        let totalNutrition = meal.foodItems.reduce(NutritionInfo()) { result, foodItem in
-            var combined = result
-            combined.calories = (combined.calories ?? 0) + (foodItem.nutrition.calories ?? 0)
-            combined.protein = (combined.protein ?? 0.0) + (foodItem.nutrition.protein ?? 0.0)
-            combined.carbs = (combined.carbs ?? 0.0) + (foodItem.nutrition.carbs ?? 0.0)
-            combined.fat = (combined.fat ?? 0.0) + (foodItem.nutrition.fat ?? 0.0)
-            combined.fiber = (combined.fiber ?? 0.0) + (foodItem.nutrition.fiber ?? 0.0)
-            combined.sugar = (combined.sugar ?? 0.0) + (foodItem.nutrition.sugar ?? 0.0)
-            combined.sodium = (combined.sodium ?? 0.0) + (foodItem.nutrition.sodium ?? 0.0)
-            return combined
-        }
-
-        // Create nutrition samples
-        if let calories = totalNutrition.calories, calories > 0 {
-            if let calorieType = HKQuantityType.quantityType(forIdentifier: .dietaryEnergyConsumed) {
-                let calorieQuantity = HKQuantity(unit: .kilocalorie(), doubleValue: Double(calories))
-                let calorieSample = HKQuantitySample(type: calorieType, quantity: calorieQuantity, start: mealDate, end: mealDate)
-                samples.append(calorieSample)
-            }
-        }
-
-        if let protein = totalNutrition.protein, protein > 0 {
-            if let proteinType = HKQuantityType.quantityType(forIdentifier: .dietaryProtein) {
-                let proteinQuantity = HKQuantity(unit: .gram(), doubleValue: protein)
-                let proteinSample = HKQuantitySample(type: proteinType, quantity: proteinQuantity, start: mealDate, end: mealDate)
-                samples.append(proteinSample)
-            }
-        }
-
-        if let carbs = totalNutrition.carbs, carbs > 0 {
-            if let carbType = HKQuantityType.quantityType(forIdentifier: .dietaryCarbohydrates) {
-                let carbQuantity = HKQuantity(unit: .gram(), doubleValue: carbs)
-                let carbSample = HKQuantitySample(type: carbType, quantity: carbQuantity, start: mealDate, end: mealDate)
-                samples.append(carbSample)
-            }
-        }
-
-        if let fat = totalNutrition.fat, fat > 0 {
-            if let fatType = HKQuantityType.quantityType(forIdentifier: .dietaryFatTotal) {
-                let fatQuantity = HKQuantity(unit: .gram(), doubleValue: fat)
-                let fatSample = HKQuantitySample(type: fatType, quantity: fatQuantity, start: mealDate, end: mealDate)
-                samples.append(fatSample)
-            }
-        }
-
-        if let fiber = totalNutrition.fiber, fiber > 0 {
-            if let fiberType = HKQuantityType.quantityType(forIdentifier: .dietaryFiber) {
-                let fiberQuantity = HKQuantity(unit: .gram(), doubleValue: fiber)
-                let fiberSample = HKQuantitySample(type: fiberType, quantity: fiberQuantity, start: mealDate, end: mealDate)
-                samples.append(fiberSample)
-            }
-        }
-
-        if let sugar = totalNutrition.sugar, sugar > 0 {
-            if let sugarType = HKQuantityType.quantityType(forIdentifier: .dietarySugar) {
-                let sugarQuantity = HKQuantity(unit: .gram(), doubleValue: sugar)
-                let sugarSample = HKQuantitySample(type: sugarType, quantity: sugarQuantity, start: mealDate, end: mealDate)
-                samples.append(sugarSample)
-            }
-        }
-
-        if let sodium = totalNutrition.sodium, sodium > 0 {
-            if let sodiumType = HKQuantityType.quantityType(forIdentifier: .dietarySodium) {
-                let sodiumQuantity = HKQuantity(unit: .gram(), doubleValue: sodium / 1000) // Convert mg to g
-                let sodiumSample = HKQuantitySample(type: sodiumType, quantity: sodiumQuantity, start: mealDate, end: mealDate)
-                samples.append(sodiumSample)
-            }
+        // Only send a nutrient when every logged item has a usable value.
+        // Never write partial totals, missing values or conflicting sodium
+        // representations as if they described the whole meal.
+        let mapping: [(RecordedNutrient, HKQuantityTypeIdentifier, HKUnit)] = [
+            (.calories, .dietaryEnergyConsumed, .kilocalorie()),
+            (.protein, .dietaryProtein, .gram()),
+            (.carbs, .dietaryCarbohydrates, .gram()),
+            (.fat, .dietaryFatTotal, .gram()),
+            (.fiber, .dietaryFiber, .gram()),
+            (.sugar, .dietarySugar, .gram()),
+            (.sodium, .dietarySodium, .gramUnit(with: .milli))
+        ]
+        for (nutrient, identifier, unit) in mapping {
+            guard !meal.foodItems.isEmpty,
+                  let type = HKQuantityType.quantityType(forIdentifier: identifier),
+                  healthStore.authorizationStatus(for: type) == .sharingAuthorized else { continue }
+            let values = meal.foodItems.compactMap { nutrient.value(in: $0) }
+            guard values.count == meal.foodItems.count else { continue }
+            let total = values.reduce(0, +)
+            guard total.isFinite, total >= 0 else { continue }
+            // Legacy sodium has no reliable unit provenance unless the
+            // explicit stored detail corroborates the canonical value.
+            if nutrient == .sodium && meal.foodItems.contains(where: { $0.nutritionDetails["Sodium"] == nil }) { continue }
+            let quantity = HKQuantity(unit: unit, doubleValue: total)
+            samples.append(HKQuantitySample(type: type, quantity: quantity, start: mealDate, end: mealDate,
+                metadata: [HKMetadataKeyExternalUUID: meal.id]))
         }
 
         guard !samples.isEmpty else {
@@ -304,75 +212,11 @@ final class HealthKitManager: HealthKitManagerProtocol {
     /// Maps GutCheck symptom properties to the most relevant HK category types,
     /// only including types that have been authorized.
     func writeSymptomToHealthKit(_ symptom: Symptom) async throws {
-        var samples: [HKCategorySample] = []
-        let start = symptom.date
-        let end   = symptom.date
-        let meta: [String: Any] = [
-            HKMetadataKeyExternalUUID: symptom.id,
-            "stoolType":    symptom.stoolType.rawValue,
-            "urgencyLevel": symptom.urgencyLevel.rawValue,
-            "notes":        symptom.notes ?? ""
-        ]
-
-        // Helper: convert PainLevel → HKCategoryValueSeverity
-        func painSeverity(_ level: PainLevel) -> Int {
-            switch level {
-            case .none:     return HKCategoryValueSeverity.notPresent.rawValue
-            case .mild:     return HKCategoryValueSeverity.mild.rawValue
-            case .moderate: return HKCategoryValueSeverity.moderate.rawValue
-            case .severe:   return HKCategoryValueSeverity.severe.rawValue
-            }
-        }
-
-        // Helper: convert UrgencyLevel → HKCategoryValueSeverity
-        func urgencySeverity(_ level: UrgencyLevel) -> Int {
-            switch level {
-            case .none:     return HKCategoryValueSeverity.mild.rawValue
-            case .mild:     return HKCategoryValueSeverity.mild.rawValue
-            case .moderate: return HKCategoryValueSeverity.moderate.rawValue
-            case .urgent:   return HKCategoryValueSeverity.severe.rawValue
-            }
-        }
-
-        // Abdominal cramps — written whenever there is any pain
-        if symptom.painLevel != .none,
-           let type = HKCategoryType.categoryType(forIdentifier: .abdominalCramps),
-           healthStore.authorizationStatus(for: type) == .sharingAuthorized {
-            samples.append(HKCategorySample(type: type,
-                                            value: painSeverity(symptom.painLevel),
-                                            start: start, end: end, metadata: meta))
-        }
-
-        // Bristol scale type 1–2 → constipation
-        if (symptom.stoolType == .type1 || symptom.stoolType == .type2),
-           let type = HKCategoryType.categoryType(forIdentifier: .constipation),
-           healthStore.authorizationStatus(for: type) == .sharingAuthorized {
-            let severity = symptom.painLevel != .none ? painSeverity(symptom.painLevel) : HKCategoryValueSeverity.mild.rawValue
-            samples.append(HKCategorySample(type: type,
-                                            value: severity,
-                                            start: start, end: end, metadata: meta))
-        }
-
-        // Bristol scale type 5–7 → diarrhea
-        if (symptom.stoolType == .type5 || symptom.stoolType == .type6 || symptom.stoolType == .type7),
-           let type = HKCategoryType.categoryType(forIdentifier: .diarrhea),
-           healthStore.authorizationStatus(for: type) == .sharingAuthorized {
-            samples.append(HKCategorySample(type: type,
-                                            value: urgencySeverity(symptom.urgencyLevel),
-                                            start: start, end: end, metadata: meta))
-        }
-
-        // Fallback: if no authorized type matched, try abdominal cramps regardless
-        if samples.isEmpty {
-            guard let fallbackType = HKCategoryType.categoryType(forIdentifier: .abdominalCramps) else {
-                throw HealthKitError.invalidData
-            }
-            samples.append(HKCategorySample(type: fallbackType,
-                                            value: painSeverity(symptom.painLevel),
-                                            start: start, end: end, metadata: meta))
-        }
-
-        try await healthStore.save(samples)
+        // The bowel model records stool consistency, generic pain and urgency,
+        // not a clinician-defined diagnosis or explicitly selected HealthKit
+        // category. Do not infer diarrhea, constipation or abdominal cramps
+        // or transfer the user's private notes. Keep this record in GutCheck.
+        throw HealthKitError.noData
     }
 
     /// Write water intake to HealthKit
@@ -441,35 +285,8 @@ final class HealthKitManager: HealthKitManagerProtocol {
 
     /// Fetch comprehensive health data for gut health analysis
     func fetchGutHealthData(from startDate: Date, to endDate: Date) async -> GutHealthData {
-        // Ten independent queries. `async let` starts them all before the first
-        // `await`, so this is as concurrent as the DispatchGroup version was,
-        // without the shared mutable aggregate.
-        async let sleep = fetchSleepData(from: startDate, to: endDate)
-        async let bloodPressure = fetchBloodPressureData(from: startDate, to: endDate)
-        async let bloodGlucose = fetchBloodGlucoseData(from: startDate, to: endDate)
-        async let heartRate = fetchHeartRateData(from: startDate, to: endDate)
-        async let stepCount = fetchStepCountData(from: startDate, to: endDate)
-        async let bodyFat = fetchLatestQuantity(for: .bodyFatPercentage)
-        async let waist = fetchLatestQuantity(for: .waistCircumference)
-        async let bmi = fetchLatestQuantity(for: .bodyMassIndex)
-        async let respiratoryRate = fetchLatestQuantity(for: .respiratoryRate)
-        async let oxygenSaturation = fetchLatestQuantity(for: .oxygenSaturation)
-
-        let breathsPerMinute = HKUnit.count().unitDivided(by: .minute())
-
-        var gutHealthData = GutHealthData()
-        gutHealthData.sleepData = await sleep
-        gutHealthData.bloodPressureData = await bloodPressure
-        gutHealthData.bloodGlucoseData = await bloodGlucose
-        gutHealthData.heartRateData = await heartRate
-        gutHealthData.stepCountData = await stepCount
-        gutHealthData.bodyFatPercentage = await bodyFat?.doubleValue(for: .percent())
-        gutHealthData.waistCircumference = await waist?.doubleValue(for: .meter())
-        gutHealthData.bodyMassIndex = await bmi?.doubleValue(for: .count())
-        gutHealthData.respiratoryRate = await respiratoryRate?.doubleValue(for: breathsPerMinute)
-        gutHealthData.oxygenSaturation = await oxygenSaturation?.doubleValue(for: .percent())
-
-        return gutHealthData
+        // Compatibility seam: legacy lifestyle metrics are no longer read.
+        GutHealthData()
     }
 }
 
