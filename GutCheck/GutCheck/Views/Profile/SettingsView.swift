@@ -11,6 +11,7 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage("lastHealthKitSyncTimestamp") private var lastHealthKitSyncTimestamp: Double = 0
     @State private var showAppleHealth = false
+    @State private var showWalkthrough = false
     @State private var healthKitVM = HealthKitViewModel()
 
     /// Caption for the Apple Health row.
@@ -37,6 +38,11 @@ struct SettingsView: View {
 
     var body: some View {
         List {
+                Section("Getting started") {
+                    Button { showWalkthrough = true } label: {
+                        Label("Explore GutCheck", systemImage: "book.circle")
+                    }
+                }
                 Section("Preferences") {
                     NavigationLink(value: SettingsRoute.language) {
                         HStack {
@@ -319,6 +325,9 @@ struct SettingsView: View {
         }
         // Recomputed on dismiss so granting access inside the sheet is
         // reflected on the row behind it rather than going stale.
+        .fullScreenCover(isPresented: $showWalkthrough) {
+            GutCheckWalkthrough { showWalkthrough = false }
+        }
         .sheet(isPresented: $showAppleHealth, onDismiss: {
             Task { await healthKitVM.refreshConnectionState() }
         }) {
