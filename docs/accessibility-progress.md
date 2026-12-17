@@ -1,4 +1,8 @@
 # Phase 0: Discovery & Assessment Report
+
+> **Historical document — superseded for GutCheck 2.0 (December 17, 2026).** Use [REVIEW_AND_ACCESSIBILITY.md](gutcheck-2.0/REVIEW_AND_ACCESSIBILITY.md) for current tests. Previous completion markers are historical only; no accessibility certification of 2.0 is claimed.
+>
+> Content below is preserved as development history, not a current specification.
 **Date:** February 23, 2026  
 **App:** GutCheck  
 **Auditor:** Accessibility Audit System  
