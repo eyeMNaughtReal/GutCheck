@@ -1,5 +1,7 @@
 # GutCheck Complete Documentation 📚
 
+> **Superseded overview — December 17, 2026.** The current documentation index and status are in [CURRENT_STATUS.md](gutcheck-2.0/CURRENT_STATUS.md) and [README.md](../README.md). Older architecture, platform targets, features and compliance claims below are retained only as history, not as the current specification.
+
 This document consolidates all project documentation, workflows, and technical information for the GutCheck iOS application.
 
 ---
