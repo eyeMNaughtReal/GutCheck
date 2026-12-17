@@ -49,6 +49,10 @@ jobs:
         xcodebuild -version
         xcodebuild -showsdks | grep -i iphonesimulator || true
 
+    - name: Check privacy and website source
+      if: github.ref == 'refs/heads/gutcheck-2.0'
+      run: python3 scripts/check-privacy-source.py
+
     - name: Run portable core model smoke checks
       if: github.ref == 'refs/heads/gutcheck-2.0'
       run: bash scripts/test-core-models.sh
