@@ -27,6 +27,7 @@ struct RankedItem: Identifiable {
     var topTriggerPatterns: [TriggerPattern] = []
     var mealSuggestions: [MealSuggestion] = []
     var foodExposureEvidence: [FoodExposureEvidence] = []
+    var dietaryScreeningUnavailable = false
 
     private let insightsService = InsightsService.shared
     private let mealRepository: any MealRepositoryProtocol
@@ -45,6 +46,8 @@ struct RankedItem: Identifiable {
         isLoading = true
         error = nil
         foodExposureEvidence = []
+        dietaryScreeningUnavailable = false
+        mealSuggestions = []
 
         // Load cached insights for instant display on fresh launch
         if recentInsights.isEmpty,
@@ -106,7 +109,19 @@ struct RankedItem: Identifiable {
             await computeTriggerPatterns(meals: meals, symptoms: symptoms)
 
             // Compute safe meal suggestions using trigger pattern data
-            computeMealSuggestions(meals: meals, triggerPatterns: triggerPatterns)
+            do {
+                let restrictions = try await LocalStorageService.shared.retrievePrivateData(
+                    type: "dietaryProfile", id: userId, as: [DietaryRestriction].self
+                ) ?? []
+                let screenedMeals = meals.filter { meal in
+                    DietaryScreeningService.conflicts(restrictions: restrictions, recordedText: [meal.name]).isEmpty &&
+                    meal.foodItems.allSatisfy { DietaryScreeningService.conflicts(restrictions: restrictions, food: $0).isEmpty }
+                }
+                computeMealSuggestions(meals: screenedMeals, triggerPatterns: triggerPatterns)
+            } catch {
+                dietaryScreeningUnavailable = true
+                mealSuggestions = []
+            }
 
         } catch {
             self.error = error.localizedDescription
