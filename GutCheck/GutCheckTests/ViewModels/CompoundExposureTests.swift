@@ -70,4 +70,30 @@ struct CompoundExposureTests {
         #expect(lactose?.sharedMealCount == 1)
         #expect(lactose?.independentlyMatchedMealCount == 0)
     }
+
+    @Test func expandedCatalogSeparatesProteinFamiliesAndVariableCarbohydrates() {
+        let eggs = Set(CompoundExposureCatalog.candidates(for: meal(["Egg white"])).map(\.id))
+        #expect(eggs == Set(["ovomucoid", "ovalbumin"]))
+        let pears = Set(CompoundExposureCatalog.candidates(for: meal(["Pear"])).map(\.id))
+        #expect(pears.contains("excess-fructose"))
+        #expect(pears.contains("polyols"))
+        #expect(CompoundExposureCatalog.candidates(for: meal(["Peanut butter"])).contains { $0.id == "ara-h-2" })
+        #expect(CompoundExposureCatalog.candidates(for: meal(["Shrimp"])).contains { $0.id == "tropomyosin" })
+    }
+
+    @Test func variableAmineCandidatesRequireRecordedMatches() {
+        let candidates = CompoundExposureCatalog.candidates(for: meal(["Dry fermented sausage"]))
+        #expect(candidates.contains { $0.id == "tyramine" })
+        #expect(CompoundExposureCatalog.candidates(for: meal(["Mystery cheese"])).isEmpty)
+        #expect(CompoundExposureCatalog.candidates(for: meal(["Histamine-free product"])).isEmpty)
+        #expect(CompoundExposureCatalog.candidates(for: meal(["Peanut-free cookie"])).isEmpty)
+    }
+
+    @Test func catalogIdentitiesAreUniqueAndSourcesUseHTTPS() {
+        let definitions = CompoundExposureCatalog.definitions
+        #expect(definitions.count == 18)
+        #expect(Set(definitions.map(\.id)).count == definitions.count)
+        #expect(Set(definitions.map(\.name)).count == definitions.count)
+        #expect(definitions.allSatisfy { !$0.exactRecordedSources.isEmpty && URL(string: $0.sourceURL)?.scheme == "https" })
+    }
 }
