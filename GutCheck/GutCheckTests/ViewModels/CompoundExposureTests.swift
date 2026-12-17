@@ -42,4 +42,32 @@ struct CompoundExposureTests {
         #expect(alphaGal?.observedMealCount == 2)
         #expect(alphaGal?.mealsWithReportedSymptoms == 1)
     }
+
+    @Test func coOccurrenceDistinguishesSharedAndSeparateMatches() {
+        let end = Date(timeIntervalSince1970: 2_000_000)
+        let wheat = meal(["Wheat flour"], date: end.addingTimeInterval(-36 * 3600))
+        let gluten = meal(["Gluten"], date: end.addingTimeInterval(-24 * 3600))
+        let recent = meal(["Wheat"], date: end.addingTimeInterval(-3600))
+        let report = Symptom(date: end.addingTimeInterval(-32 * 3600), stoolType: .type4,
+                             painLevel: .mild, urgencyLevel: .none, createdBy: "test")
+        let result = CompoundContextCalculator.calculate(
+            meals: [wheat, wheat, gluten, recent], symptoms: [report], observationEnd: end
+        )
+        let context = result["gluten"]
+        #expect(context?.sourceIngredients == ["gluten", "wheat flour"])
+        let fructans = context?.otherCompounds.first { $0.id == "fructans" }
+        #expect(fructans?.sharedMealCount == 1)
+        #expect(fructans?.sharedMealsWithReports == 1)
+        #expect(fructans?.independentlyMatchedMealCount == 1)
+        #expect(fructans?.independentlyMatchedMealsWithReports == 0)
+    }
+
+    @Test func compoundsThatAlwaysCoOccurRemainIndistinguishable() {
+        let end = Date(timeIntervalSince1970: 2_000_000)
+        let milk = meal(["Whole milk"], date: end.addingTimeInterval(-24 * 3600))
+        let result = CompoundContextCalculator.calculate(meals: [milk], symptoms: [], observationEnd: end)
+        let lactose = result["casein"]?.otherCompounds.first { $0.id == "lactose" }
+        #expect(lactose?.sharedMealCount == 1)
+        #expect(lactose?.independentlyMatchedMealCount == 0)
+    }
 }
