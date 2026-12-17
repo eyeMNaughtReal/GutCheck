@@ -2,7 +2,9 @@ import SwiftUI
 
 struct MedicationReferenceView: View {
     @Environment(\.colorScheme) private var scheme
-    @State private var query = ""
+    let journalEvidence: MedicationExposureEvidence?
+    let journalMealContext: MedicationMealContext?
+    @State private var query: String
     @State private var submittedQuery = ""
     @State private var results: [DailyMedLabel] = []
     @State private var currentPage = 0
@@ -13,9 +15,29 @@ struct MedicationReferenceView: View {
     @State private var confirmedProduct = false
     @State private var request: Task<Void, Never>?
 
+    init(journalEvidence: MedicationExposureEvidence? = nil, journalMealContext: MedicationMealContext? = nil) {
+        self.journalEvidence = journalEvidence
+        self.journalMealContext = journalMealContext
+        _query = State(initialValue: journalEvidence?.medicationName ?? "")
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                if let evidence = journalEvidence {
+                    GutCheckWellnessCard {
+                        Text("Your recorded observations").font(.headline)
+                        Text(evidence.medicationName).font(.subheadline.weight(.semibold))
+                        Text("\(evidence.dosesFollowedByReports) of \(evidence.observedDoseCount) recorded doses were followed by a pain or urgency report within eight hours.")
+                        Text("\(evidence.dosesWithMealOverlap) dose windows overlapped meal windows.")
+                        if let context = journalMealContext {
+                            Text("Prior 24-hour dose recorded: \(context.mealsWithPriorDoseAndReport) of \(context.mealsWithPriorDose) meals followed by a report.")
+                            Text("No prior dose recorded: \(context.mealsWithoutRecordedPriorDoseAndReport) of \(context.mealsWithoutRecordedPriorDose) meals followed by a report.")
+                        }
+                        Text("These are local journal observations, not documented adverse reactions. The name below is prefilled for convenience; nothing is searched until you submit it.")
+                            .font(.footnote)
+                    }
+                }
                 GutCheckWellnessCard {
                     Label("Medication information", systemImage: "text.book.closed").font(.title2.weight(.semibold))
                     Text("Find published product labeling from DailyMed, a service of the U.S. National Library of Medicine.")
@@ -92,10 +114,10 @@ struct MedicationReferenceView: View {
                         Toggle("I have checked the product identity", isOn: $confirmedProduct)
                         if let url = label.sourceURL {
                             Link(destination: url) {
-                                Label("Read full official product label", systemImage: "arrow.up.right.square")
+                                Label("Open official label to verify product", systemImage: "arrow.up.right.square")
                                     .frame(minHeight: 44)
                             }
-                            .disabled(!confirmedProduct)
+                            // The full label is available before confirmation so the user can check the product.
                         }
                         if confirmedProduct {
                             DailyMedSectionsView(label: label).id(label.id)
