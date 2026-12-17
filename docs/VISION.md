@@ -1,5 +1,9 @@
 # Vision — GutCheck
 
+> **Historical document — superseded for GutCheck 2.0 (December 17, 2026).** The current product vision and scope are in [MASTER_PLAN.md](gutcheck-2.0/MASTER_PLAN.md). The original cloud, feature and commercial proposals below are historical, not current product requirements.
+>
+> Content below is preserved as development history, not a current specification.
+
 > Captured by the Product Planner skill. This file is the source of truth for
 > generating product-vision.md, prd.md, and product-roadmap.md. Edit it directly
 > and re-run the Product Planner to regenerate downstream documents.
