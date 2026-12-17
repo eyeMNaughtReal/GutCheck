@@ -62,3 +62,5 @@ GutCheck helps you keep a record of meals, ingredients, digestive symptoms, bowe
 - GitHub Actions run [767](https://github.com/eyeMNaughtReal/GutCheck/actions/runs/50112647624) at commit `932233f`: portable core-model checks passed; mandatory iOS 27 SDK gate failed, so the iOS compile and unit-test steps were skipped. Subsequent cleanup commits are not yet iOS-validated.
 
 Current CI evidence and all remaining gates: [CURRENT_STATUS.md](CURRENT_STATUS.md) and [VALIDATION.md](VALIDATION.md).
+
+Use [FIRST_TEST_SESSION.md](FIRST_TEST_SESSION.md) for the ordered first-pass acceptance tests, controlled fictional examples and failure reporting. Record actual outcomes rather than marking items passed from source inspection.
