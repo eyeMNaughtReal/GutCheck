@@ -1,5 +1,9 @@
 # GutCheck Insights System
 
+> **Historical document — superseded for GutCheck 2.0 (December 17, 2026).** Use [MASTER_PLAN.md](gutcheck-2.0/MASTER_PLAN.md) and [methodology](methodology.html) for current scope and intended calculations. Previous risk scoring and broad wellness features below are not current release requirements.
+>
+> Content below is preserved as development history, not a current specification.
+
 ## Overview
 
 The GutCheck Insights System is an AI-powered analysis engine that processes user data to identify patterns, triggers, and trends in digestive health. It combines multiple data sources to provide personalized insights and actionable recommendations.
