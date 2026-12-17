@@ -6,6 +6,14 @@ struct DailyMedSectionsView: View {
     @State private var loading = false
     @State private var error = false
     @State private var request: Task<Void, Never>?
+    @State private var reviewDigestiveTerms = false
+    @State private var searchTerm = ""
+    @State private var submittedTerm = ""
+
+    private var reviewTerms: [String] {
+        (reviewDigestiveTerms ? MedicationLabelReview.digestiveTerms : []) +
+        (submittedTerm.isEmpty ? [] : [submittedTerm])
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -17,10 +25,32 @@ struct DailyMedSectionsView: View {
             } else if let document {
                 Text("DailyMed · label version \(document.version)")
                     .font(.caption)
+                Toggle("Find digestive symptom wording", isOn: $reviewDigestiveTerms)
+                TextField("Find a food, medicine or other phrase", text: $searchTerm)
+                    .textFieldStyle(.roundedBorder)
+                    .submitLabel(.search)
+                    .onSubmit { submitTerm() }
+                Button("Find wording in loaded sections") { submitTerm() }
+                    .disabled(searchTerm.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                if !submittedTerm.isEmpty {
+                    Button("Clear search term") { submittedTerm = ""; searchTerm = "" }
+                }
+                Text("Search runs on this device. Matches are literal wording, not confirmed side effects or interactions. Negation, context and frequency must be read in the full section. No match is not a safety result.")
+                    .font(.footnote)
                 ForEach(DailyMedSectionKind.allCases) { kind in
                     let section = document.sections.first { $0.kind == kind }
                     DisclosureGroup(kind.title) {
                         if let narrative = section?.plainNarrative {
+                            if !reviewTerms.isEmpty {
+                                let matches = MedicationLabelReview.matches(terms: reviewTerms, in: narrative)
+                                if !matches.isEmpty {
+                                    Text("Wording found: " + matches.joined(separator: ", "))
+                                        .font(.subheadline.weight(.medium))
+                                } else {
+                                    Text("No literal search-term match in this displayed section.")
+                                        .font(.caption)
+                                }
+                            }
                             Text(verbatim: narrative)
                                 .font(.body)
                                 .textSelection(.enabled)
@@ -50,6 +80,10 @@ struct DailyMedSectionsView: View {
             }
         }
         .onDisappear { request?.cancel(); loading = false }
+    }
+
+    private func submitTerm() {
+        submittedTerm = String(searchTerm.trimmingCharacters(in: .whitespacesAndNewlines).prefix(120))
     }
 
     @MainActor
