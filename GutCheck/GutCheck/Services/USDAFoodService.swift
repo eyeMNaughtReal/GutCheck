@@ -77,7 +77,8 @@ class USDAFoodService {
         let servingQty: Double
         let servingUnit: String
 
-        if let size = food.servingSize, let unit = food.servingSizeUnit, size > 0 {
+        if let size = food.servingSize, let unit = food.servingSizeUnit,
+           size.isFinite, size > 0, unit.lowercased() == "g" {
             servingQty = size
             servingUnit = unit.lowercased()
         } else {
@@ -108,6 +109,7 @@ class USDAFoodService {
             id: String(food.fdcId),
             name: name,
             brand: food.brandOwner ?? food.brandName,
+            dataProvider: .usda,
             // Macronutrients (g/100g)
             calories: grams(1008),
             protein: grams(1003),
