@@ -180,6 +180,39 @@ private struct GutCheckNutritionHub: View {
                     }
                 }
                 GutCheckWellnessCard {
+                    Text("Molecular and protein associations").font(.headline)
+                    Text("Possible compounds inferred from recorded ingredient names · 2–8 hour observation window")
+                        .font(.subheadline)
+                    if viewModel.isLoading {
+                        ProgressView()
+                    } else if viewModel.error != nil {
+                        Text("Compound observations could not be loaded.")
+                    } else if viewModel.compoundExposureEvidence.isEmpty {
+                        Text("No catalog matches in completed meal observation windows yet.")
+                    } else {
+                        ForEach(viewModel.compoundExposureEvidence, id: \.foodName) { evidence in
+                            if let definition = CompoundExposureCatalog.definitions.first(where: { $0.name == evidence.foodName }) {
+                                VStack(alignment: .leading, spacing: 8) {
+                                    Text(definition.name).font(.headline)
+                                    Text(definition.classification).font(.caption)
+                                    Text("\(evidence.mealsWithReportedSymptoms) of \(evidence.observedMealCount) meals with possible exposure followed by a pain or urgency report.")
+                                        .font(.subheadline)
+                                    Text("\(evidence.overlappingMealCount) overlapping meal windows")
+                                        .font(.caption)
+                                    Text(definition.explanation).font(.caption)
+                                    if let url = URL(string: definition.sourceURL) {
+                                        Link("About this compound", destination: url)
+                                            .frame(minHeight: 44)
+                                    }
+                                }
+                                Divider()
+                            }
+                        }
+                    }
+                    Text("Inferred ingredients are not laboratory measurements. Shared ingredients and incomplete reporting can obscure the cause. Do not use these observations to diagnose an allergy, start a restrictive diet, or challenge a known allergen.")
+                        .font(.footnote)
+                }
+                GutCheckWellnessCard {
                     Text("Meal history ideas").font(.headline)
                     if viewModel.dietaryScreeningUnavailable {
                         Text("Meal suggestions are unavailable because your dietary profile could not be read. Pull down to retry.")
