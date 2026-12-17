@@ -36,8 +36,8 @@ final class MockMedicationDoseRepository: MedicationDoseRepositoryProtocol {
     }
 
     func fetchDosesForDateRange(startDate: Date, endDate: Date, userId: String) async throws -> [MedicationDoseLog] {
-        if let error = errorToThrow { throw error }
         rangeFetchCallCount += 1
+        if let error = errorToThrow { throw error }
         return dosesToReturn
     }
 
