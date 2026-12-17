@@ -73,10 +73,17 @@ class LocalStorageService {
         var result: AnyObject?
         let status = SecItemCopyMatching(query as CFDictionary, &result)
 
-        if status == errSecSuccess, let keyData = result as? Data {
+        encryptionKey = nil
+        if status == errSecSuccess {
+            guard let keyData = result as? Data, keyData.count == 32 else { return }
             encryptionKey = SymmetricKey(data: keyData)
             return
         }
+        // A locked or otherwise inaccessible Keychain is not a missing key.
+        guard status == errSecItemNotFound else { return }
+        // Never create a replacement key over existing encrypted records.
+        guard let files = try? fileManager.contentsOfDirectory(at: privateDataDirectory, includingPropertiesForKeys: nil),
+              !files.contains(where: { $0.pathExtension == "encrypted" }) else { return }
 
         // Key not found — generate a fresh random 256-bit key and persist it.
         var newKeyBytes = [UInt8](repeating: 0, count: 32)
@@ -92,7 +99,8 @@ class LocalStorageService {
             kSecValueData as String:   newKeyData,
             kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
         ]
-        SecItemAdd(addQuery as CFDictionary, nil)
+        let addStatus = SecItemAdd(addQuery as CFDictionary, nil)
+        guard addStatus == errSecSuccess else { return }
         encryptionKey = SymmetricKey(data: newKeyData)
     }
 
@@ -136,7 +144,7 @@ class LocalStorageService {
             let fileURL = privateDataDirectory.appendingPathComponent(fileName)
 
             // Write encrypted data to file
-            try encryptedData.write(to: fileURL)
+            try encryptedData.write(to: fileURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
 
             #if DEBUG
             #endif
@@ -295,7 +303,8 @@ class LocalStorageService {
     /// - Throws: Encryption errors
     private func encrypt(_ data: Data, using key: SymmetricKey) throws -> Data {
         let sealedBox = try AES.GCM.seal(data, using: key)
-        return sealedBox.combined!
+        guard let combined = sealedBox.combined else { throw LocalStorageError.encryptionFailed }
+        return combined
     }
     
     /// Decrypt data using AES-GCM
