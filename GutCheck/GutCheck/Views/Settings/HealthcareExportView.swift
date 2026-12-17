@@ -63,7 +63,7 @@ struct HealthcareExportView: View {
                     endDate: $endDate
                 )
             }
-            .sheet(isPresented: $showingShareSheet) {
+            .sheet(isPresented: $showingShareSheet, onDismiss: { exportData = nil }) {
                 if let data = exportData {
                     ShareSheet(activityItems: [data])
                 }
@@ -124,10 +124,10 @@ struct HealthcareExportView: View {
                 }
                 
                 HStack {
-                    Text("Include Private Data:")
+                    Text("Include private notes:")
                         .fontWeight(.medium)
                     Spacer()
-                    Text(exportOptions.includePrivateData ? "Yes" : "No")
+                    Text(exportOptions.includePrivateData && !exportOptions.anonymizeData && exportOptions.format != .summary ? "Yes" : "No")
                         .foregroundStyle(.secondary)
                 }
             }
@@ -158,21 +158,21 @@ struct HealthcareExportView: View {
                 )
                 
                 DataPreviewRow(
-                    title: "Symptoms",
+                    title: "Bowel and digestive symptoms",
                     count: "\(exportOptions.includeSymptomData ? "Included" : "Excluded")",
                     icon: "heart.text.square",
                     color: exportOptions.includeSymptomData ? .green : .gray
                 )
                 
                 DataPreviewRow(
-                    title: "Medications",
+                    title: "Medications and recorded doses",
                     count: "\(exportOptions.includeMedicationData ? "Included" : "Excluded")",
                     icon: "pills",
                     color: exportOptions.includeMedicationData ? .green : .gray
                 )
                 
                 DataPreviewRow(
-                    title: "Nutrition Insights",
+                    title: "Recorded nutrient totals",
                     count: "\(exportOptions.includeNutritionData ? "Included" : "Excluded")",
                     icon: "chart.bar",
                     color: exportOptions.includeNutritionData ? .green : .gray
@@ -266,9 +266,19 @@ struct HealthcareExportView: View {
     // MARK: - Actions
     
     private func generateExport() {
-        // Update export options with current date range
+        guard !exportService.isExporting else { return }
+        let calendar = Calendar.current
+        let start = calendar.startOfDay(for: startDate)
+        guard let nextDay = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: endDate)),
+              start <= endDate, start <= Date.now else {
+            errorMessage = "Choose a valid start and end date."
+            showingError = true
+            return
+        }
+        let end = min(Date.now, nextDay.addingTimeInterval(-0.001))
+        guard start <= end else { return }
         exportOptions = ExportOptions(
-            dateRange: startDate...endDate,
+            dateRange: start...end,
             includePrivateData: exportOptions.includePrivateData,
             includeNutritionData: exportOptions.includeNutritionData,
             includeSymptomData: exportOptions.includeSymptomData,
@@ -363,9 +373,9 @@ struct ExportOptionsSheet: View {
                 
                 Section("Data Types") {
                     Toggle("Include Meals", isOn: $options.includeMealData)
-                    Toggle("Include Symptoms", isOn: $options.includeSymptomData)
-                    Toggle("Include Medications", isOn: $options.includeMedicationData)
-                    Toggle("Include Nutrition Insights", isOn: $options.includeNutritionData)
+                    Toggle("Include bowel records, symptoms and check-ins", isOn: $options.includeSymptomData)
+                    Toggle("Include listed medications and recorded doses", isOn: $options.includeMedicationData)
+                    Toggle("Include recorded nutrient totals", isOn: $options.includeNutritionData)
                 }
                 
                 Section("Export Settings") {
@@ -375,12 +385,13 @@ struct ExportOptionsSheet: View {
                         }
                     }
                     
-                    Toggle("Include Private Data", isOn: $options.includePrivateData)
-                    Toggle("Anonymize Data", isOn: $options.anonymizeData)
+                    Toggle("Include private notes", isOn: $options.includePrivateData)
+                        .disabled(options.anonymizeData || options.format == .summary)
+                    Toggle("Omit notes and direct identifiers", isOn: $options.anonymizeData)
                 }
                 
                 Section("Privacy Note") {
-                    Text("Private data includes personal notes, detailed symptoms, and medication information. Only include if required for medical assessment.")
+                    Text("Direct profile identifiers are always omitted. Selected food, medication and symptom records are sensitive even without notes; dates and names may identify you. Summary format omits individual entries and notes. Only share with someone you trust.")
                         .typography(Typography.caption)
                         .foregroundStyle(.secondary)
                 }
