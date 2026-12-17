@@ -67,7 +67,7 @@ try:
         for file in (DOCS / "privacy.html", ROOT / "GutCheck" / "privacy_policy.txt"):
             require("Version " + version[1] in file.read_text(encoding="utf-8"),
                     "Policy version mismatch: " + str(file.relative_to(ROOT)))
-    for name in ("index.html", "privacy.html", "support.html", "terms.html", "methodology.html"):
+    for name in ("index.html", "privacy.html", "support.html", "terms.html", "methodology.html", "partners.html"):
         file = DOCS / name
         page = SiteLinks()
         page.feed(file.read_text(encoding="utf-8"))
