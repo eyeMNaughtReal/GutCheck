@@ -23,6 +23,11 @@ struct CalendarView: View {
     @State private var viewModel = CalendarViewModel()
     @State private var isShowingActionMenu = false
     @State private var showNutritionDetail = false
+    @State private var journalFilter: JournalFilter = .all
+
+    private enum JournalFilter: String, CaseIterable {
+        case all = "All", meals = "Meals", symptoms = "Symptoms"
+    }
 
     let selectedTab: Tab?
     let selectedDate: Date?
@@ -42,10 +47,21 @@ struct CalendarView: View {
             .padding(.vertical, 12)
             .background(ColorTheme.background)
             
+            if selectedTab == nil {
+                Picker("Journal filter", selection: $journalFilter) {
+                    ForEach(JournalFilter.allCases, id: \.self) { filter in
+                        Text(filter.rawValue).tag(filter)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal)
+                .padding(.bottom, 8)
+            }
+
             // Content List
             // Each meal/symptom card is its own List row so .swipeActions aligns correctly.
             List {
-                if selectedTab == .meals || selectedTab == nil {
+                if selectedTab == .meals || (selectedTab == nil && journalFilter != .symptoms) {
                     // ── Meals static header (nutrition card + log button + title) ──
                     CalendarMealsSectionHeader(viewModel: viewModel) {
                         showNutritionDetail = true
@@ -114,7 +130,7 @@ struct CalendarView: View {
                     }
                 }
 
-                if selectedTab == .symptoms || selectedTab == nil {
+                if selectedTab == .symptoms || (selectedTab == nil && journalFilter != .meals) {
                     // ── Symptoms static header ──
                     CalendarSymptomsSectionHeader(viewModel: viewModel)
                         .listRowInsets(EdgeInsets())
@@ -193,7 +209,12 @@ struct CalendarView: View {
         // Primary action pinned full-width at the bottom, in the thumb zone.
         // Stacks above the tab bar, which is itself a safeAreaInset in ContentView.
         .safeAreaInset(edge: .bottom) {
-            if selectedTab == .symptoms {
+            if selectedTab == nil {
+                BottomLogButton(title: "Add Journal Entry", systemImage: "plus.circle.fill", accessibilityHint: "Choose an entry type") {
+                    router.presentLogEntryView()
+                }
+                .accessibilityIdentifier(AccessibilityIdentifiers.Calendar.floatingActionButton)
+            } else if selectedTab == .symptoms {
                 BottomLogButton(
                     title: "Log Symptom",
                     systemImage: "plus.circle.fill",
