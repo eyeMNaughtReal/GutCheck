@@ -33,7 +33,7 @@ Your journal is designed for local storage. Online lookup services are optional 
 
 This app is a personal journal, not a diagnostic tool. It cannot determine whether a food or medication is safe, diagnose an allergy, establish drug interactions, or replace medical advice. Consult a qualified healthcare professional before making medical decisions.
 
-Planned Free includes limited sponsored cards and planned Plus is ad-free; proposed US pricing is $4.99/month or $39.99/year. Do not advertise ads or paid features as available until configured and tested; final descriptions must accurately identify purchases and advertising.
+Planned Free includes limited sponsored cards and planned Plus is ad-free; proposed US pricing is $4.99/month or $49.99/year. Do not advertise ads or paid features as available until configured and tested; final descriptions must accurately identify purchases and advertising.
 
 All features above are candidates, not approved marketing claims. Remove any unverified/unavailable features after testing. Do not use the working name or competing names in final keywords. Do not promise clinical accuracy, safety, treatment, deficiency detection, or on-device data processing beyond the tested implementation.
 
@@ -63,3 +63,5 @@ All features above are candidates, not approved marketing claims. Remove any unv
 - https://developer.apple.com/app-store/review/guidelines/
 
 No metadata has been submitted, app name reserved, or developer account created.
+
+See [seasonal pricing](SEASONAL_PRICING.md) for the owner-selected $39.99 seasonal annual offer, proposed first-year duration, renewal terms and pending tests. No live offer configured.
