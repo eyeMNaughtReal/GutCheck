@@ -54,9 +54,13 @@ enum CompoundExposureCatalog {
             .lowercased()
     }
 
-    static func candidates(for meal: Meal) -> [CompoundExposureDefinition] {
+    static func matchedSources(for definition: CompoundExposureDefinition, in meal: Meal) -> Set<String> {
         let recorded = Set(meal.foodItems.flatMap { [$0.name] + $0.ingredients }.map(normalized))
-        return definitions.filter { !$0.exactRecordedSources.isDisjoint(with: recorded) }
+        return definition.exactRecordedSources.intersection(recorded)
+    }
+
+    static func candidates(for meal: Meal) -> [CompoundExposureDefinition] {
+        definitions.filter { !matchedSources(for: $0, in: meal).isEmpty }
     }
 
     static func evidence(meals: [Meal], symptoms: [Symptom], observationEnd: Date) -> [FoodExposureEvidence] {
