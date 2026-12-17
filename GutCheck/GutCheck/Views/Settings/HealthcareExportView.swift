@@ -177,6 +177,8 @@ struct HealthcareExportView: View {
                     icon: "chart.bar",
                     color: exportOptions.includeNutritionData ? .green : .gray
                 )
+                DataPreviewRow(title: "Current conditions and restrictions", count: exportOptions.includeProfileContext ? "Included" : "Excluded", icon: "person.text.rectangle", color: exportOptions.includeProfileContext ? .green : .gray)
+                DataPreviewRow(title: "Dietary adjustments", count: exportOptions.includeDietaryAdjustments ? "Included" : "Excluded", icon: "calendar.badge.checkmark", color: exportOptions.includeDietaryAdjustments ? .green : .gray)
             }
             .padding()
             .background(Color(.systemBackground))
@@ -285,7 +287,9 @@ struct HealthcareExportView: View {
             includeMedicationData: exportOptions.includeMedicationData,
             includeMealData: exportOptions.includeMealData,
             format: exportOptions.format,
-            anonymizeData: exportOptions.anonymizeData
+            anonymizeData: exportOptions.anonymizeData,
+            includeProfileContext: exportOptions.includeProfileContext,
+            includeDietaryAdjustments: exportOptions.includeDietaryAdjustments
         )
         
         Task {
@@ -376,6 +380,8 @@ struct ExportOptionsSheet: View {
                     Toggle("Include bowel records, symptoms and check-ins", isOn: $options.includeSymptomData)
                     Toggle("Include listed medications and recorded doses", isOn: $options.includeMedicationData)
                     Toggle("Include recorded nutrient totals", isOn: $options.includeNutritionData)
+                    Toggle("Include current conditions and restrictions", isOn: $options.includeProfileContext)
+                    Toggle("Include dietary adjustment observations", isOn: $options.includeDietaryAdjustments)
                 }
                 
                 Section("Export Settings") {
