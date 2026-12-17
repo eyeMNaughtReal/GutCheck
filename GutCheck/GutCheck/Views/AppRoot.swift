@@ -141,6 +141,16 @@ private struct GutCheckNutritionHub: View {
                     Text("Explore your food history and nutrition. Patterns are not proof of food safety.")
                 }
                 GutCheckWellnessCard {
+                    NavigationLink {
+                        DietaryProfileView()
+                    } label: {
+                        Label("My food profile", systemImage: "person.text.rectangle")
+                            .frame(minHeight: 44)
+                    }
+                    Text("Manage allergies, intolerances, medical restrictions and preferences.")
+                        .font(.subheadline)
+                }
+                GutCheckWellnessCard {
                     Text("Food associations").font(.headline)
                     Text("Last 30 days · Pain or urgency reported 2–8 hours after a meal")
                         .font(.subheadline)
