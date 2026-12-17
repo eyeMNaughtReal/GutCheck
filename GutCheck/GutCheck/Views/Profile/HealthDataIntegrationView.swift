@@ -84,9 +84,8 @@ struct HealthDataIntegrationView: View {
                 ) {
                     HealthTypeRow(icon: "scalemass",         color: .blue,   label: "Weight")
                     HealthTypeRow(icon: "ruler",             color: .blue,   label: "Height")
-                    HealthTypeRow(icon: "heart.fill",        color: .red,    label: "Blood Pressure")
-                    HealthTypeRow(icon: "drop.fill",         color: .red,    label: "Blood Glucose")
-                    HealthTypeRow(icon: "waveform.path.ecg", color: .pink,   label: "Heart Rate")
+                    HealthTypeRow(icon: "calendar", color: .blue, label: "Date of birth")
+                    HealthTypeRow(icon: "person", color: .blue, label: "Biological sex")
                 }
 
                 // MARK: - Medications
@@ -117,19 +116,6 @@ struct HealthDataIntegrationView: View {
                         HealthDataRow(label: "Biological Sex", value: healthKitVM.formattedBiologicalSex())
                         HealthDataRow(label: "Height",         value: healthKitVM.formattedHeight())
                         HealthDataRow(label: "Weight",         value: healthKitVM.formattedWeight())
-
-                        if let sys = healthKitVM.healthData?.bloodPressureSystolic,
-                           let dia = healthKitVM.healthData?.bloodPressureDiastolic {
-                            HealthDataRow(label: "Blood Pressure",
-                                         value: "\(Int(sys))/\(Int(dia)) mmHg")
-                        }
-                        if let glucose = healthKitVM.healthData?.bloodGlucose {
-                            HealthDataRow(label: "Blood Glucose",
-                                         value: "\(glucose.formatted(.number.precision(.fractionLength(1)))) mg/dL")
-                        }
-                        if let hr = healthKitVM.healthData?.heartRate {
-                            HealthDataRow(label: "Heart Rate", value: "\(Int(hr)) BPM")
-                        }
 
                         Button("Refresh Health Data") {
                             Task { await healthKitVM.fetchHealthData() }
@@ -183,34 +169,10 @@ struct HealthDataIntegrationView: View {
                     Divider()
                         .listRowInsets(EdgeInsets())
 
-                    // ── Symptoms header row ───────────────────────────────────────
-                    HStack {
-                        HealthTypeRow(icon: "cross.case.fill", color: .purple, label: "Symptoms")
-                        Spacer()
-                        Toggle("", isOn: $settingsVM.healthKitWriteSymptoms)
-                            .labelsHidden()
-                    }
-
-                    WritePermissionRow(
-                        name: "Abdominal Cramps",
-                        status: healthKitVM.symptomWriteStatuses[.abdominalCramps]
-                    )
-                    WritePermissionRow(
-                        name: "Diarrhea",
-                        status: healthKitVM.symptomWriteStatuses[.diarrhea]
-                    )
-                    WritePermissionRow(
-                        name: "Constipation",
-                        status: healthKitVM.symptomWriteStatuses[.constipation]
-                    )
-                    WritePermissionRow(
-                        name: "Bloating",
-                        status: healthKitVM.symptomWriteStatuses[.bloating]
-                    )
-                    WritePermissionRow(
-                        name: "Nausea",
-                        status: healthKitVM.symptomWriteStatuses[.nausea]
-                    )
+                    WritePermissionRow(name: "Water", status: healthKitVM.mealWriteStatuses[.dietaryWater])
+                    Text("Digestive symptom and bowel records remain in GutCheck. Automatic Apple Health symptom export is disabled until explicit category mapping and duplicate handling are validated.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                 }
 
                 // MARK: - Permission action button
@@ -302,7 +264,7 @@ struct HealthDataIntegrationView: View {
         case .needsAttention:
             Text("Some permissions GutCheck needs are turned off. Tap Open Health App, then Privacy → Apps → GutCheck.")
         case .notSetUp:
-            Text("Connect Apple Health so GutCheck can keep your profile current and write meals and symptoms back.")
+            Text("Connect Apple Health so GutCheck can keep your profile current and write eligible recorded nutrition back.")
         case .unavailable:
             Text("This device doesn't support Apple Health.")
         }
