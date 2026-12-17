@@ -1,56 +1,18 @@
 import SwiftUI
 
 struct PrivacyPolicyView: View {
-    private let sections = PolicySection.allSections
-    
+    @State private var policy = PrivacyPolicyManager.shared
+
     var body: some View {
-        List {
-            // Introduction Section
-            Section {
-                Text("Last Updated: July 2025")
-                    .typography(Typography.subheadline)
-                    .foregroundStyle(.secondary)
-                
-                Text("This Privacy Policy describes how GutCheck collects, uses, and protects your personal information.")
-                    .typography(Typography.subheadline)
-            }
-            
-            // Main Policy Sections
-            ForEach(sections) { section in
-                NavigationLink(value: PrivacyPolicyRoute.sectionDetail(section)) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(section.title)
-                            .typography(Typography.headline)
-                        Text(section.summary)
-                            .typography(Typography.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                    .padding(.vertical, 4)
-                }
-            }
-            
-            // Contact Section
-            Section {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Questions or Concerns?")
-                        .typography(Typography.headline)
-                    Text("Contact us at privacy@gutcheck.app")
-                        .typography(Typography.subheadline)
-                }
+        ScrollView {
+            Text(policy.getPrivacyPolicyContent())
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, 8)
-            }
+                .padding()
+                .textSelection(.enabled)
         }
-        .scrollContentBackground(.hidden)
         .background(ColorTheme.background)
         .navigationTitle("Privacy Policy")
         .navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(for: PrivacyPolicyRoute.self) { route in
-            switch route {
-            case .sectionDetail(let section):
-                PolicyDetailView(section: section)
-            }
-        }
     }
 }
 
