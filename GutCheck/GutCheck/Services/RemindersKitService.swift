@@ -86,63 +86,8 @@ import Foundation
     /// Creates (or recreates) Apple Reminders from the user's current ReminderSettings.
     /// Exits if the user isn't authorized or has opted out.
     func syncReminders(from settings: ReminderSettings) async {
-        refreshAuthorizationStatus()
-        guard isEnabled, isAuthorized, !isSyncing, !LocalUserService.shared.isLoading else { return }
-        isSyncing = true
-        defer { isSyncing = false }
-
-        do {
-            let calendar = try getOrCreateGutCheckCalendar()
-            let existing = await fetchReminders(matching: store.predicateForReminders(in: [calendar]))
-            guard isEnabled, !LocalUserService.shared.isLoading else { return }
-            for reminder in existing where reminder.url == ownershipMarker {
-                try store.remove(reminder, commit: false)
-            }
-
-            // Meal reminders — each fires 15 min after the user's typical meal time
-            let mealReminders: [(enabled: Bool, time: Date, title: String)] = [
-                (settings.breakfastReminderEnabled, settings.breakfastReminderTime, "Log your breakfast 🍳"),
-                (settings.lunchReminderEnabled,     settings.lunchReminderTime,     "Log your lunch 🥗"),
-                (settings.dinnerReminderEnabled,    settings.dinnerReminderTime,     "Log your dinner 🍽️")
-            ]
-            for meal in mealReminders where meal.enabled {
-                let fireTime = Calendar.current.date(byAdding: .minute, value: 15, to: meal.time) ?? meal.time
-                try addReminder(
-                    title: meal.title,
-                    notes: "Open GutCheck to log what you ate.",
-                    time: fireTime,
-                    recurrence: .daily,
-                    calendar: calendar
-                )
-            }
-
-            if settings.symptomReminderEnabled {
-                try addReminder(
-                    title: "Log your symptoms 📋",
-                    notes: "Open GutCheck to record how you're feeling.",
-                    time: settings.symptomReminderTime,
-                    recurrence: .daily,
-                    calendar: calendar
-                )
-            }
-
-            if settings.weeklyInsightEnabled {
-                try addReminder(
-                    title: "Check your weekly GutCheck insights 📊",
-                    notes: "Open GutCheck to review your weekly health trends.",
-                    time: settings.weeklyInsightTime,
-                    recurrence: .weekly,
-                    calendar: calendar
-                )
-            }
-
-            try store.commit()
-            #if DEBUG
-            #endif
-        } catch {
-            #if DEBUG
-            #endif
-        }
+        // Retired feature. Do not create or modify external reminders.
+        isEnabled = false
     }
 
     /// Removes only marked reminders in the identified app-managed list.

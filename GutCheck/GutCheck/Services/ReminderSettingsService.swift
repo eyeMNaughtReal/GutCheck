@@ -79,7 +79,7 @@ import UserNotifications
 
             // Sync to Apple Reminders app (opt-in, no-op if not enabled/authorized)
             guard generation == eraseGeneration, !LocalUserService.shared.isLoading else { return }
-            await RemindersKitService.shared.syncReminders(from: updatedSettings)
+            RemindersKitService.shared.isEnabled = false
 
             #if DEBUG
             #endif
@@ -96,13 +96,7 @@ import UserNotifications
     /// Re-schedules notifications using current settings and Focus Filter state.
     /// Called by GutCheckFocusFilter.perform() when a Focus activates or deactivates.
     func rescheduleNotificationsForFocusChange() async {
-        guard let settings = reminderSettings else {
-            await loadReminderSettings()
-            guard let settings = reminderSettings else { return }
-            await scheduleNotifications(for: settings)
-            return
-        }
-        await scheduleNotifications(for: settings)
+        await retireScheduledReminders()
     }
 
     func updateReminderSettings(update: @escaping (inout ReminderSettings) -> Void) async {
@@ -162,148 +156,24 @@ import UserNotifications
         UserDefaults.standard.set(settings.patternAlertEnabled, forKey: "patternAlertEnabled")
     }
     
+    /// Compatibility entry point for callers that still hold old reminder settings.
+    /// Never schedule calendar reminders again, or cancel unrelated insight alerts.
     private func scheduleNotifications(for settings: ReminderSettings) async {
-        let generation = eraseGeneration
-        guard !LocalUserService.shared.isLoading else { return }
-        let center = UNUserNotificationCenter.current()
-
-        // Query the live authorization status directly — the cached value on
-        // PermissionManager is populated asynchronously and may still be
-        // .notDetermined the first time this runs, causing all scheduling to
-        // be silently skipped.
-        let authSettings = await center.notificationSettings()
-        let isAuthorized = authSettings.authorizationStatus == .authorized
-                        || authSettings.authorizationStatus == .provisional
-                        || authSettings.authorizationStatus == .ephemeral
-
-        guard isAuthorized, generation == eraseGeneration, !LocalUserService.shared.isLoading else {
-            #if DEBUG
-            #endif
-            // Don't request here - should be handled by proper UI flow
-            return
-        }
-        
-        // Remove existing notifications
-        center.removeAllPendingNotificationRequests()
-        
-        // Schedule meal reminders — each fires 15 min after the user's typical meal time
-        let mealReminders: [(enabled: Bool, time: Date, identifier: String, title: String)] = [
-            (settings.breakfastReminderEnabled, settings.breakfastReminderTime,
-             "breakfastReminder", "Time to Log Your Breakfast"),
-            (settings.lunchReminderEnabled,     settings.lunchReminderTime,
-             "lunchReminder",     "Time to Log Your Lunch"),
-            (settings.dinnerReminderEnabled,    settings.dinnerReminderTime,
-             "dinnerReminder",    "Time to Log Your Dinner")
-        ]
-
-        for meal in mealReminders where meal.enabled && !FocusFilterState.mealRemindersSuppressed {
-            let content = UNMutableNotificationContent()
-            content.title = meal.title
-            content.body  = "Don't forget to track what you ate. Consistent logging leads to better insights."
-            content.sound = .default
-
-            // Fire 15 minutes after the stored meal time
-            let fireTime = Calendar.current.date(byAdding: .minute, value: 15, to: meal.time) ?? meal.time
-            let trigger  = calendarTrigger(for: fireTime)
-            let request  = UNNotificationRequest(identifier: meal.identifier, content: content, trigger: trigger)
-
-            do {
-                guard generation == eraseGeneration, !LocalUserService.shared.isLoading else { return }
-                try await center.add(request)
-                if generation != eraseGeneration {
-                    center.removePendingNotificationRequests(withIdentifiers: [request.identifier])
-                    return
-                }
-                #if DEBUG
-                #endif
-            } catch {
-                #if DEBUG
-                #endif
-            }
-        }
-
-        // Schedule symptom reminders
-        if settings.symptomReminderEnabled && !FocusFilterState.symptomRemindersSuppressed {
-            let content = UNMutableNotificationContent()
-            content.title = "Symptom Check-In"
-            content.body = "How's your gut feeling today? Tap to log your symptoms."
-            content.sound = .default
-
-            let trigger = calendarTrigger(for: settings.symptomReminderTime)
-            let request = UNNotificationRequest(identifier: "symptomReminder", content: content, trigger: trigger)
-
-            do {
-                guard generation == eraseGeneration, !LocalUserService.shared.isLoading else { return }
-                try await center.add(request)
-                if generation != eraseGeneration {
-                    center.removePendingNotificationRequests(withIdentifiers: [request.identifier])
-                    return
-                }
-                #if DEBUG
-                #endif
-            } catch {
-                #if DEBUG
-                #endif
-            }
-        }
-
-        // Schedule medication reminders
-        if settings.medicationReminderEnabled && !FocusFilterState.medicationRemindersSuppressed {
-            let content = UNMutableNotificationContent()
-            content.title = "Medication Reminder"
-            content.body = "Time to take your medication. Tap to log your dose."
-            content.sound = .default
-
-            let trigger = calendarTrigger(for: settings.medicationReminderTime)
-            let request = UNNotificationRequest(identifier: "medicationReminder", content: content, trigger: trigger)
-
-            do {
-                guard generation == eraseGeneration, !LocalUserService.shared.isLoading else { return }
-                try await center.add(request)
-                if generation != eraseGeneration {
-                    center.removePendingNotificationRequests(withIdentifiers: [request.identifier])
-                    return
-                }
-                #if DEBUG
-                #endif
-            } catch {
-                #if DEBUG
-                #endif
-            }
-        }
-
-        // Schedule weekly summary reminders
-        if settings.weeklyInsightEnabled && !FocusFilterState.weeklyInsightsSuppressed {
-            let content = UNMutableNotificationContent()
-            content.title = "Your Weekly Gut Health Summary"
-            content.body = "Your report for the past 7 days is ready. See your trends and patterns."
-            content.sound = .default
-
-            let trigger = calendarTrigger(for: settings.weeklyInsightTime, weekday: 2) // Monday
-            let request = UNNotificationRequest(identifier: "weeklyInsight", content: content, trigger: trigger)
-
-            do {
-                guard generation == eraseGeneration, !LocalUserService.shared.isLoading else { return }
-                try await center.add(request)
-                if generation != eraseGeneration {
-                    center.removePendingNotificationRequests(withIdentifiers: [request.identifier])
-                    return
-                }
-                #if DEBUG
-                #endif
-            } catch {
-                #if DEBUG
-                #endif
-            }
-        }
+        await retireScheduledReminders()
     }
-    
-    private func calendarTrigger(for date: Date, weekday: Int? = nil) -> UNCalendarNotificationTrigger {
-        let calendar = Calendar.current
-        var dateComponents = calendar.dateComponents([.hour, .minute], from: date)
-        if let weekday = weekday {
-            dateComponents.weekday = weekday
+
+    func retireScheduledReminders() async {
+        RemindersKitService.shared.isEnabled = false
+        let center = UNUserNotificationCenter.current()
+        let legacyIDs: Set<String> = ["breakfastReminder", "lunchReminder", "dinnerReminder",
+                                      "symptomReminder", "medicationReminder", "weeklyInsight",
+                                      "newInsights", "patternAlert"]
+        let pending = await center.pendingNotificationRequests()
+        let delivered = await center.deliveredNotifications()
+        func isLegacy(_ id: String) -> Bool {
+            legacyIDs.contains(id) || id.hasPrefix("symptomReminder_")
         }
-        return UNCalendarNotificationTrigger(dateMatching: dateComponents, repeats: true)
+        center.removePendingNotificationRequests(withIdentifiers: pending.map(\.identifier).filter(isLegacy))
+        center.removeDeliveredNotifications(withIdentifiers: delivered.map(\.request.identifier).filter(isLegacy))
     }
 }

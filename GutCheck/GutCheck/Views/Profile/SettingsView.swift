@@ -67,7 +67,7 @@ struct SettingsView: View {
                     GutCheckSettingsRow(icon: "circle.lefthalf.filled", title: "Appearance", detail: settingsVM.colorScheme.displayName)
                 }
                 NavigationLink(value: SettingsRoute.reminders) {
-                    GutCheckSettingsRow(icon: "bell", title: "Reminders", detail: "Manage notifications")
+                    GutCheckSettingsRow(icon: "bell.badge", title: "Insight notifications", detail: "Planned; not yet enabled")
                 }
             }
             .listRowBackground(GutCheckBrand.card(scheme))

@@ -47,23 +47,7 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
 
         Task { @MainActor in
             switch true {
-            case identifier == "breakfastReminder",
-                 identifier == "lunchReminder",
-                 identifier == "dinnerReminder":
-                router.startMealLogging()
-
-            case identifier == "symptomReminder",
-                 identifier.hasPrefix("symptomReminder_"):   // covers "Remind Me Later"
-                router.startSymptomLogging()
-
-            case identifier == "medicationReminder":
-                // The former Meds tab now hosts Nutrition. Open Log instead.
-                router.symptomsPath = NavigationPath()
-                router.selectedTab = .symptoms
-
-            case identifier == "weeklyInsight",
-                 identifier == "newInsights",
-                 identifier == "patternAlert":
+            case identifier.hasPrefix("gutcheck.insight.v1."):
                 router.selectedTab = .insights
 
             default:
@@ -116,6 +100,7 @@ struct GutCheckApp: App {
                 }
                 SpotlightIndexingService.shared.removeAllItems()
                 await LegacyStoreMigrator.shared.migrateIfNeeded()
+                await ReminderSettingsService.shared.retireScheduledReminders()
                 isMigrationComplete = true
                 await SubscriptionManager.shared.start()
             }
@@ -150,8 +135,8 @@ struct GutCheckApp: App {
                     TimeoutManager.shared.applicationWillEnterForeground()
                     Task { await HealthKitSyncManager.shared.syncIfNeeded() }
                     Task { await SubscriptionManager.shared.refreshEntitlements() }
-                    // Re-evaluate notifications in case Focus Filter state changed
-                    Task { await ReminderSettingsService.shared.rescheduleNotificationsForFocusChange() }
+                    // Remove obsolete scheduled reminders without touching future insight alerts.
+                    Task { await ReminderSettingsService.shared.retireScheduledReminders() }
                 default:
                     break
                 }

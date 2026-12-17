@@ -89,7 +89,7 @@ import UIKit
             case .photoLibrary:
                 return "Save meal photos to help you visually track your food intake"
             case .notifications:
-                return "Receive helpful reminders to log meals and symptoms consistently"
+                return "Receive a notification when a new journal observation is available"
             case .healthKit:
                 return "Optionally import profile measurements and share eligible nutrition or water records with Apple Health"
             case .location:

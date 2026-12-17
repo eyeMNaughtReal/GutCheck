@@ -19,7 +19,7 @@ struct ProfileMenuSheet: View {
                         dismiss()
                     }
                     NavigationLink(value: ProfileMenuRoute.reminders) {
-                        Label("Reminders", systemImage: "bell.badge")
+                        Label("Insight notifications", systemImage: "bell.badge")
                     }
                 }
 

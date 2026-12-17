@@ -16,8 +16,8 @@ struct NotificationPermissionView: View {
     let onPermissionResult: (Bool) -> Void
     
     init(
-        title: String = "Stay on Track with Reminders",
-        message: String = "Get gentle reminders to log your meals and symptoms for better health insights.",
+        title: String = "New insight notifications",
+        message: String = "When enabled and available, receive a notification after a new journal observation is ready.",
         onPermissionResult: @escaping (Bool) -> Void = { _ in }
     ) {
         self.title = title
@@ -65,15 +65,12 @@ struct NotificationPermissionView: View {
     
     private var reminderBenefitsView: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Helpful reminders for:")
+            Text("Planned insight updates:")
                 .typography(Typography.headline)
                 .foregroundStyle(ColorTheme.primaryText)
             
             VStack(alignment: .leading, spacing: 8) {
-                reminderBenefit("🍽️", "Meal logging", "Never miss tracking a meal")
-                reminderBenefit("📝", "Symptom tracking", "Record symptoms when they occur")
-                reminderBenefit("📊", "Weekly summaries", "Review your health patterns")
-                reminderBenefit("💊", "Medication reminders", "If you take digestive supplements")
+                reminderBenefit("📊", "New observations", "Review meaningful changes in your recorded journal")
             }
         }
         .padding(16)
