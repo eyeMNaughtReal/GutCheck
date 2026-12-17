@@ -45,17 +45,24 @@ class LocalStorageService {
     // MARK: - Initialization
     
     private init() {
-        setupPrivateDataDirectory()
-        loadOrCreateEncryptionKey()
+        // Retry directory/key preparation when a record is accessed, if startup
+        // occurred before the device was unlocked.
+        if (try? setupPrivateDataDirectory()) != nil { loadOrCreateEncryptionKey() }
     }
     
     // MARK: - Setup Methods
     
     /// Create the private data directory if it doesn't exist
-    private func setupPrivateDataDirectory() {
-        if !fileManager.fileExists(atPath: privateDataDirectory.path) {
-            try? fileManager.createDirectory(at: privateDataDirectory, withIntermediateDirectories: true)
+    private func setupPrivateDataDirectory() throws {
+        try HealthDataFileProtection.prepareDirectory(privateDataDirectory)
+        for file in try fileManager.contentsOfDirectory(at: privateDataDirectory, includingPropertiesForKeys: nil) {
+            try HealthDataFileProtection.excludeFromBackup(file)
         }
+    }
+
+    private func prepareForAccess() throws {
+        try setupPrivateDataDirectory()
+        if encryptionKey == nil { loadOrCreateEncryptionKey() }
     }
     
     /// Load the encryption key from the Keychain, or generate and store a new one on first launch.
@@ -129,6 +136,7 @@ class LocalStorageService {
 
     // Synchronous access for small, serialized local read-modify-write operations.
     func writePrivateData<T: Codable>(_ item: T, type: String, id: String) throws {
+        try prepareForAccess()
         guard let encryptionKey = encryptionKey else {
             throw LocalStorageError.encryptionKeyUnavailable
         }
@@ -150,6 +158,7 @@ class LocalStorageService {
 
             // Write encrypted data to file
             try encryptedData.write(to: fileURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            try HealthDataFileProtection.excludeFromBackup(fileURL)
 
             #if DEBUG
             #endif
@@ -176,6 +185,7 @@ class LocalStorageService {
     }
 
     func readPrivateData<T: Codable>(type: String, id: String, as itemType: T.Type) throws -> T? {
+        try prepareForAccess()
         guard let encryptionKey = encryptionKey else {
             throw LocalStorageError.encryptionKeyUnavailable
         }
