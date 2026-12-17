@@ -193,8 +193,15 @@ private struct GutCheckNutritionHub: View {
                         ForEach(viewModel.compoundExposureEvidence, id: \.foodName) { evidence in
                             if let definition = CompoundExposureCatalog.definitions.first(where: { $0.name == evidence.foodName }) {
                                 VStack(alignment: .leading, spacing: 8) {
-                                    Text(definition.name).font(.headline)
-                                    Text(definition.classification).font(.caption)
+                                    HStack(alignment: .center, spacing: 12) {
+                                        CompoundIcon(compoundID: definition.id)
+                                            .frame(width: 48, height: 48)
+                                        VStack(alignment: .leading, spacing: 4) {
+                                            Text(definition.name).font(.headline)
+                                            Text(definition.classification).font(.caption)
+                                        }
+                                    }
+                                    .accessibilityElement(children: .combine)
                                     Text("\(evidence.mealsWithReportedSymptoms) of \(evidence.observedMealCount) meals with possible exposure followed by a pain or urgency report.")
                                         .font(.subheadline)
                                     Text("\(evidence.overlappingMealCount) overlapping meal windows")
