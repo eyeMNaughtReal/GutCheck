@@ -3,14 +3,14 @@
 ## Website
 Static public-facing pages are prepared in docs/ on gutcheck-2.0. No scripts, forms, tracking or payment processing. The pages describe the pre-release app; they do not claim availability. Support uses gutcheckapp@protonmail.com; confirm mailbox access and response process before launch.
 
-Repository owner: Settings → Pages → Deploy from a branch → gutcheck-2.0 → /docs → Save. Verify HTTPS and open each page on iPhone without signing in:
+For an optional pre-release preview only, the repository owner can configure GitHub Pages. Prefer a site-only publishing source; publishing the whole /docs directory also exposes internal development documents. Commercial hosting remains a separate decision. Verify HTTPS and open each page on iPhone without signing in:
 - https://eyemnaughtreal.github.io/GutCheck/
 - https://eyemnaughtreal.github.io/GutCheck/privacy.html
 - https://eyemnaughtreal.github.io/GutCheck/support.html
 - https://eyemnaughtreal.github.io/GutCheck/terms.html
 - https://eyemnaughtreal.github.io/GutCheck/methodology.html
 
-These are intended URLs, not verified deployed URLs. Keep publishing source stable when merging; consider a dedicated site-only publishing branch in the same repository later. Existing docs are public already. No separate repo or custom domain needed.
+These are intended URLs, not verified deployed URLs. Keep publishing source stable when merging; consider a dedicated site-only publishing branch in the same repository later. Repository source and website publication are distinct. No separate repo or custom domain is required for a pre-release preview. Do not assume GitHub Pages permits live commercial checkout.
 
 ## Draft store metadata (review against actual tested features)
 - Name: GutCheck (availability not verified)
@@ -56,7 +56,7 @@ This is a preparation checklist, not legal advice or an approval guarantee. Veri
 
 ## Current privacy remediation
 
-See [privacy and compliance review](PRIVACY_COMPLIANCE.md) for source-level changes, unresolved provider retention, and mandatory device/metadata checks. Public and in-app privacy policy updated to version 2.4. Publication is still pending.
+See [privacy and compliance review](PRIVACY_COMPLIANCE.md) for source-level changes, unresolved provider retention, and mandatory device/metadata checks. Public and in-app privacy policy currently version 2.5 (2.4 was the previous copy review). Publication is still pending.
 
 ## Additional release preparation
 
@@ -83,11 +83,11 @@ See [consumer health compliance worksheet](CONSUMER_HEALTH_COMPLIANCE.md). US di
 
 ## Website copy review — December 17, 2026
 
-Privacy policy 2.4 clarifies build-level provider approval, local retention, and a contact path for privacy requests. The support page now covers offline entry, Apple Health, deletion/recovery and privacy/security inquiries. Supplemental terms v1.0 draft clarify accuracy limitations, provider availability and consumer rights; Apple standard EULA remains the planned license. All are pre-release and not legally approved. Confirm mailbox operation, operator identity, actual retention and rights procedures, applicable separate consumer-health notices and the final name before distribution. Public website deployment is not verified. Publishing from /docs also exposes the project documentation in that folder; consider a site-only publishing branch before launch. Verify pages without authentication on mobile, all links, and then configure the published privacy/support URLs in the app and App Store Connect. Do not enter an unverified URL or claim that publishing alone completes compliance.
+Historical copy review: Privacy policy 2.4 clarified build-level provider approval, local retention, and a contact path for privacy requests. The support page now covers offline entry, Apple Health, deletion/recovery and privacy/security inquiries. Supplemental terms v1.0 draft clarify accuracy limitations, provider availability and consumer rights; Apple standard EULA remains the planned license. All are pre-release and not legally approved. Confirm mailbox operation, operator identity, actual retention and rights procedures, applicable separate consumer-health notices and the final name before distribution. Public website deployment is not verified. Publishing from /docs also exposes the project documentation in that folder; consider a site-only publishing branch before launch. Verify pages without authentication on mobile, all links, and then configure the published privacy/support URLs in the app and App Store Connect. Do not enter an unverified URL or claim that publishing alone completes compliance.
 
 ## Product website and monetization proposal
 
-The homepage now includes a responsive feature overview and proposed Free/Plus comparison. Proposed US price: $4.99/month or $39.99/year; not owner-approved, configured or offered for sale. No checkout, tracking, payment account, paywall or subscription activation has been added. Basic journal, access, deletion and export remain available; final tier allocations, capabilities, provider approvals and localized prices require validation. StoreKit is the recommended initial channel; current manager supports configured products, verified entitlements and restore, but no live products or feature gates are enabled. Configure App Store Connect agreements, tax/banking, Small Business Program eligibility, a subscription group with monthly/annual products, benefits, terms, upgrade/downgrade, and sandbox testing before launch.
+The homepage now includes a responsive feature overview and proposed Free/Plus comparison. Proposed US price: $4.99/month or $39.99/year; not finalized, configured or offered for sale. No checkout, tracking, payment account, paywall or subscription activation has been added. Basic journal, access, deletion and export remain available; final tier allocations, capabilities, provider approvals and localized prices require validation. StoreKit is the recommended initial channel; current manager supports configured products, verified entitlements and restore, but no live products or feature gates are enabled. Configure App Store Connect agreements, tax/banking, Small Business Program eligibility, a subscription group with monthly/annual products, benefits, terms, upgrade/downgrade, and sandbox testing before launch.
 
 A future website checkout requires separate approval and storefront-specific Apple rules review (3.1.1(a), 3.1.2, 3.1.3), processor terms, tax/refunds, verified payment webhooks, a minimal billing-only identity and entitlement service, restore across devices, revocation and cancellation, duplicate-subscription prevention, and updated privacy/terms. Do not transmit health journals to billing systems. US external purchase links are permitted under the current review guidelines without the regional entitlement, but do not assume every storefront or transaction is commission-free; verify applicable agreement and law at launch. A static site alone cannot securely grant paid access. GitHub Pages restricts sites primarily facilitating commerce; retain source in this repo but choose a suitable commercial host before live checkout. No hosting or payment account created. See https://developer.apple.com/app-store/review/guidelines/ and https://docs.github.com/en/site-policy/github-terms/github-terms-for-additional-products-and-features.
 
