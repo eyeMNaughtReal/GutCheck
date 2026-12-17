@@ -55,3 +55,7 @@ This is a preparation checklist, not legal advice or an approval guarantee. Veri
 ## Current privacy remediation
 
 See [privacy and compliance review](PRIVACY_COMPLIANCE.md) for source-level changes, unresolved provider retention, and mandatory device/metadata checks. Public and in-app privacy policy updated to version 2.2. Publication is still pending.
+
+## Additional release preparation
+
+See [release compliance supporting material](RELEASE_COMPLIANCE.md). Public [terms](../terms.html) and [methodology](../methodology.html) pages and in-app attribution are prepared. Owner review of legal-entity enrollment under 5.1.1(ix), OFF database licensing/API usage form, external retention, clinical and encryption classification remain submission gates. Website deployment, manifest completion and iOS validation still pending. No developer membership or external account has been created.
