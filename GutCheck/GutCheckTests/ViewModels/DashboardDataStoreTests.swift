@@ -116,141 +116,36 @@ struct DashboardDataStoreTests {
         #expect(store.todaysHealthScore == 7)
     }
 
-    // MARK: - Insights Generation
+    // MARK: - Descriptive journal summaries (not risk predictions)
 
-    @Test("Generates positive focus with no symptoms and meals")
-    func positiveInsightsNoSymptoms() {
+    @Test func missingReportsDoNotImplyGoodHealth() {
         let store = makeStore(meals: [makeMeal(), makeMeal()], symptoms: [])
-
         store.recomputeDerivedState()
-
-        #expect(store.todaysFocus.contains("Great day"))
-    }
-
-    @Test("Generates gentle focus message with symptoms")
-    func warningInsightsWithSymptoms() {
-        let store = makeStore(meals: [makeMeal()], symptoms: [makeSymptom(painLevel: .moderate)])
-
-        store.recomputeDerivedState()
-
-        #expect(store.todaysFocus.contains("gentle foods"))
-    }
-
-    @Test("Generates no-meals focus when no symptoms and no meals")
-    func noMealsFocus() {
-        let store = makeStore(meals: [], symptoms: [])
-
-        store.recomputeDerivedState()
-
-        #expect(store.todaysFocus.contains("feeling good"))
-    }
-
-    // MARK: - AI Insight Generation
-
-    @Test("AI insight is positive when no symptoms and meals present")
-    func aiInsightPositive() {
-        let store = makeStore(meals: [makeMeal(), makeMeal()], symptoms: [])
-
-        store.recomputeDerivedState()
-
-        #expect(store.aiInsightSeverity == .positive)
-        #expect(store.aiInsightSummary.contains("No triggers"))
-    }
-
-    @Test("AI insight flags elevated symptoms at moderate pain or worse")
-    func aiInsightWarningHighPain() {
-        let store = makeStore(meals: [makeMeal()], symptoms: [makeSymptom(painLevel: .severe)])
-
-        store.recomputeDerivedState()
-
-        // The elevated-symptom branch compares against PainLevel cases. It used
-        // to test `painLevel.rawValue >= 7` against a 0...3 enum, so it was
-        // unreachable and severe pain fell through to the generic
-        // "possible trigger" message instead.
-        #expect(store.aiInsightSeverity == .warning)
-        #expect(store.aiInsightSummary.contains("Elevated symptoms"))
-    }
-
-    @Test("Mild pain does not reach the elevated-symptom branch")
-    func aiInsightMildPainIsNotElevated() {
-        let store = makeStore(meals: [makeMeal()], symptoms: [makeSymptom(painLevel: .mild)])
-
-        store.recomputeDerivedState()
-
-        #expect(store.aiInsightSeverity == .warning)
-        #expect(store.aiInsightSummary.contains("Possible trigger"))
-    }
-
-    @Test("AI insight is neutral when no data")
-    func aiInsightNeutralNoData() {
-        let store = makeStore(meals: [], symptoms: [])
-
-        store.recomputeDerivedState()
-
         #expect(store.aiInsightSeverity == .neutral)
+        #expect(store.aiInsightSummary.contains("2 meal entries"))
+        #expect(store.aiInsightSummary.contains("Missing reports"))
+        #expect(!store.aiInsightSummary.contains("No triggers"))
     }
 
-    // MARK: - Trigger Alerts
-
-    @Test("Trigger alert for 3+ symptoms")
-    func triggerAlertMultipleSymptoms() {
-        let store = makeStore(
-            meals: [],
-            symptoms: [
-                makeSymptom(painLevel: .mild),
-                makeSymptom(painLevel: .moderate),
-                makeSymptom(painLevel: .severe)
-            ]
-        )
-
+    @Test func lastMealIsNotInferredToCausePain() {
+        let store = makeStore(meals: [makeMeal(name: "Example food")], symptoms: [makeSymptom(painLevel: .mild)])
         store.recomputeDerivedState()
-
-        #expect(store.triggerAlerts.contains(where: { $0.contains("Multiple symptoms") }))
+        #expect(store.aiInsightSummary.contains("1 bowel entries"))
+        #expect(!store.aiInsightSummary.contains("Possible trigger"))
+        #expect(!store.aiInsightSummary.contains("Example food"))
     }
 
-    @Test("Severe pain raises the healthcare provider alert")
-    func triggerAlertSeverePain() {
-        let store = makeStore(meals: [], symptoms: [makeSymptom(painLevel: .severe)])
-
+    @Test func severePainPromptsClinicalReview() {
+        let store = makeStore(symptoms: [makeSymptom(painLevel: .severe)])
         store.recomputeDerivedState()
-
-        #expect(store.triggerAlerts.contains(where: { $0.contains("High pain level") }))
+        #expect(store.triggerAlerts.contains { $0.contains("Severe pain recorded") })
     }
 
-    @Test("Moderate pain does not raise the healthcare provider alert")
-    func noSevereAlertForModeratePain() {
-        let store = makeStore(meals: [], symptoms: [makeSymptom(painLevel: .moderate)])
-
+    @Test func moderatePainDoesNotInventSpecificAvoidanceAdvice() {
+        let store = makeStore(symptoms: [makeSymptom(painLevel: .moderate)])
         store.recomputeDerivedState()
-
-        #expect(!store.triggerAlerts.contains(where: { $0.contains("High pain level") }))
-    }
-
-    @Test("Avoidance tip set when symptoms present")
-    func avoidanceTipWithSymptoms() {
-        let store = makeStore(meals: [], symptoms: [makeSymptom(painLevel: .mild)])
-
-        store.recomputeDerivedState()
-
-        #expect(!store.avoidanceTip.isEmpty)
-        #expect(store.avoidanceTip.contains("Monitor"))
-    }
-
-    @Test("Moderate pain or worse gets the high-pain avoidance tip")
-    func avoidanceTipHighPain() {
-        let store = makeStore(meals: [], symptoms: [makeSymptom(painLevel: .moderate)])
-
-        store.recomputeDerivedState()
-
-        #expect(store.avoidanceTip.contains("high pain levels"))
-    }
-
-    @Test("No trigger alerts when few symptoms")
-    func noTriggerAlertsWithFewSymptoms() {
-        let store = makeStore(meals: [], symptoms: [makeSymptom(painLevel: .mild)])
-
-        store.recomputeDerivedState()
-
-        #expect(!store.triggerAlerts.contains(where: { $0.contains("Multiple symptoms") }))
+        #expect(store.avoidanceTip.contains("known restrictions"))
+        #expect(!store.avoidanceTip.contains("spicy"))
+        #expect(store.triggerAlerts.isEmpty)
     }
 }
