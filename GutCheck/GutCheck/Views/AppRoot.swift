@@ -151,6 +151,16 @@ private struct GutCheckNutritionHub: View {
                         .font(.subheadline)
                 }
                 GutCheckWellnessCard {
+                    NavigationLink {
+                        IngredientAlternativesView()
+                    } label: {
+                        Label("Explore ingredient alternatives", systemImage: "arrow.triangle.swap")
+                            .frame(minHeight: 44)
+                    }
+                    Text("Review cooking and nutrition options for your recorded restrictions.")
+                        .font(.subheadline)
+                }
+                GutCheckWellnessCard {
                     Text("Food associations").font(.headline)
                     Text("Last 30 days · Pain or urgency reported 2–8 hours after a meal")
                         .font(.subheadline)
