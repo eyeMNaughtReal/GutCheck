@@ -1,0 +1,53 @@
+# GutCheck 2.0 — Privacy and compliance review
+
+Date: December 17, 2026. Source-level remediation on gutcheck-2.0; not a legal opinion, clinical validation or Apple approval.
+
+## Apple requirements and implementation
+
+- Guideline 5.1.1/5.1.2: public and in-app privacy policy, meaningful permission purposes, data minimization, consent, deletion, accurate data-use disclosures. Public policy version 2.2, support page and in-app policy are prepared, but deployment and policy review remain pending.
+- Guideline 5.1.3: personal health data must not be stored in iCloud and inaccurate HealthKit writes are prohibited. SwiftData explicitly disables CloudKit; its directory and existing SQLite files request backup exclusion, as do private encrypted files and profile images. Legacy SQLite files are marked too. Existing local records are retained on upgrade; no migration or backup deletion is performed without an explicit erase request. Backup exclusion is guidance to the OS, not an absolute guarantee; validate on hardware and test migration. No automatic restore promise.
+- Apple Health access is narrowed to optional date of birth, biological sex, height and weight; nutrition and water write permissions. Prior lifestyle/cardiovascular query paths return empty data. New sync/write preferences default off; previously granted system permissions are controlled by the user. Complete usable item coverage is required per nutrient, sodium requires explicit detail, and unknown data are omitted. Inferred bowel-category writes and private note transfer are disabled; future explicit symptom export requires validated category mapping and duplicate/edit/delete behavior.
+- App-owned health journal data are no longer added to Spotlight. Startup requests removal of older searchable items. Explicit local deletion also clears derived caches, encrypted files, profile images, legacy SQLite files and local HealthKit snapshot/preferences. Copies held by Apple Health, Apple Reminders, Photos, previous backups or report recipients are outside this deletion; verify actual behavior and UI error handling. Deletion is not a forensic secure-erasure claim.
+- Food lookups use ephemeral HTTPS sessions, allowlisted hosts, no persistent cookie/cache/credential storage, no redirects and encoded parameters. DailyMed already uses an ephemeral session. Device-local transport settings cannot control providers' logging. Legacy remote profile-image retrieval is disabled.
+- Updated purpose strings for photo, microphone, health and authentication; added photo-add and Face ID descriptions. Verify permission requests, denial and revocation on hardware. Audit all remaining location, speech, photo and reminder call paths; no new location functionality planned.
+- Guideline 1.4.1: document analytical methodology and sources; descriptive counts do not diagnose allergy, predict food safety, estimate medication interactions or establish deficiency. Medical review and any regional regulatory-status obligations remain release gates.
+
+## Required-reason privacy manifest (initial)
+
+GutCheck/GutCheck/PrivacyInfo.xcprivacy declares UserDefaults (CA92.1: app-owned preferences) and FileTimestamp (C617.1: app-container metadata, including store size from LocalStorageSettingsView). No tracking code has been identified in the sampled source. Code search on main was used as a supplementary check, not an exhaustive audit of the development branch. Verify target resource membership in Xcode, archive privacy report, all actual required-reason APIs (including linked SDKs), and absence of tracking. The collected-data section is deliberately not finalized; this manifest is not a declaration that no data are collected. Resolve external retention/collection review before uploading a release archive.
+
+## Draft App Store privacy questionnaire
+
+Apple distinguishes local processing from collection that retains data off-device beyond servicing the request. Review actual transmitted fields and each provider's API-specific retention before answering:
+- Local journal, profile, symptoms, medication records, restrictions, analysis and report generation: designed for local processing, no GutCheck journal server. Test actual network traces.
+- USDA and Open Food Facts: food/search terms, barcodes where applicable, IP and request metadata; USDA app credential. External logging/retention and linkage need verification. USDA publishes API and website policies but API-specific retention is not established by those alone.
+- DailyMed: voluntarily submitted medication name, selected public label identifier, IP/request metadata. NLM's web policy describes search logs; DailyMed API-specific retention and linkage need verification. Medication searches can reveal health interests.
+- Speech/photo/AI: verify local processing and model downloads; food names may leave device during lookups. No raw photo/audio transfer observed in sampled paths; confirm actual network requests and permissions.
+- Apple Health, Reminders, Photos, purchases: user-controlled services; review developer access, disclosures and configuration. StoreKit disabled. No tracking/advertising planned.
+- Support: email via user's mail app; support correspondence may include email and voluntarily submitted details. Verify actual retention and deletion practices; request no health attachments.
+- Export: locally generated, authenticated; user directs sharing. Verify no hidden transfer and no unselected categories.
+Potential disclosures if retained by a provider include Search History, Health, Other User Content, and relevant request metadata; linkage and purpose must reflect actual facts. Do not select “Data Not Collected” based only on a local journal architecture.
+
+## Release gate checklist
+
+- [ ] Build and verify manifest resource packaging, privacy report and all accessed API categories.
+- [ ] Validate new and upgraded app storage, backup flags, WAL/SHM files, private files, legacy files, photos, cached data, no CloudKit, device lock and error states.
+- [ ] Test erase-all on disposable fixtures (including legacy copies and Spotlight); validate Apple Health/Reminders/Photos/export boundaries, notification cleanup and no repopulation after erase.
+- [ ] Test optional Apple Health profile and write permissions with synthetic data; check complete nutrients, sodium provenance, explicit zero, duplicate saves, edits/deletions and revoked authorization. Confirm no inferred symptoms are exported.
+- [ ] Verify all network hosts, query payloads, model/asset downloads, logs, URL caching and actual external provider retention; complete data-use declarations and App Store questionnaire. Test offline/manual fallback and user-facing disclosure/consent at lookup entry points.
+- [ ] Verify policy URL and support URL after GitHub Pages publication, support mailbox access, finalized retention practices and contact information.
+- [ ] Review medical accuracy/methodology and public claims; assess applicable consumer health privacy laws and breach-notification obligations, export compliance, regional medical-device status, and database attribution/license requirements. No HIPAA or regulatory certification claims.
+- [ ] Validate archive, device tests and App Review metadata before release.
+
+## Sources
+
+- https://developer.apple.com/app-store/review/guidelines/
+- https://developer.apple.com/documentation/foundation/optimizing-your-app-s-data-for-icloud-backup
+- https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api
+- https://developer.apple.com/documentation/bundleresources/app-privacy-configuration/nsprivacyaccessedapitypes/nsprivacyaccessedapitype
+- https://developer.apple.com/app-store/app-privacy-details/
+- https://developer.apple.com/health-fitness/
+- https://www.nlm.nih.gov/web_policies.html
+- https://fdc.nal.usda.gov/api-guide/
+
+Recheck the current rules at submission. Do not interpret this review as compliance certification.
