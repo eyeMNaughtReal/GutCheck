@@ -208,9 +208,7 @@ final class HealthKitManager: HealthKitManagerProtocol {
         try await healthStore.save(samples)
     }
 
-    /// Write symptom data to HealthKit.
-    /// Maps GutCheck symptom properties to the most relevant HK category types,
-    /// only including types that have been authorized.
+    /// Retained for protocol compatibility; no inferred symptom export.
     func writeSymptomToHealthKit(_ symptom: Symptom) async throws {
         // The bowel model records stool consistency, generic pain and urgency,
         // not a clinician-defined diagnosis or explicitly selected HealthKit
@@ -221,7 +219,9 @@ final class HealthKitManager: HealthKitManagerProtocol {
 
     /// Write water intake to HealthKit
     func writeWaterIntakeToHealthKit(amount: Double, date: Date = Date.now) async throws {
-        guard let waterType = HKQuantityType.quantityType(forIdentifier: .dietaryWater) else {
+        guard amount.isFinite, amount > 0, date <= Date.now,
+              let waterType = HKQuantityType.quantityType(forIdentifier: .dietaryWater),
+              healthStore.authorizationStatus(for: waterType) == .sharingAuthorized else {
             throw HealthKitError.invalidData
         }
 
@@ -233,56 +233,20 @@ final class HealthKitManager: HealthKitManagerProtocol {
 
     // MARK: - Fetch Additional Health Data
 
-    /// Fetch sleep data for a specific date range
-    func fetchSleepData(from startDate: Date, to endDate: Date) async -> [HKSample] {
-        guard let sleepType = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) else {
-            return []
-        }
-        return await fetchSamples(ofType: sleepType, from: startDate, to: endDate)
-    }
+    // Legacy compatibility: do not access previously authorized unrelated data.
+    func fetchSleepData(from startDate: Date, to endDate: Date) async -> [HKSample] { [] }
 
-    /// Fetch blood pressure data for a specific date range.
-    ///
-    /// Returns systolic and diastolic samples together. The previous version ran
-    /// both queries, discarded the results in empty handlers, and returned `[]`
-    /// unconditionally — so `GutHealthData.bloodPressureData` was always empty.
-    /// Callers that render or analyse it will now see real samples.
-    func fetchBloodPressureData(from startDate: Date, to endDate: Date) async -> [HKSample] {
-        guard let systolicType = HKObjectType.quantityType(forIdentifier: .bloodPressureSystolic),
-              let diastolicType = HKObjectType.quantityType(forIdentifier: .bloodPressureDiastolic) else {
-            return []
-        }
+    // Legacy compatibility: do not access previously authorized unrelated data.
+    func fetchBloodPressureData(from startDate: Date, to endDate: Date) async -> [HKSample] { [] }
 
-        async let systolic = fetchSamples(ofType: systolicType, from: startDate, to: endDate)
-        async let diastolic = fetchSamples(ofType: diastolicType, from: startDate, to: endDate)
+    // Legacy compatibility: do not access previously authorized unrelated data.
+    func fetchBloodGlucoseData(from startDate: Date, to endDate: Date) async -> [HKSample] { [] }
 
-        return await systolic + diastolic
-    }
+    // Legacy compatibility: do not access previously authorized unrelated data.
+    func fetchHeartRateData(from startDate: Date, to endDate: Date) async -> [HKSample] { [] }
 
-    /// Fetch blood glucose data for a specific date range
-    func fetchBloodGlucoseData(from startDate: Date, to endDate: Date) async -> [HKSample] {
-        guard let glucoseType = HKObjectType.quantityType(forIdentifier: .bloodGlucose) else {
-            return []
-        }
-        return await fetchSamples(ofType: glucoseType, from: startDate, to: endDate)
-    }
-
-    /// Fetch heart rate data for a specific date range
-    func fetchHeartRateData(from startDate: Date, to endDate: Date) async -> [HKSample] {
-        guard let heartRateType = HKObjectType.quantityType(forIdentifier: .heartRate) else {
-            return []
-        }
-        return await fetchSamples(ofType: heartRateType, from: startDate, to: endDate)
-    }
-
-    /// Fetch step count data for a specific date range
-    func fetchStepCountData(from startDate: Date, to endDate: Date) async -> [HKSample] {
-        guard let stepType = HKObjectType.quantityType(forIdentifier: .stepCount) else {
-            return []
-        }
-        return await fetchSamples(ofType: stepType, from: startDate, to: endDate)
-    }
-
+    // Legacy compatibility: do not access previously authorized unrelated data.
+    func fetchStepCountData(from startDate: Date, to endDate: Date) async -> [HKSample] { [] }
     /// Fetch comprehensive health data for gut health analysis
     func fetchGutHealthData(from startDate: Date, to endDate: Date) async -> GutHealthData {
         // Compatibility seam: legacy lifestyle metrics are no longer read.
