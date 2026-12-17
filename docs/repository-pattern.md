@@ -4,7 +4,7 @@
 
 The GutCheck app uses a standardized repository pattern for all data persistence operations. This provides a clean separation between business logic and data access, making the code more testable and maintainable.
 
-Repositories are the only part of the app that touch SwiftData. Everything above them — view models, services, views — works with plain `Codable` value types.
+Core record access follows the repository pattern and uses Codable domain values. SwiftDataStack, legacy migration and local erase also operate directly on the store; additional private journals use protected file-backed services rather than SwiftData repositories.
 
 ## Architecture
 
@@ -27,7 +27,7 @@ Every repository is `@MainActor`. The store is a modestly sized personal dataset
 
 #### `@Model` entities
 
-Each domain struct has a matching SwiftData entity in `Models/Persistence/` — `StoredMeal`, `StoredSymptom`, `StoredMedication`, and so on. Each entity provides:
+Core repository-backed domain structs have matching SwiftData entities in `Models/Persistence/` — `StoredMeal`, `StoredSymptom`, `StoredMedication`, and so on. Each entity provides:
 - `init(_ domainModel:)` to create a row
 - `apply(_ domainModel:)` to update one in place, preserving `createdAt`
 - `domainModel` to read one back out
@@ -54,14 +54,14 @@ Same shape as `MealRepository`, plus:
 
 ### `MedicationRepository` / `MedicationDoseRepository`
 - `fetchActiveMedications(userId:)`, `fetchAllMedications(userId:)`
-- `fetchByHealthKitUUID(_:userId:)` — so a repeat HealthKit sync updates rather than duplicates
+- `fetchByHealthKitUUID(_:userId:)` — legacy repository lookup; current HealthKit integration does not import medication records
 - `fetchDosesForDate(_:userId:)`, `fetchRecentDoses(userId:limit:)`, `fetchDoses(medicationId:userId:)`
 
 ### `ReminderSettingsRepository`
 One settings row per profile, keyed on `createdBy`.
 
 ### `DataDeletionRequestRepository`
-Stores the record of what the user asked to erase and when it was carried out.
+Legacy entity; explicit erase includes deletion-request rows. Do not promise a persistent deletion-history record after erase.
 
 ## Date range conventions
 
@@ -105,7 +105,7 @@ If a filter runs over the whole history and starts to matter for performance, ad
 
 ### Pagination
 
-Paged reads use `fetchOffset`/`fetchLimit` rather than a cursor. A local store has no concurrent writer to skew the window, so an offset is stable between calls in a way it would not have been against a shared backend:
+Paged reads use `fetchOffset`/`fetchLimit` rather than a cursor. A local store can still change between page reads; reset pagination after changes where necessary:
 
 ```swift
 let page = try await MealRepository.shared.fetchMealsPage(
@@ -189,4 +189,4 @@ final class MyModelRepository: MyModelRepositoryProtocol {
 
 There is no retry logic and no network-awareness layer: reads and writes are local, so they either succeed or fail for a reason retrying will not fix.
 
-This standardized approach ensures all data operations in GutCheck are reliable, consistent, and maintainable.
+These patterns support consistency and testing; actual persistence reliability, concurrency and erase behavior remain subject to 2.0 validation.
