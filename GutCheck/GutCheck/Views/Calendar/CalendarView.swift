@@ -630,7 +630,7 @@ struct CalendarSymptomsSectionHeader: View {
         }
     }
     
-    /// Compute lightweight meal-to-symptom correlations for each calendar day
+    /// Populate calendar entry indicators without unvalidated trigger coloring.
     private func computeCorrelations() {
         let calendar = Calendar.current
         
@@ -666,51 +666,11 @@ struct CalendarSymptomsSectionHeader: View {
                 )
             }
             
-            // Find meals on this day that were followed by symptoms within 2-8 hours
-            guard !dayMeals.isEmpty else { continue }
-            
-            // Collect all symptoms that could be correlated (same day + next day for late meals)
-            let nextDayStart = calendar.date(byAdding: .day, value: 1, to: dayStart)!
-            let candidateSymptoms = daySymptoms + (symptomsByDay[nextDayStart] ?? [])
-            guard !candidateSymptoms.isEmpty else { continue }
-            
-            var triggerFoods: Set<String> = []
-            var correlatedSymptoms: [Symptom] = []
-            
-            for meal in dayMeals {
-                let related = candidateSymptoms.filter { symptom in
-                    let hours = symptom.date.timeIntervalSince(meal.date) / 3600
-                    return hours >= 2 && hours <= 8
-                }
-                
-                if !related.isEmpty {
-                    for foodItem in meal.foodItems {
-                        triggerFoods.insert(foodItem.name)
-                    }
-                    correlatedSymptoms.append(contentsOf: related)
-                }
-            }
-            
-            guard !triggerFoods.isEmpty else { continue }
-            
-            // Deduplicate symptoms by id
-            let uniqueSymptoms = Dictionary(grouping: correlatedSymptoms, by: \.id)
-                .compactMap { $0.value.first }
-            
-            // Compute max severity
-            let maxSeverity = uniqueSymptoms.reduce(CorrelationSeverity.low) { current, symptom in
-                let severity = CorrelationSeverity.from(
-                    painLevel: symptom.painLevel,
-                    urgencyLevel: symptom.urgencyLevel
-                )
-                return max(current, severity)
-            }
-            
-            calendarDays[index].correlation = DayCorrelation(
-                triggerFoodNames: Array(triggerFoods).sorted(),
-                symptomCount: uniqueSymptoms.count,
-                severity: maxSeverity
-            )
+            // The legacy calendar overlay inferred triggers from any bowel
+            // record, including normal bowel movements and incomplete windows.
+            // Keep the date indicators; use Insights for descriptive meal associations.
+            calendarDays[index].correlation = nil
+
         }
     }
     
