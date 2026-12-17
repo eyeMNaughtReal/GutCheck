@@ -20,7 +20,7 @@ jobs:
     #
     # Note the image currently provides Xcode 26.6 / iOS 26.5 while the project
     # declares a 27.0 deployment target, so CI compiles against an older SDK
-    # than the app targets. That builds today but is worth revisiting once an
+    # than the app targets. Full app validation remains blocked until an
     # Xcode 27 image is available.
     runs-on: macos-26
 
@@ -48,6 +48,10 @@ jobs:
       run: |
         xcodebuild -version
         xcodebuild -showsdks | grep -i iphonesimulator || true
+
+    - name: Run portable core model smoke checks
+      if: github.ref == 'refs/heads/gutcheck-2.0'
+      run: bash scripts/test-core-models.sh
 
     # Whether this runner can compile the project at all.
     #
