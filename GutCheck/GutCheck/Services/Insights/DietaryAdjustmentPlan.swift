@@ -25,6 +25,7 @@ struct DietaryAdjustmentPlan: Codable, Equatable, Identifiable {
     let calendarTimeZone: String
     var checkIns: [AdjustmentCheckIn] = []
     var ended = false
+    var stoppedAt: Date? = nil
 
     private var calendar: Calendar {
         var calendar = Calendar(identifier: .gregorian)
@@ -63,11 +64,17 @@ struct DietaryAdjustmentPlan: Codable, Equatable, Identifiable {
         checkIns.append(AdjustmentCheckIn(day: day, severity: severity))
     }
 
+    mutating func stop(on date: Date) {
+        ended = true
+        stoppedAt = date
+    }
+
     func summary(for phase: AdjustmentPhase, through date: Date) -> AdjustmentSummary {
-        let elapsed = max(0, dayIndex(for: date) + 1)
+        let cutoff = min(date, stoppedAt ?? date)
+        let elapsed = max(0, dayIndex(for: cutoff) + 1)
         let expected = phase == .baseline ? min(Self.baselineDays, elapsed)
             : min(observationDays, max(0, elapsed - Self.baselineDays))
-        let valid = checkIns.filter { self.phase(for: $0.day) == phase && dayIndex(for: $0.day) <= dayIndex(for: date) }
+        let valid = checkIns.filter { self.phase(for: $0.day) == phase && dayIndex(for: $0.day) <= dayIndex(for: cutoff) }
         let unique = Dictionary(grouping: valid, by: { dayIndex(for: $0.day) }).compactMap { $0.value.last }
         let average = unique.isEmpty ? nil : Double(unique.map(\.severity).reduce(0, +)) / Double(unique.count)
         return AdjustmentSummary(recordedDays: unique.count, expectedDays: expected, meanSeverity: average)
