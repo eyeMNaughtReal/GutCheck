@@ -16,7 +16,7 @@ Documentation reconciliation: December 17, 2026. This is the current entry point
 | Purchases | StoreKit source exists; products and subscription activation are not configured. All development features remain unlocked. No live payments or website checkout. |
 | Business model | Owner-approved direction: Free with limited non-personalized sponsored cards, Plus ad-free with advanced features. Proposed US $4.99/month or $39.99/year; prices and final feature allocation pending. |
 | Ads | Direct sponsorship preferred as initial approach; no live ads, sponsor agreements, advertising SDK or tracking. One card per session and one monetized impression per device per local day initially; protected screens remain ad-free. No health-based advertising. |
-| Public site | Static home/features/plans, privacy, support, terms and methodology source pages. Pre-release drafts, not verified deployed. No website payments, analytics or ad scripts. Commercial hosting/domain and final name pending. |
+| Public site | Static home/story/features/plans, partnership inquiry, privacy, support, terms and methodology source pages. Pre-release drafts, not verified deployed. No website payments, analytics or ad scripts. Commercial hosting/domain and final name pending. |
 | Privacy and security | Public and in-app policy v2.5; initial privacy manifest; local erase, provider consent and data protection source work. Final collection declarations, support mailbox verification, legal/clinical review and device tests pending. |
 | Release | No App Store Connect products, live subscription, deployment, TestFlight or App Store approval established by this work. Do not merge to main/development without owner approval and complete validation. |
 
@@ -44,7 +44,7 @@ Next milestone: complete the first full Xcode build, resolve compile errors, run
 | [Persistence](../persistence.md) / [Repositories](../repository-pattern.md) | Core local architecture and migration notes; validate examples against source |
 | [Contributing](../contributing.md) / [Working instructions](../../CLAUDE.md) / [Copilot instructions](../../.github/copilot-instructions.md) | Development conventions |
 | [Security](../../SECURITY.md) | Private reporting and proposed response targets |
-| [Public site](../index.html) / [Privacy](../privacy.html) / [Support](../support.html) / [Terms](../terms.html) / [Methodology](../methodology.html) | Public-facing drafts |
+| [Public site](../index.html) / [Partnerships](../partners.html) / [Privacy](../privacy.html) / [Support](../support.html) / [Terms](../terms.html) / [Methodology](../methodology.html) | Public-facing drafts |
 | [Bundled policy text](../../GutCheck/privacy_policy.txt) | Reference copy, v2.5; in-app manager maintains matching core policy |
 
 ## Historical documents
