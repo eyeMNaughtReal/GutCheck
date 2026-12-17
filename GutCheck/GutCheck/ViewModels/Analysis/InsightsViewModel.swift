@@ -26,6 +26,7 @@ struct RankedItem: Identifiable {
     var triggerPatterns: [TriggerPattern] = []
     var topTriggerPatterns: [TriggerPattern] = []
     var mealSuggestions: [MealSuggestion] = []
+    var foodExposureEvidence: [FoodExposureEvidence] = []
 
     private let insightsService = InsightsService.shared
     private let mealRepository: any MealRepositoryProtocol
@@ -43,6 +44,7 @@ struct RankedItem: Identifiable {
     func loadInsights() async {
         isLoading = true
         error = nil
+        foodExposureEvidence = []
 
         // Load cached insights for instant display on fresh launch
         if recentInsights.isEmpty,
@@ -74,6 +76,8 @@ struct RankedItem: Identifiable {
                 userId: userId
             )
             
+            foodExposureEvidence = FoodExposureCalculator.calculate(meals: meals, symptoms: symptoms, observationEnd: endDate)
+
             // Fetch health data if available
             let healthData = await fetchHealthData(for: timeRange)
             
@@ -366,11 +370,11 @@ struct RankedItem: Identifiable {
             let avgOnset = data.onsetHours.isEmpty ? 0 : data.onsetHours.reduce(0, +) / Double(data.onsetHours.count)
             let confidence = min(0.95, Double(data.count) / 10.0 + 0.3)
 
-            var recommendations = ["Consider reducing \(name) intake for 2-4 weeks"]
+            var recommendations = ["Review meals containing \(name) and other possible explanations."]
             if data.count >= 3 {
-                recommendations.append("Strong correlation detected — consult a dietitian")
+                recommendations.append("Repeated observations — discuss with a dietitian")
             }
-            recommendations.append("Reintroduce gradually to confirm sensitivity")
+            recommendations.append("Do not challenge known allergens or medically restricted foods.")
 
             result[name] = TriggerEntry(
                 id: UUID(),
