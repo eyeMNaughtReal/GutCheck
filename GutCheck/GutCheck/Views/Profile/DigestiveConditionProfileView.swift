@@ -2,8 +2,8 @@ import SwiftUI
 
 struct DigestiveConditionProfileView: View {
     @State private var profile = DigestiveConditionProfile()
-    @State private var selected: DigestiveCondition = .gastroparesis
-    @State private var status: ConditionReportStatus = .clinicianDiagnosed
+    @State private var selected: DigestiveCondition?
+    @State private var status: ConditionReportStatus?
     @State private var loaded = false
     @State private var error: String?
     @State private var symptoms: [GeneralSymptomEntry] = []
@@ -47,18 +47,22 @@ struct DigestiveConditionProfileView: View {
             }
             Section("Add or update a condition") {
                 Picker("Condition", selection: $selected) {
+                    Text("Choose a condition").tag(nil as DigestiveCondition?)
                     ForEach(DigestiveCondition.allCases) { condition in
-                        Text(condition.rawValue).tag(condition)
+                        Text(condition.rawValue).tag(Optional(condition))
                     }
                 }
                 Picker("Status", selection: $status) {
+                    Text("Choose a status").tag(nil as ConditionReportStatus?)
                     ForEach(ConditionReportStatus.allCases) { value in
-                        Text(value.rawValue).tag(value)
+                        Text(value.rawValue).tag(Optional(value))
                     }
                 }
                 Button("Save condition") {
+                    guard let selected, let status else { return }
                     save { $0.set(selected, status: status) }
                 }
+                .disabled(selected == nil || status == nil)
             }
             .disabled(!loaded)
             if symptomHistoryUnavailable {
