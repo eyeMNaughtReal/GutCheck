@@ -189,6 +189,9 @@ import SwiftData
             // Encrypted loose files written by earlier versions, plus any
             // cached profile image, live outside the store.
             try await LocalStorageService.shared.clearAllPrivateData()
+            BackgroundTaskService.shared.clearCache()
+            SpotlightIndexingService.shared.removeAllItems()
+            MealRiskPredictionService.shared.resetCache()
 
             let descriptor = FetchDescriptor<StoredUserProfile>(
                 predicate: #Predicate { $0.id == profileId }
