@@ -15,13 +15,24 @@ import SwiftUI
 
     /// Active medications the user can select from.
     var availableMedications: [MedicationRecord] = []
-    var selectedMedication: MedicationRecord?
+    var selectedMedication: MedicationRecord? {
+        didSet {
+            if oldValue?.id != selectedMedication?.id {
+                actualAmountText = ""
+                actualUnit = selectedMedication?.dosage.unit ?? ""
+                amountUnknown = false
+            }
+        }
+    }
 
     // MARK: - Published: Form Fields
 
     /// Date and time the dose was taken (defaults to now).
     var dateTaken: Date = Date.now
     var notes: String   = ""
+    var actualAmountText = ""
+    var actualUnit = ""
+    var amountUnknown = false
 
     // MARK: - Published: UI State
 
@@ -53,7 +64,12 @@ import SwiftUI
         do {
             availableMedications = try await medicationRepository.fetchActiveMedications(userId: userId)
             // Pre-select the first medication if none chosen yet
-            if selectedMedication == nil { selectedMedication = availableMedications.first }
+            if let selected = selectedMedication,
+               let refreshed = availableMedications.first(where: { $0.id == selected.id }) {
+                selectedMedication = refreshed
+            } else {
+                selectedMedication = availableMedications.first
+            }
             loadingState.stopLoading()
         } catch {
             loadingState.setError(error.localizedDescription)
@@ -63,13 +79,25 @@ import SwiftUI
 
     // MARK: - Validation
 
-    var isFormValid: Bool { selectedMedication != nil }
+    private var actualAmount: Double? {
+        let separator = Locale.current.decimalSeparator ?? "."
+        let value = actualAmountText.trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: separator, with: ".")
+        guard let amount = Double(value), amount.isFinite, amount > 0 else { return nil }
+        return amount
+    }
+
+    var isFormValid: Bool {
+        selectedMedication != nil && dateTaken <= Date.now &&
+        (amountUnknown || (actualAmount != nil && !actualUnit.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))
+    }
 
     // MARK: - Save Dose
 
     func saveDose() {
-        guard let medication = selectedMedication else {
-            loadingState.setError("Please select a medication.")
+        guard !isSaving, !showingSuccessAlert else { return }
+        guard let medication = selectedMedication, isFormValid else {
+            loadingState.setError("Select a medication and record the actual amount and unit, or mark the amount unknown.")
             showingErrorAlert = true
             return
         }
@@ -81,8 +109,8 @@ import SwiftUI
             createdBy:      userId,
             medicationId:   medication.id,
             medicationName: medication.name,
-            dosageAmount:   medication.dosage.amount,
-            dosageUnit:     medication.dosage.unit,
+            dosageAmount:   amountUnknown ? 0 : (actualAmount ?? 0),
+            dosageUnit:     amountUnknown ? "" : actualUnit.trimmingCharacters(in: .whitespacesAndNewlines),
             dateTaken:      dateTaken,
             notes:          notes.isEmpty ? nil : notes,
             privacyLevel:   .private
@@ -114,6 +142,9 @@ import SwiftUI
         selectedMedication = availableMedications.first
         dateTaken          = Date.now
         notes              = ""
+        actualAmountText = ""
+        actualUnit = selectedMedication?.dosage.unit ?? ""
+        amountUnknown = false
         loadingState.reset()
     }
 }
