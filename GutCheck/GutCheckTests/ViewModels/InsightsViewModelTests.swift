@@ -43,7 +43,8 @@ struct InsightsViewModelTests {
         let vm = InsightsViewModel(
             mealRepository: mealRepo,
             symptomRepository: symptomRepo,
-            healthKitManager: healthKit
+            healthKitManager: healthKit,
+            medicationDoseRepository: MockMedicationDoseRepository()
         )
         return (vm, mealRepo, symptomRepo)
     }
@@ -249,12 +250,29 @@ struct InsightsViewModelTests {
         let vm = InsightsViewModel(
             mealRepository: mealRepo,
             symptomRepository: symptomRepo,
-            healthKitManager: healthKit
+            healthKitManager: healthKit,
+            medicationDoseRepository: MockMedicationDoseRepository()
         )
         await vm.loadInsights()
 
         #expect(vm.error != nil)
         #expect(vm.error?.contains("Fetch failed") == true)
         #expect(!vm.isLoading)
+    }
+
+    @Test func medicationFetchFailurePreservesFoodEvidence() async {
+        let mealRepo = MockMealRepository()
+        mealRepo.mealsToReturn = [makeMeal(date: Date.now.addingTimeInterval(-12 * 3600),
+                                           foodItems: [makeFoodItem(name: "Rice")])]
+        let doseRepo = MockMedicationDoseRepository()
+        doseRepo.errorToThrow = NSError(domain: "test", code: 1)
+        let vm = InsightsViewModel(mealRepository: mealRepo,
+            symptomRepository: MockSymptomRepository(), healthKitManager: MockHealthKitManager(),
+            medicationDoseRepository: doseRepo)
+        await vm.loadInsights()
+        #expect(vm.medicationEvidenceUnavailable)
+        #expect(vm.error == nil)
+        #expect(vm.foodExposureEvidence.first?.foodName == "Rice")
+        #expect(doseRepo.rangeFetchCallCount == 1)
     }
 }
