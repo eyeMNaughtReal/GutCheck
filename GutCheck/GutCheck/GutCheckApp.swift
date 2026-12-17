@@ -112,6 +112,7 @@ struct GutCheckApp: App {
             .task {
                 await LegacyStoreMigrator.shared.migrateIfNeeded()
                 isMigrationComplete = true
+                await SubscriptionManager.shared.start()
             }
             .onChange(of: TimeoutManager.shared.shouldResetToHome) { _, shouldReset in
                 if shouldReset {
@@ -143,6 +144,7 @@ struct GutCheckApp: App {
                 case .active:
                     TimeoutManager.shared.applicationWillEnterForeground()
                     Task { await HealthKitSyncManager.shared.syncIfNeeded() }
+                    Task { await SubscriptionManager.shared.refreshEntitlements() }
                     // Re-evaluate notifications in case Focus Filter state changed
                     Task { await ReminderSettingsService.shared.rescheduleNotificationsForFocusChange() }
                 default:
