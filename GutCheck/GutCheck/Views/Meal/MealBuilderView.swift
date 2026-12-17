@@ -23,6 +23,42 @@ struct MealBuilderView: View {
     @State private var editingFoodItem: FoodItem?
 @State private var loadError: String? = nil
     @State private var riskService = MealRiskPredictionService.shared
+    @State private var dietaryRestrictions: [DietaryRestriction]?
+    @State private var dietaryProfileFailed = false
+
+    private var dietaryConflicts: [DietaryConflict] {
+        guard let restrictions = dietaryRestrictions else { return [] }
+        let text = [mealService.mealName] + mealService.currentMeal.flatMap {
+            [$0.name] + $0.ingredients + $0.allergens
+        }
+        return DietaryScreeningService.conflicts(restrictions: restrictions, recordedText: text)
+    }
+
+    @ViewBuilder
+    private var dietaryReview: some View {
+        if dietaryProfileFailed {
+            Text("Dietary profile unavailable. Verify ingredients independently.")
+                .font(.subheadline)
+        } else if dietaryRestrictions == nil {
+            ProgressView("Loading dietary profile")
+        } else if !dietaryConflicts.isEmpty {
+            GutCheckWellnessCard {
+                Label("Possible dietary conflicts", systemImage: "exclamationmark.triangle")
+                    .font(.headline)
+                ForEach(dietaryConflicts) { conflict in
+                    Text("\(conflict.restriction.food) · \(conflict.restriction.kind.rawValue)")
+                        .font(.subheadline)
+                    Text("Recorded match: \(conflict.matchedText)")
+                        .font(.caption)
+                }
+                Text("Verify ingredients before eating. You can still log food you already ate.")
+                    .font(.footnote)
+            }
+        }
+        Text("Text matching cannot rule out allergens or other dietary conflicts.")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+    }
     
     var body: some View {
         VStack(spacing: 0) {
@@ -131,6 +167,10 @@ struct MealBuilderView: View {
                         .padding(.top)
                         .accessibilityIdentifier(AccessibilityIdentifiers.MealBuilder.nutritionSummary)
                     
+                    if !mealService.currentMeal.isEmpty {
+                        dietaryReview.padding(.horizontal)
+                    }
+
                     // Risk assessment card
                     if !mealService.currentMeal.isEmpty,
                        let assessment = riskService.predictRisk(for: mealService.currentMeal) {
@@ -354,6 +394,16 @@ struct MealBuilderView: View {
                 } catch {
                     loadError = error.localizedDescription
                 }
+            }
+            do {
+                dietaryRestrictions = try await LocalStorageService.shared.retrievePrivateData(
+                    type: "dietaryProfile", id: LocalUserService.currentProfileId,
+                    as: [DietaryRestriction].self
+                ) ?? []
+                dietaryProfileFailed = false
+            } catch {
+                dietaryRestrictions = nil
+                dietaryProfileFailed = true
             }
             await riskService.loadHistoricalData()
         }
