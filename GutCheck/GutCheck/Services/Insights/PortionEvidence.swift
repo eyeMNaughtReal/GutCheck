@@ -27,16 +27,17 @@ enum PortionEvidenceCalculator {
     /// Descriptive comparison, not a dose-response estimate or safe portion.
     /// A minimum of three distinct meals per group limits tiny comparisons.
     static func calculate(meals: [Meal], symptoms: [Symptom], observationEnd: Date,
-                          window: ClosedRange<TimeInterval> = 7200...28800) -> [PortionEvidence] {
+                          window: ClosedRange<TimeInterval> = 7200...28800,
+                          generalSymptoms: [GeneralSymptomEntry] = []) -> [PortionEvidence] {
         guard window.lowerBound >= 0, window.upperBound.isFinite else { return [] }
         let unique = meals.deduplicatedKeepingNewest()
+        let reportDates = SymptomObservation.dates(bowel: symptoms, general: generalSymptoms)
         var samples: [String: [Sample]] = [:]
         var missing: [String: Int] = [:]
         for meal in unique where meal.date.addingTimeInterval(window.upperBound) <= observationEnd {
             let start = meal.date.addingTimeInterval(window.lowerBound)
             let end = meal.date.addingTimeInterval(window.upperBound)
-            let reported = symptoms.contains { $0.date >= start && $0.date <= end &&
-                ($0.painLevel != .none || $0.urgencyLevel != .none) }
+            let reported = SymptomObservation.hasReport(in: reportDates, from: start, through: end)
             let overlapping = unique.contains { other in
                 other.id != meal.id && other.date.addingTimeInterval(window.lowerBound) <= end &&
                 other.date.addingTimeInterval(window.upperBound) >= start
