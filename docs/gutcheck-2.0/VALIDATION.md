@@ -17,7 +17,7 @@ Stop new major feature additions until the first Xcode build. Use synthetic data
 
 Work remains isolated on `gutcheck-2.0`. Do not merge into main, ship to TestFlight, downgrade the deployment target, or use a production health-data store for validation before completing this gate.
 
-## Verification performed
+## Historical verification notes (not current independent evidence)
 
 - Read back the unified Journal and independent tab navigation paths from the branch.
 - Compiled the exact committed Foundation-only adjustment model (blob `1c70e84e82d8b4f2cd686bb78cecea90ee044d32`) with Swift 6.2.1 on Linux in Swift 5 language mode. Smoke checks passed for explicit follow-up start, missing ratings versus a reported zero, same-day replacement, stopping, and Codable round-trip. The initial exclusivity compiler error was corrected in commit `7cb498e`.
@@ -89,19 +89,25 @@ Full iOS compilation, UI/physical-device testing, encrypted storage and upgrade 
 - Exact committed NutrientIntakeEvidence.swift blob `4d8b2e1d941c83a2c6dc5c4431047f9b0448ed08` verified using git hash-object and compiled with Swift 6.2.1 in Swift 5 mode using fixture FoodItem, NutritionInfo and Meal models. Standalone assertions passed for explicit zero vs missing, gram/milligram/microgram conversion, ambiguous text rejection, conflicting sodium, duplicate meal IDs and item/day coverage. New Xcode tests are written, not executed.
 - Verify Nutrition → Recorded nutrient intake 7/30-day period switching, excluding today, missing records, genuine zeroes, partial nutrient coverage and all-nutrients toggle. Verify meal and calendar totals, selenium and vitamin microgram labels, legacy sodium and comma-formatted values; do not silently rewrite historical data. Confirm recorded averages are not represented as complete dietary intake or deficiency diagnosis. No recipes, meal plans, shopping lists or lifestyle tracking.
 
-## Consolidation verification
+## Historical consolidation notes
 
 - Exact committed Foundation-only WellnessJournal, DigestiveTrendSummary and HealthcareReport sources compiled together using Swift 6.2.1 in Swift 5 mode. Verified Git blobs: `db3dfb2b7c17ac60e7789cb89c708e3f9e4fef8e`, `a9be07e2b98daac998b37df379104ef4adcba4f5`, `1ffaec5d810291848c928dfbdf90adaf5d9ff8f3`. Assertions passed for daily deduplication, explicit zero versus missing, future exclusion, duplicate symptom events, CSV formula-prefix and quote handling, JSON round trip and omission of nil notes. Fixed an initial trend type-checker failure in `65e9b1b`.
 - Repeat with `bash scripts/test-core-models.sh`. CI runs the portable checks before the mandatory SDK gate. These checks do not establish complete app correctness.
 - New report tests and updated dashboard/insights expectations await Xcode execution. Verify actual data selection and privacy independently from CSV serialization; test UIKit PDF pagination and all output formats on iOS.
 - Subscription infrastructure is disabled; no paid restrictions or live product IDs configured. Review [pre-test handoff](PRE_TEST_HANDOFF.md) for first-build and release gates.
 
-## Final pre-test handoff verification
+## Historical pre-test handoff notes
 
 - Recompiled matching committed Foundation-only model blobs and separately recompiled the nutrient calculator with fixture models using Swift 6.2.1. All standalone assertions passed. GitHub Actions run [767](https://github.com/eyeMNaughtReal/GutCheck/actions/runs/50112647624) also passed the portable model step at `932233f` and failed the mandatory SDK gate before iOS compilation.
 - Verify calendar entry indicators without legacy trigger overlays, recorded-dose-only dashboard activity, and local erase of private records, caches and Spotlight index. No deletion from Apple Health or exported files is implied.
 - Use `bash scripts/test-ios.sh` for preflight and `bash scripts/test-ios.sh SIMULATOR_UDID` to build and run unit tests on a compatible Mac. No destructive simulator operation is included. Full app build remains unverified; the first test cycle is the next milestone.
 
-## Provider release approval validation
+## Historical provider release approval notes
 
 Compiled exact committed ExternalLookupConsent.swift (742d590ffa1326c43bc9fac2a533bf27ecd2c25e) and LookupConsentSmokeTests.swift (51022a3e906abb810ec00294919f3e74833ba995) using Swift 6.2.1 on Linux with Swift 5 mode, both with and without -D DEBUG. Git hash-object matched both source blobs; both executables completed all assertions. This verifies independent consent and the standalone default-deny build gate, not iOS bundle configuration or transport behavior. Verify Release/TestFlight Info.plist, disabled-provider UI, and all actual network paths. No provider release approval is granted.
+
+## Latest independently checked CI evidence — December 17, 2026
+
+- [Run 50126967181](https://github.com/eyeMNaughtReal/GutCheck/actions/runs/50126967181), job 154563747192: privacy/website source preflight and portable model checks succeeded; mandatory iOS 27 SDK gate failed; iOS build and unit tests skipped.
+- [Run 50131828236](https://github.com/eyeMNaughtReal/GutCheck/actions/runs/50131828236), job 154580921085, commit 1479ecd1242e42a826380c78afa08f997b3d35a8 (privacy policy 2.5): same result, verified via job step results. This is evidence for that commit, not later changes.
+- Source readback confirms Release entitlements point to GutCheck.entitlements; signed archive still unverified. Current Info.plist has no subscription enablement or approved lookup provider keys. Ads and paid feature gates remain plans only. Do not certify current branch from older CI runs.
