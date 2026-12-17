@@ -22,7 +22,8 @@ enum MedicationExposureCalculator {
     // Descriptive windows, not pharmacokinetic estimates. A recorded dose is
     // not a prescription, and no recorded dose does not establish non-use.
     static func calculate(doses: [MedicationDoseLog], meals: [Meal], symptoms: [Symptom],
-                          observationEnd: Date) -> [MedicationExposureEvidence] {
+                          observationEnd: Date, generalSymptoms: [GeneralSymptomEntry] = []) -> [MedicationExposureEvidence] {
+        let reportDates = SymptomObservation.dates(bowel: symptoms, general: generalSymptoms)
         let unique = Dictionary(grouping: doses, by: \.id).compactMap { $0.value.first }
             .filter { $0.dateTaken <= observationEnd }
         let eligible = unique.filter { $0.dateTaken.addingTimeInterval(8 * 3600) <= observationEnd }
@@ -30,8 +31,7 @@ enum MedicationExposureCalculator {
             var reports = 0, mealOverlap = 0, doseOverlap = 0
             for dose in records {
                 let end = dose.dateTaken.addingTimeInterval(8 * 3600)
-                if symptoms.contains(where: { $0.date >= dose.dateTaken && $0.date <= end &&
-                    ($0.painLevel != .none || $0.urgencyLevel != .none) }) { reports += 1 }
+                if SymptomObservation.hasReport(in: reportDates, from: dose.dateTaken, through: end) { reports += 1 }
                 if meals.contains(where: { $0.date <= end &&
                     $0.date.addingTimeInterval(8 * 3600) >= dose.dateTaken }) { mealOverlap += 1 }
                 if unique.contains(where: { $0.id != dose.id && $0.dateTaken <= end &&
@@ -47,7 +47,8 @@ enum MedicationExposureCalculator {
     /// Restrict the same comparison to meals matching each compound. This is
     /// contextual stratification, not an interaction or causal estimate.
     static func compoundContext(doses: [MedicationDoseLog], meals: [Meal], symptoms: [Symptom],
-                                observationEnd: Date) -> [String: [MedicationMealContext]] {
+                                observationEnd: Date, window: ClosedRange<TimeInterval> = 7200...28800,
+                                generalSymptoms: [GeneralSymptomEntry] = []) -> [String: [MedicationMealContext]] {
         let unique = meals.deduplicatedKeepingNewest()
         var grouped: [String: [Meal]] = [:]
         for meal in unique {
@@ -57,22 +58,24 @@ enum MedicationExposureCalculator {
         }
         return grouped.reduce(into: [:]) { result, pair in
             let context = mealContext(doses: doses, meals: pair.value,
-                                      symptoms: symptoms, observationEnd: observationEnd)
+                                      symptoms: symptoms, observationEnd: observationEnd,
+                                      window: window, generalSymptoms: generalSymptoms)
             if !context.isEmpty { result[pair.key] = context }
         }
     }
 
     static func mealContext(doses: [MedicationDoseLog], meals: [Meal], symptoms: [Symptom],
-                            observationEnd: Date) -> [MedicationMealContext] {
+                            observationEnd: Date, window: ClosedRange<TimeInterval> = 7200...28800,
+                            generalSymptoms: [GeneralSymptomEntry] = []) -> [MedicationMealContext] {
+        guard window.lowerBound >= 0, window.upperBound.isFinite else { return [] }
+        let reportDates = SymptomObservation.dates(bowel: symptoms, general: generalSymptoms)
         let eligible = meals.deduplicatedKeepingNewest().filter {
-            $0.date.addingTimeInterval(8 * 3600) <= observationEnd
+            $0.date.addingTimeInterval(window.upperBound) <= observationEnd
         }
         let observations = eligible.map { meal in
-            (date: meal.date, reported: symptoms.contains {
-                $0.date >= meal.date.addingTimeInterval(2 * 3600) &&
-                $0.date <= meal.date.addingTimeInterval(8 * 3600) &&
-                ($0.painLevel != .none || $0.urgencyLevel != .none)
-            })
+            (date: meal.date, reported: SymptomObservation.hasReport(in: reportDates,
+                from: meal.date.addingTimeInterval(window.lowerBound),
+                through: meal.date.addingTimeInterval(window.upperBound)))
         }
         let groups = Dictionary(grouping: doses.filter { $0.dateTaken <= observationEnd }, by: \.medicationId)
         return groups.compactMap { id, records -> MedicationMealContext? in
