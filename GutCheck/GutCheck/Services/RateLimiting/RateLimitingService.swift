@@ -43,6 +43,9 @@ struct RateLimitPolicy {
 
     /// External API: 3 requests per second burst, refill one per second.
     static let externalAPI = RateLimitPolicy(maxTokens: 3, refillInterval: 1, cooldownInterval: 0)
+
+    // Shared conservative limit across all OFF reads; provider limits are per IP.
+    static let openFoodFacts = RateLimitPolicy(maxTokens: 1, refillInterval: 7, cooldownInterval: 7)
 }
 
 /// In-memory token bucket for a single action.
@@ -121,7 +124,7 @@ final class RateLimitingService: @unchecked Sendable {
         .resendVerificationEmail: .authCooldown,
         .login: .login,
         .foodSearchUSDA: .externalAPI,
-        .foodSearchOpenFoodFacts: .externalAPI,
+        .foodSearchOpenFoodFacts: .openFoodFacts,
     ]
 
     private init() {}
