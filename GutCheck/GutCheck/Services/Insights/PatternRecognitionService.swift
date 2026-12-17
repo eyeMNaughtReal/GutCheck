@@ -40,21 +40,14 @@ class PatternRecognitionService {
     private func analyzeFoodTriggers(meals: [Meal], symptoms: [Symptom]) async -> [FoodTriggerInsight] {
         var triggers: [FoodTriggerInsight] = []
         
-        // Group symptoms by time to find meal-symptom correlations
-        let symptomTimeMap = Dictionary(grouping: symptoms) { symptom in
-            Calendar.current.startOfDay(for: symptom.date)
-        }
-        
+        // Compare elapsed time, not calendar dates: evening meals can precede
+        // symptoms after midnight. This is an observation window, not causation.
         for meal in meals {
-            let mealDate = Calendar.current.startOfDay(for: meal.date)
-            let symptomsOnMealDay = symptomTimeMap[mealDate] ?? []
-            
-            // Look for symptoms within 2-8 hours after meal
-            let relevantSymptoms = symptomsOnMealDay.filter { symptom in
-                let timeDifference = symptom.date.timeIntervalSince(meal.date)
-                return timeDifference >= 7200 && timeDifference <= 28800 // 2-8 hours
+            let relevantSymptoms = symptoms.filter { symptom in
+                let delay = symptom.date.timeIntervalSince(meal.date)
+                return delay >= 7200 && delay <= 28800
             }
-            
+
             if !relevantSymptoms.isEmpty {
                 // Analyze each food item in the meal
                 for foodItem in meal.foodItems {
@@ -428,14 +421,17 @@ class PatternRecognitionService {
             })
         }
         
-        let averageDailyFiber = totalFiber / 7
+        let loggedDays = Set(meals.map { Calendar.current.startOfDay(for: $0.date) })
+        guard loggedDays.count >= 3,
+              meals.allSatisfy({ !$0.foodItems.isEmpty && $0.foodItems.allSatisfy { $0.nutrition.fiber != nil } }) else { return nil }
+        let averageDailyFiber = totalFiber / Double(loggedDays.count)
         
         if averageDailyFiber < 25 {
             return NutritionTrendInsight(
                 type: .fiber,
-                title: "Low Fiber Intake",
-                description: "Daily fiber intake below recommended levels",
-                confidence: 0.9,
+                title: "Recorded Fiber Intake",
+                description: "Recorded fiber averages below a general reference; incomplete meal logging may affect this estimate.",
+                confidence: 0.5,
                 currentValue: averageDailyFiber,
                 targetValue: 25,
                 unit: "g",
@@ -444,9 +440,8 @@ class PatternRecognitionService {
                     "Recommended: 25g+ daily"
                 ],
                 recommendations: [
-                    "Add more fruits and vegetables",
-                    "Choose whole grains over refined",
-                    "Include legumes and nuts"
+                    "Review whether your food diary is complete",
+                    "Discuss an appropriate fiber target with your clinician or dietitian before changing intake"
                 ]
             )
         }
