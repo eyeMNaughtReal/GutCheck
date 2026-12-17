@@ -15,6 +15,7 @@ import UserNotifications
     var reminderSettings: ReminderSettings?
     var isLoading = false
     var errorMessage: String?
+    private var eraseGeneration = UUID()
     
     private let reminderRepository = ReminderSettingsRepository.shared
     
@@ -23,6 +24,8 @@ import UserNotifications
     // MARK: - Public Methods
     
     func loadReminderSettings() async {
+        guard !LocalUserService.shared.isLoading else { return }
+        let generation = eraseGeneration
         let userId = LocalUserService.currentProfileId
         
         isLoading = true
@@ -30,6 +33,7 @@ import UserNotifications
         
         do {
             let settings = try await reminderRepository.fetch(forUser: userId)
+            guard generation == eraseGeneration, !LocalUserService.shared.isLoading else { return }
             self.reminderSettings = settings
             
             // Sync loaded settings with local storage
@@ -40,6 +44,7 @@ import UserNotifications
             #endif
             errorMessage = error.localizedDescription
             
+            guard generation == eraseGeneration, !LocalUserService.shared.isLoading else { return }
             // If no settings found, create default settings
             if case RepositoryError.recordNotFound = error {
                 await createDefaultSettings()
@@ -50,6 +55,8 @@ import UserNotifications
     }
     
     func saveReminderSettings(_ settings: ReminderSettings) async {
+        guard !LocalUserService.shared.isLoading else { return }
+        let generation = eraseGeneration
         let userId = LocalUserService.currentProfileId
         
         isLoading = true
@@ -61,6 +68,7 @@ import UserNotifications
         
         do {
             try await reminderRepository.save(updatedSettings)
+            guard generation == eraseGeneration, !LocalUserService.shared.isLoading else { return }
             self.reminderSettings = updatedSettings
             
             // Sync to local storage
@@ -70,6 +78,7 @@ import UserNotifications
             await scheduleNotifications(for: updatedSettings)
 
             // Sync to Apple Reminders app (opt-in, no-op if not enabled/authorized)
+            guard generation == eraseGeneration, !LocalUserService.shared.isLoading else { return }
             await RemindersKitService.shared.syncReminders(from: updatedSettings)
 
             #if DEBUG
@@ -106,6 +115,22 @@ import UserNotifications
         await saveReminderSettings(settings)
     }
     
+    /// Clears only this app's notifications and local reminder preferences.
+    /// Existing Apple Reminders are external copies and are not erased here.
+    func clearLocalStateForErase() {
+        eraseGeneration = UUID()
+        reminderSettings = nil
+        isLoading = false
+        errorMessage = nil
+        let center = UNUserNotificationCenter.current()
+        center.removeAllPendingNotificationRequests()
+        center.removeAllDeliveredNotifications()
+        for key in ["breakfastReminderEnabled", "breakfastReminderTime", "lunchReminderEnabled", "lunchReminderTime", "dinnerReminderEnabled", "dinnerReminderTime", "symptomReminderEnabled", "symptomReminderTime", "medicationReminderEnabled", "medicationReminderTime", "remindMeLaterInterval", "weeklyInsightEnabled", "weeklyInsightTime", "newInsightsEnabled", "patternAlertEnabled"] {
+            UserDefaults.standard.removeObject(forKey: key)
+        }
+        RemindersKitService.shared.isEnabled = false
+    }
+
     // MARK: - Private Methods
     
     private func createDefaultSettings() async {
@@ -138,6 +163,8 @@ import UserNotifications
     }
     
     private func scheduleNotifications(for settings: ReminderSettings) async {
+        let generation = eraseGeneration
+        guard !LocalUserService.shared.isLoading else { return }
         let center = UNUserNotificationCenter.current()
 
         // Query the live authorization status directly — the cached value on
@@ -149,7 +176,7 @@ import UserNotifications
                         || authSettings.authorizationStatus == .provisional
                         || authSettings.authorizationStatus == .ephemeral
 
-        guard isAuthorized else {
+        guard isAuthorized, generation == eraseGeneration, !LocalUserService.shared.isLoading else {
             #if DEBUG
             #endif
             // Don't request here - should be handled by proper UI flow
@@ -181,7 +208,12 @@ import UserNotifications
             let request  = UNNotificationRequest(identifier: meal.identifier, content: content, trigger: trigger)
 
             do {
+                guard generation == eraseGeneration, !LocalUserService.shared.isLoading else { return }
                 try await center.add(request)
+                if generation != eraseGeneration {
+                    center.removePendingNotificationRequests(withIdentifiers: [request.identifier])
+                    return
+                }
                 #if DEBUG
                 #endif
             } catch {
@@ -201,7 +233,12 @@ import UserNotifications
             let request = UNNotificationRequest(identifier: "symptomReminder", content: content, trigger: trigger)
 
             do {
+                guard generation == eraseGeneration, !LocalUserService.shared.isLoading else { return }
                 try await center.add(request)
+                if generation != eraseGeneration {
+                    center.removePendingNotificationRequests(withIdentifiers: [request.identifier])
+                    return
+                }
                 #if DEBUG
                 #endif
             } catch {
@@ -221,7 +258,12 @@ import UserNotifications
             let request = UNNotificationRequest(identifier: "medicationReminder", content: content, trigger: trigger)
 
             do {
+                guard generation == eraseGeneration, !LocalUserService.shared.isLoading else { return }
                 try await center.add(request)
+                if generation != eraseGeneration {
+                    center.removePendingNotificationRequests(withIdentifiers: [request.identifier])
+                    return
+                }
                 #if DEBUG
                 #endif
             } catch {
@@ -241,7 +283,12 @@ import UserNotifications
             let request = UNNotificationRequest(identifier: "weeklyInsight", content: content, trigger: trigger)
 
             do {
+                guard generation == eraseGeneration, !LocalUserService.shared.isLoading else { return }
                 try await center.add(request)
+                if generation != eraseGeneration {
+                    center.removePendingNotificationRequests(withIdentifiers: [request.identifier])
+                    return
+                }
                 #if DEBUG
                 #endif
             } catch {
