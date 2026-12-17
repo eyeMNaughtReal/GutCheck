@@ -167,43 +167,15 @@ struct SettingsView: View {
                     .accessibilityLabel("Privacy Policy")
                     .accessibilityHint("Tap to read the privacy policy")
 
-                    NavigationLink(value: SettingsRoute.dataDeletion) {
-                        HStack {
-                            Image(systemName: "trash.circle")
-                                .foregroundStyle(.orange)
-                                .accessibleDecorative()
-                            Text("Request Data Deletion")
-                                .typography(Typography.body)
-                            Spacer()
-                            Text("GDPR Right")
-                                .typography(Typography.caption)
-                                .foregroundStyle(.secondary)
-                        }
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Privacy policy version " + PrivacyPolicyManager.shared.currentVersion)
+                            .font(.subheadline)
+                        Text(PrivacyPolicyManager.shared.needsPrivacyPolicyUpdate() ? "Review required" : "Current version accepted")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                     }
-                    .accessibilityLabel("Request Data Deletion")
-                    .accessibilityHint("Tap to submit a GDPR data deletion request")
-
-                    HStack {
-                        Image(systemName: "checkmark.shield")
-                            .foregroundStyle(.blue)
-                            .accessibleDecorative()
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("Privacy Policy Accepted")
-                                .typography(Typography.subheadline)
-                            Text("Version 1.0 - August 18, 2025")
-                                .typography(Typography.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        Image(systemName: "checkmark.circle.fill")
-                            .foregroundStyle(.green)
-                            .accessibleDecorative()
-                    }
-                    .padding(.vertical, 4)
-                    .accessibilityElement(children: .combine)
-                    .accessibilityLabel("Privacy Policy accepted, Version 1.0, August 18, 2025")
                 }
-                
+
                 Section("Data & Storage") {
                     NavigationLink(value: SettingsRoute.localStorage) {
                         HStack {
@@ -211,7 +183,7 @@ struct SettingsView: View {
                                 .foregroundStyle(.blue)
                             Text("Local Storage")
                             Spacer()
-                            Text("Core Data")
+                            Text("On-device storage")
                                 .typography(Typography.caption)
                                 .foregroundStyle(.secondary)
                         }
@@ -284,7 +256,7 @@ struct SettingsView: View {
                             Text("Stored on this device")
                                 .typography(Typography.subheadline)
                                 .fontWeight(.medium)
-                            Text("Your history is never uploaded. Export it to keep a copy.")
+                            Text("Journal records are stored locally. External lookups and shared exports are described in the privacy policy.")
                                 .typography(Typography.caption)
                                 .foregroundStyle(.secondary)
                         }
@@ -292,7 +264,7 @@ struct SettingsView: View {
                     }
                     .padding(.vertical, 4)
                     .accessibilityElement(children: .combine)
-                    .accessibilityLabel("Your data is stored on this device and is never uploaded")
+                    .accessibilityLabel("Journal stored locally; review the privacy policy for lookups and exports")
 
                     // Delete all data
                     NavigationLink(value: SettingsRoute.deleteAccount) {
