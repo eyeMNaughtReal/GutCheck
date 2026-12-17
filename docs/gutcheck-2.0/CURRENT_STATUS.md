@@ -43,7 +43,7 @@ Next milestone: complete the first full Xcode build, resolve compile errors, run
 | [App Store preparation](APP_STORE_PREPARATION.md) | Website, publication and submission checklist |
 | [Advertising plan](ADVERTISING_PLAN.md) | Approved direction, safeguards and activation requirements |
 | [Sponsorship architecture](SPONSORSHIP_ARCHITECTURE.md) | Proposed bundled campaigns, privacy-first rotation and future management |
-| [Seasonal pricing](SEASONAL_PRICING.md) | Standard and seasonal annual pricing, eligibility and offer tests |
+| [Referral pricing](REFERRAL_PRICING.md) | Annual referral pricing, one-time rewards, eligibility and offer tests |
 | [Feature entitlements](FEATURE_ENTITLEMENTS.md) | Proposed Free/Plus allocation, lifecycle and offline entitlement rules |
 | [API and offline audit](API_OFFLINE_AUDIT.md) | Source findings, request budgets, caching and offline design |
 | [Commercial QA](COMMERCIAL_QA.md) | Pending subscription, API, offline, sponsor and release acceptance cases |
@@ -72,4 +72,4 @@ Source review identified an unresolved-vs-Free entitlement ambiguity, nonpersist
 
 Further source diagnostics reproduced fractional calorie truncation (three of seven synthetic cases failed); legacy deletion route and consent generation need verification. See [remediation backlog](REMEDIATION_BACKLOG.md). No production fix or full iOS test yet.
 
-See [seasonal pricing](SEASONAL_PRICING.md) for the owner-selected $39.99 seasonal annual offer, proposed first-year duration, renewal terms and pending tests. No live offer configured.
+See [referral pricing](REFERRAL_PRICING.md) for the owner-selected $39.99 first-year referral offer and one-time referrer reward. Seasonal sales canceled; no live offer configured.
