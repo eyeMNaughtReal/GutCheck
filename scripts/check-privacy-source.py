@@ -44,6 +44,22 @@ try:
         pending.append("Collection declarations unfinished; provider review required")
     else:
         pending.append("Manually review collection declarations against actual release traffic")
+    # Check the actual app target's Release settings, not its Debug/test targets.
+    project = (ROOT / "GutCheck" / "GutCheck.xcodeproj" / "project.pbxproj").read_text(encoding="utf-8")
+    release_blocks = re.findall(
+        r'/\* Release \*/\s*=\s*\{\s*isa = XCBuildConfiguration;\s*buildSettings = \{(.*?)\};',
+        project, re.DOTALL)
+    app_release = [block for block in release_blocks
+                   if "INFOPLIST_FILE = GutCheck/Info.plist;" in block]
+    require(len(app_release) == 1, "Cannot uniquely identify app Release configuration")
+    if len(app_release) == 1:
+        require("CODE_SIGN_ENTITLEMENTS = GutCheck/GutCheck.entitlements;" in app_release[0],
+                "Release must use the dedicated minimal HealthKit entitlements")
+    with (APP / "GutCheck.entitlements").open("rb") as f:
+        entitlements = plistlib.load(f)
+    require(entitlements == {"com.apple.developer.healthkit": True},
+            "Review unexpected or missing Release entitlement declarations")
+    pending.append("Verify actual signed archive entitlements and provisioning; source settings alone are insufficient")
     manager = (APP / "Services" / "PrivacyPolicyManager.swift").read_text(encoding="utf-8")
     version = re.search(r'var currentVersion = "([^"]+)"', manager)
     require(version is not None, "Cannot determine policy version")
