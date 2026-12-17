@@ -115,3 +115,7 @@ Compiled exact committed ExternalLookupConsent.swift (742d590ffa1326c43bc9fac2a5
 ## Subsequent CI evidence — partnership page preflight
 
 [Run 50137436938](https://github.com/eyeMNaughtReal/GutCheck/actions/runs/50137436938), job 154600644916, commit e7a67783ea90737d696bbec11549111043997ca4: source preflight (including partnership page) and portable model checks passed; mandatory iOS 27 SDK gate failed, so full build and unit tests skipped. Verified job steps. No new iOS validation.
+
+## Commercial documentation CI and opt-in diagnostic
+
+[Run 50143739774](https://github.com/eyeMNaughtReal/GutCheck/actions/runs/50143739774), job 154622674546, commit a6eab6610774f7268310269a646683c21ecf570a: privacy/website source checks and portable smoke checks passed; required iOS 27 SDK gate failed; app build and unit tests skipped. Verified completed job steps. New opt-in scripts/diagnose-nutrition-rounding.py is separate from CI: executed a local copy against copied exact source method bodies with minimal stand-ins (Swift 6.2.1 Linux, Swift 5 mode); three of seven fixtures failed as documented. Full checkout, app compilation and actual saved-food/export behavior remain unverified. See REMEDIATION_BACKLOG.md.
