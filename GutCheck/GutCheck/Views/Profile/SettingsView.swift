@@ -87,6 +87,11 @@ struct SettingsView: View {
                     .accessibilityHint("Tap to change app appearance")
                 }
                 
+                if SubscriptionManager.shared.isConfigured {
+                    Section("Subscription") {
+                        NavigationLink("Manage subscription") { SubscriptionSettingsView() }
+                    }
+                }
                 Section("Notifications") {
                     NavigationLink(value: SettingsRoute.reminders) {
                         HStack {
