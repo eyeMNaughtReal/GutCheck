@@ -94,3 +94,7 @@ A future website checkout requires separate approval and storefront-specific App
 ## Approved hybrid monetization direction — December 17, 2026
 
 Owner accepted a Free tier with limited non-personalized sponsored cards and an ad-free Plus tier. See [advertising design and release gates](ADVERTISING_PLAN.md). Proposed pricing remains $4.99/month or $39.99/year; not configured for purchase. No ad network, tracking, billing integration or live advertising is authorized by this decision alone. Keep development features unlocked and ads disabled. Update the final privacy policy, manifest, consumer-health assessment and App Store disclosures against actual implementation before activation.
+
+## Commercial readiness specification
+
+Detailed proposed Free/Plus allocation, entitlement lifecycle and offline behavior: [FEATURE_ENTITLEMENTS.md](FEATURE_ENTITLEMENTS.md). Provider and caching source findings: [API_OFFLINE_AUDIT.md](API_OFFLINE_AUDIT.md). Pre-release tests: [COMMERCIAL_QA.md](COMMERCIAL_QA.md). All commercial runtime work remains gated on baseline iOS validation and owner review; product website comparison is a pre-release proposal, not a feature guarantee.
