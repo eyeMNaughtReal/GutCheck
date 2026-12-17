@@ -26,3 +26,7 @@ References for review at implementation: https://developer.apple.com/app-store/r
 No revenue guarantee, no external accounts created, no user records collected.
 
 See [CURRENT_STATUS.md](CURRENT_STATUS.md) for current project state and [APP_STORE_PREPARATION.md](APP_STORE_PREPARATION.md) for subscription and publication gates. Website and in-app policy v2.5 disclose the planned model, not active advertising.
+
+## Partnership inquiry page
+
+A pre-release [partnership page](../partners.html) and founder story on the homepage are prepared. Direct sponsorships with multiple compatible companies and future strategic collaboration are invitations to discuss, not active offers or agreements. No company names/logos, pricing promises, user counts, endorsements or acquisition negotiations are published. No outreach sent. Owner review of founder wording, final brand, mailbox, hosting, privacy disclosures and actual sponsorship terms remains required before site launch. Keep private prospect lists and acquisition strategy out of this repository. Partnership correspondence uses the existing email contact; do not request health information or journal records.
