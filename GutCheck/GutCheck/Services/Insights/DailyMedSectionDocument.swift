@@ -62,6 +62,7 @@ private final class SPLSectionReader: NSObject, XMLParserDelegate {
         var kind: DailyMedSectionKind?
         var narrative = ""
         var textDepth: Int?
+        var sawText = false
         var complex = false
     }
 
@@ -104,15 +105,19 @@ private final class SPLSectionReader: NSObject, XMLParserDelegate {
 
         guard let last = frames.indices.last else { return }
         if depth == frames[last].depth + 1 {
-            if elementName == "code", attributeDict["codeSystem"] == "2.16.840.1.113883.6.1" {
+            if elementName == "code", namespaceURI == "urn:hl7-org:v3",
+               Array(elements.prefix(5)) == ["document", "component", "structuredBody", "component", "section"],
+               frames[last].depth == 5, attributeDict["codeSystem"] == "2.16.840.1.113883.6.1" {
                 frames[last].kind = attributeDict["code"].flatMap(DailyMedSectionKind.init(rawValue:))
             } else if elementName == "text" {
+                if frames[last].sawText || !attributeDict.isEmpty { frames[last].complex = true }
+                frames[last].sawText = true
                 frames[last].textDepth = depth
             }
         } else if let textDepth = frames[last].textDepth, depth > textDepth {
             // Inline emphasis/content attributes may carry special semantics.
             // Reject unsupported formatting rather than omit it.
-            if elementName == "paragraph" || elementName == "br" {
+            if namespaceURI == "urn:hl7-org:v3" && (elementName == "paragraph" || elementName == "br") {
                 if !attributeDict.isEmpty { frames[last].complex = true }
                 frames[last].narrative.append("\n")
             } else {
