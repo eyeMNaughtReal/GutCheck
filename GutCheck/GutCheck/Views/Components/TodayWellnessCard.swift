@@ -5,6 +5,7 @@ struct TodayWellnessCard: View {
     @State private var entry: DailyWellnessEntry?
     @State private var unavailable = false
     @State private var showingCheckIn = false
+    @AppStorage("gutcheck.showCompanion") private var showCompanion = true
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -18,6 +19,12 @@ struct TodayWellnessCard: View {
                 Text("Digestive discomfort: \(entry.discomfort)/10")
                     .font(.title3.weight(.semibold))
                 Text("Your recorded rating today").font(.caption)
+                if showCompanion {
+                    HStack(spacing: 8) {
+                        GusCompanionView(expression: .celebrating).frame(width: 64, height: 64)
+                        Text("Thanks for recording how you feel. Every entry matters.").font(.subheadline)
+                    }
+                }
             } else {
                 Text("Take a moment to record how you feel, even on a day without symptoms.")
                     .font(.subheadline)
