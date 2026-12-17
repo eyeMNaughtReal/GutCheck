@@ -8,7 +8,7 @@ struct AppRoot: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             TabView(selection: $router.selectedTab) {
-                SwiftUI.Tab("Dashboard", systemImage: "house.fill", value: GutCheck.Tab.dashboard) {
+                SwiftUI.Tab("Today", systemImage: "house.fill", value: GutCheck.Tab.dashboard) {
                     NavigationStack(path: $router.dashboardPath) {
                         DashboardView()
                             .withAppNavigationDestinations(router: router, refreshManager: refreshManager)
