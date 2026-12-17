@@ -18,7 +18,7 @@ struct DietaryAdjustmentView: View {
 
     private let storageType = "dietaryAdjustments"
     private var active: DietaryAdjustmentPlan? {
-        plans.first { !$0.ended && $0.phase(for: now) != nil }
+        plans.first { $0.isActive(on: now) }
     }
 
     var body: some View {
@@ -26,7 +26,7 @@ struct DietaryAdjustmentView: View {
             VStack(alignment: .leading, spacing: 16) {
                 GutCheckWellnessCard {
                     Text("My dietary adjustments").font(.title2.weight(.semibold))
-                    Text("Observe a dietary change you have already chosen with appropriate guidance. Track a seven-day baseline, then compare your own daily digestive symptom ratings.")
+                    Text("Observe a dietary change you have already chosen with appropriate guidance. Track a seven-day baseline, confirm when your change actually begins, then compare your own daily digestive symptom ratings.")
                     Text("Do not challenge known allergens, stop prescribed treatment, or start a restrictive diet based on GutCheck. Stop tracking a change if it is unsuitable or causes concerning symptoms.")
                         .font(.footnote)
                 }
@@ -110,7 +110,19 @@ struct DietaryAdjustmentView: View {
                 Text("\(phase.rawValue) · Day \(plan.dayIndex(for: now) + 1)")
                     .font(.subheadline)
             }
-            Text("How much digestive discomfort did you experience today?").font(.headline)
+            if plan.phase(for: now) == nil {
+                Text("Baseline period ended. Begin follow-up only when your chosen adjustment actually starts.")
+                    .font(.subheadline)
+                Button("Confirm adjustment has begun") {
+                    guard let index = plans.firstIndex(where: { $0.id == plan.id }) else { return }
+                    var updated = plans
+                    updated[index].beginObservation(on: Date.now)
+                    Task { _ = await save(updated); updateToday() }
+                }
+                .buttonStyle(GutCheckPrimaryButtonStyle())
+                .disabled(saving)
+            } else {
+                Text("How much digestive discomfort did you experience today?").font(.headline)
             Text("0 = none · 10 = worst imaginable").font(.caption)
             Picker("Daily discomfort", selection: $severity) {
                 Text("Select a rating").tag(nil as Int?)
@@ -128,6 +140,7 @@ struct DietaryAdjustmentView: View {
             }
             .buttonStyle(GutCheckPrimaryButtonStyle())
             .disabled(severity == nil || saving)
+            }
             summaryRows(plan)
             Button("Stop tracking", role: .destructive) { confirmEnd = true }
                 .disabled(saving)
