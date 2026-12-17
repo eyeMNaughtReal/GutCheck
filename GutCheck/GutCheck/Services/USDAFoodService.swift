@@ -20,10 +20,10 @@ class USDAFoodService {
     func searchFoods(query: String, pageSize: Int = 25) async throws -> [USDAFood] {
         try rateLimiter.checkLimit(for: .foodSearchUSDA)
 
-        let encodedQuery = query.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? query
-        let urlString = "\(baseURL)/foods/search?query=\(encodedQuery)&pageSize=\(pageSize)"
-
-        guard let url = URL(string: urlString) else {
+        var components = URLComponents(string: baseURL + "/foods/search")
+        components?.queryItems = [URLQueryItem(name: "query", value: query), URLQueryItem(name: "pageSize", value: String(pageSize))]
+        if let query = components?.percentEncodedQuery { components?.percentEncodedQuery = query.replacingOccurrences(of: "+", with: "%2B") }
+        guard let url = components?.url else {
             throw USDAFoodError.invalidURL
         }
 
@@ -34,7 +34,7 @@ class USDAFoodService {
         #endif
 
         do {
-            let (data, response) = try await URLSession.shared.data(for: request)
+            let (data, response) = try await FoodLookupTransport.data(for: request)
 
             if let httpResponse = response as? HTTPURLResponse {
                 #if DEBUG
