@@ -25,10 +25,11 @@ struct GusCompanionView: View {
                 ctx.translateBy(x: 0, y: CGFloat(breath * 2))
                 let outline = Color(hex: "#527E76")
                 var limbs = Path()
+                let wave = motion && expression == .celebrating ? CGFloat(sin(t * 6) * 5) : 0
                 limbs.move(to: CGPoint(x: 52, y: 112))
-                limbs.addQuadCurve(to: CGPoint(x: 27, y: 96), control: CGPoint(x: 25, y: 124))
+                limbs.addQuadCurve(to: CGPoint(x: 27, y: expression == .celebrating ? 68 + wave : 96), control: CGPoint(x: 25, y: 124))
                 limbs.move(to: CGPoint(x: 151, y: 112))
-                limbs.addQuadCurve(to: CGPoint(x: 176, y: 90), control: CGPoint(x: 179, y: 118))
+                limbs.addQuadCurve(to: CGPoint(x: 176, y: expression == .celebrating ? 65 - wave : 90), control: CGPoint(x: 179, y: 118))
                 limbs.move(to: CGPoint(x: 79, y: 151))
                 limbs.addQuadCurve(to: CGPoint(x: 65, y: 174), control: CGPoint(x: 79, y: 172))
                 limbs.move(to: CGPoint(x: 125, y: 151))
@@ -52,6 +53,16 @@ struct GusCompanionView: View {
                 mouth.move(to: CGPoint(x: 94, y: 118))
                 mouth.addQuadCurve(to: CGPoint(x: 116, y: 118), control: CGPoint(x: 105, y: expression == .thinking ? 116 : expression == .comforting ? 123 : 134))
                 ctx.stroke(mouth, with: .color(GutCheckBrand.ink), style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                if expression == .celebrating {
+                    for (x, y) in [(30.0, 45.0), (165.0, 38.0), (173.0, 130.0)] {
+                        var sparkle = Path()
+                        sparkle.move(to: CGPoint(x: x - 5, y: y))
+                        sparkle.addLine(to: CGPoint(x: x + 5, y: y))
+                        sparkle.move(to: CGPoint(x: x, y: y - 5))
+                        sparkle.addLine(to: CGPoint(x: x, y: y + 5))
+                        ctx.stroke(sparkle, with: .color(outline), style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                    }
+                }
             }
         }
         .aspectRatio(1, contentMode: .fit)
