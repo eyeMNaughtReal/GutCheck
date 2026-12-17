@@ -90,6 +90,20 @@ enum DailyMedReferenceService {
 
     static func search(name: String, page: Int = 1) async throws -> DailyMedSearchPage {
         let url = try searchURL(name: name, page: page)
+        return try JSONDecoder().decode(DailyMedSearchPage.self, from: await fetch(url, maximumBytes: 2_000_000))
+    }
+
+    static func labelSections(for label: DailyMedLabel) async throws -> DailyMedSectionDocument {
+        var components = URLComponents()
+        components.scheme = "https"
+        components.host = "dailymed.nlm.nih.gov"
+        components.path = "/dailymed/services/v2/spls/\(label.setid.uuidString.lowercased()).xml"
+        guard let url = components.url else { throw DailyMedReferenceError.invalidResponse }
+        let data = try await fetch(url, maximumBytes: 8_000_000)
+        return try DailyMedSectionDocument.parse(data, expectedSetID: label.setid, expectedVersion: label.splVersion)
+    }
+
+    private static func fetch(_ url: URL, maximumBytes: Int) async throws -> Data {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.urlCache = nil
         configuration.httpCookieStorage = nil
@@ -104,7 +118,7 @@ enum DailyMedReferenceService {
               http.url?.scheme == "https", http.url?.host == "dailymed.nlm.nih.gov"
         else { throw DailyMedReferenceError.invalidResponse }
         guard (200..<300).contains(http.statusCode) else { throw DailyMedReferenceError.serverUnavailable }
-        guard data.count <= 2_000_000 else { throw DailyMedReferenceError.invalidResponse }
-        return try JSONDecoder().decode(DailyMedSearchPage.self, from: data)
+        guard data.count <= maximumBytes else { throw DailyMedReferenceError.invalidResponse }
+        return data
     }
 }
