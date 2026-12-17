@@ -8,18 +8,24 @@ struct ExternalLookupSettingsView: View {
     var body: some View {
         Form {
             Section {
-                Text("Online lookups are optional and off by default. Enable only the services you want to use. Manual journal entry and local analysis do not require these services.")
+                Text("Online lookups are optional and off by default. Enable only the available services you want to use. Manual journal entry and local analysis do not require these services.")
             }
             Section("Food information") {
                 Toggle("USDA FoodData Central", isOn: $usda)
+                    .disabled(!ExternalLookupProvider.usda.isAvailableInBuild)
+                if !ExternalLookupProvider.usda.isAvailableInBuild { Text("Not available in this build.").font(.caption) }
                 Text("Sends food search terms, including food names recognized from photos or speech, and request metadata to USDA.")
                     .font(.footnote)
                 Toggle("Open Food Facts", isOn: $off)
+                    .disabled(!ExternalLookupProvider.openFoodFacts.isAvailableInBuild)
+                if !ExternalLookupProvider.openFoodFacts.isAvailableInBuild { Text("Not available in this build.").font(.caption) }
                 Text("Sends food search terms or scanned barcodes and request metadata to Open Food Facts.")
                     .font(.footnote)
             }
             Section("Medication information") {
                 Toggle("DailyMed", isOn: $dailyMed)
+                    .disabled(!ExternalLookupProvider.dailyMed.isAvailableInBuild)
+                if !ExternalLookupProvider.dailyMed.isAvailableInBuild { Text("Not available in this build.").font(.caption) }
                 Text("Sends medication names you submit and public label identifiers to the National Library of Medicine. A medication name can reveal health information.")
                     .font(.footnote)
             }
