@@ -17,7 +17,8 @@ enum FoodExposureCalculator {
         meals: [Meal],
         symptoms: [Symptom],
         observationEnd: Date,
-        window: ClosedRange<TimeInterval> = 7200...28800
+        window: ClosedRange<TimeInterval> = 7200...28800,
+        labels: (Meal) -> [String] = { $0.foodItems.map(\.name) }
     ) -> [FoodExposureEvidence] {
         guard window.lowerBound >= 0 else { return [] }
         struct Counts {
@@ -44,8 +45,8 @@ enum FoodExposureCalculator {
                 other.date.addingTimeInterval(window.upperBound) >= start
             }
             var seen = Set<String>()
-            for food in meal.foodItems {
-                let name = food.name.trimmingCharacters(in: .whitespacesAndNewlines)
+            for label in labels(meal) {
+                let name = label.trimmingCharacters(in: .whitespacesAndNewlines)
                 let key = name.lowercased()
                 guard !key.isEmpty, seen.insert(key).inserted else { continue }
                 var count = counts[key] ?? Counts(name: name)
