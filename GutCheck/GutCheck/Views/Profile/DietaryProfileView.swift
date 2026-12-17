@@ -74,7 +74,7 @@ struct DietaryProfileView: View {
                 Section { Text(error).foregroundStyle(.secondary) }
             }
             Section {
-                Text("Stored in encrypted local storage. These entries do not yet automatically screen meals or recommendations. Always verify ingredients and follow medical guidance.")
+                Text("Stored in encrypted local storage. Historical meal suggestions exclude recorded text matches. This is not comprehensive allergen screening. Always verify ingredients and follow medical guidance.")
                     .font(.footnote)
             }
         }
