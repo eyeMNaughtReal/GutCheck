@@ -80,11 +80,7 @@ import SwiftUI
     // MARK: - Validation
 
     private var actualAmount: Double? {
-        let separator = Locale.current.decimalSeparator ?? "."
-        let value = actualAmountText.trimmingCharacters(in: .whitespacesAndNewlines)
-            .replacingOccurrences(of: separator, with: ".")
-        guard let amount = Double(value), amount.isFinite, amount > 0 else { return nil }
-        return amount
+        MedicationAmount.parse(actualAmountText)
     }
 
     var isFormValid: Bool {
