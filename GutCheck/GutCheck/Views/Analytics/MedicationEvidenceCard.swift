@@ -10,7 +10,7 @@ struct MedicationEvidenceCard: View {
         GutCheckWellnessCard {
             Label("Medication observations", systemImage: "pills")
                 .font(.headline)
-            Text("Last 30 days · Recorded doses and pain or urgency reports")
+            Text("Last 30 days · Recorded doses and timed symptom reports")
                 .font(.subheadline)
             if isLoading {
                 ProgressView()
@@ -30,7 +30,7 @@ struct MedicationEvidenceCard: View {
                         Text("\(item.dosesWithOtherDoseOverlap) dose windows overlapped other recorded doses")
                         if let context = mealContext.first(where: { $0.id == item.id }) {
                             Divider()
-                            Text("Meal context").font(.subheadline.weight(.semibold))
+                            Text("Meal context · reports 2–8 hours after meals").font(.subheadline.weight(.semibold))
                             Text("Dose recorded in prior 24 hours: \(context.mealsWithPriorDoseAndReport) of \(context.mealsWithPriorDose) meals followed by a report")
                             Text("No dose recorded in prior 24 hours: \(context.mealsWithoutRecordedPriorDoseAndReport) of \(context.mealsWithoutRecordedPriorDose) meals followed by a report")
                         } else {
