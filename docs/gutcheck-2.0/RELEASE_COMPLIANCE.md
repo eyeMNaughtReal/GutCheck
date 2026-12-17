@@ -62,3 +62,7 @@ Draft incident response: promptly acknowledge security reports at the existing s
 - https://www.ftc.gov/legal-library/browse/rules/health-breach-notification-rule
 
 No iOS tests have run for these source changes. Verify the compiled release before making any compliance, accuracy, privacy or licensing declaration.
+
+## Current commercial direction
+
+Free with limited non-personalized sponsored cards and ad-free Plus is approved as a design direction only. No live ads, tracking SDKs, billing or premium gate. Review applicable advertising rules, sponsor contracts, actual privacy flows and age rating before activation; see ADVERTISING_PLAN.md. Website and in-app privacy policy are version 2.5. Public page publication and final operator identity are pending. Release uses the dedicated minimal HealthKit entitlement file; actual archive signing still needs testing.
