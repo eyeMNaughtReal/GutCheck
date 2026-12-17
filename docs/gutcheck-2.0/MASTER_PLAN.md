@@ -28,3 +28,7 @@ Provisional monetization: free core logging, history, basic insights, export and
 
 ## Engineering guardrails
 Work on gutcheck-2.0; no direct main changes. Preserve current data and functionality. Verify actual deployment target and SDK from project settings; older documentation is inconsistent. Build and test on supported Xcode/device before merging. Initial audit sampled source files, not a full build or clinical validation. Reconcile with existing development branch before integration.
+
+## Expanded biochemical and condition context
+- Eighteen catalog groups, each with a corresponding compact structural schematic. New groups include peanut, egg, soybean, sesame, fish and crustacean proteins; possible fructose excess; histamine and tyramine. Use exact recorded ingredient names only, distinguish possible constituents from measured exposures, and link authoritative references. Icons are representative, not atomic-coordinate models.
+- Optional digestive condition profile: clinician-diagnosed (self-reported), being evaluated, personal concern. No automatic diagnosis, restriction, medication change or adjustment to association scores. Provide condition-specific tracking prompts, selected independent symptom counts over 30 days and educational references. Keep all profile data in encrypted local storage; verify deletion, persistence and export coverage before release.
