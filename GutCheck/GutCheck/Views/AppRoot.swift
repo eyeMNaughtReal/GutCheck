@@ -199,6 +199,16 @@ private struct GutCheckNutritionHub: View {
                 }
                 GutCheckWellnessCard {
                     NavigationLink {
+                        NutrientIntakeView()
+                    } label: {
+                        Label("Recorded nutrient intake", systemImage: "chart.bar.xaxis")
+                            .frame(minHeight: 44)
+                    }
+                    Text("Review nutrient totals, trends and missing information in your food journal.")
+                        .font(.subheadline)
+                }
+                GutCheckWellnessCard {
+                    NavigationLink {
                         DietaryProfileView()
                     } label: {
                         Label("My food profile", systemImage: "person.text.rectangle")
