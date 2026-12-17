@@ -284,6 +284,38 @@ private struct GutCheckNutritionHub: View {
                         .font(.footnote)
                 }
                 GutCheckWellnessCard {
+                    Text("Preparation observations").font(.headline)
+                    Text("Compare explicitly recorded cooking methods for the same food.")
+                        .font(.subheadline)
+                    if viewModel.isLoading {
+                        ProgressView()
+                    } else if viewModel.error != nil {
+                        Text("Preparation observations could not be loaded.")
+                    } else if viewModel.preparationEvidence.isEmpty {
+                        Text("At least three meals for each of two preparation methods are needed.")
+                    } else {
+                        ForEach(Array(viewModel.preparationEvidence.prefix(6))) { evidence in
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text(evidence.foodName.capitalized).font(.headline)
+                                ForEach(evidence.methods) { method in
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Text(method.preparation.rawValue).font(.subheadline.weight(.medium))
+                                        Text("\(method.mealsWithReports) of \(method.mealCount) meals followed by a pain or urgency report")
+                                        ProgressView(value: Double(method.mealsWithReports), total: Double(method.mealCount))
+                                            .tint(GutCheckBrand.plum)
+                                        Text("\(method.overlappingMealCount) overlapping meal windows")
+                                    }
+                                    .font(.caption)
+                                    .accessibilityElement(children: .combine)
+                                }
+                            }
+                            Divider()
+                        }
+                    }
+                    Text("Cooking method, portion, added ingredients and other factors can differ. No report does not establish tolerance or a safe preparation method.")
+                        .font(.footnote)
+                }
+                GutCheckWellnessCard {
                     Text("Meal history ideas").font(.headline)
                     if viewModel.dietaryScreeningUnavailable {
                         Text("Meal suggestions are unavailable because your dietary profile could not be read. Pull down to retry.")
