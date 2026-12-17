@@ -50,14 +50,7 @@ struct ProfileImageView: View {
                 .offset(y: -20)
             }
             
-            // Pro badge
-            Text("Pro")
-                .font(.caption.bold())
-                .foregroundStyle(.white)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 4)
-                .background(Capsule().fill(ColorTheme.accent))
-                .offset(y: 18)
+
         }
         .padding(.top, 32)
         .padding(.bottom, 12)
