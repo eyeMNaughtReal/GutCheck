@@ -14,7 +14,7 @@ import Foundation
     static let shared = PrivacyPolicyManager()
 
     // Update to reflect local journals, explicit reference lookups and report controls.
-    var currentVersion = "2.2"
+    var currentVersion = "2.3"
     var lastUpdated = "December 17, 2026"
     var isPrivacyPolicyAccepted = false
     var privacyPolicyAcceptedDate: Date?
@@ -92,7 +92,7 @@ import Foundation
         GutCheck keeps journal records in its on-device database and protects additional private records with encrypted local storage. GutCheck requests exclusion of its health files from device backups and disables CloudKit synchronization. Do not rely on iCloud to recover your journal; existing backups or exported copies may remain. With your permission, Apple Health may provide date of birth, biological sex, height and weight, and receive eligible recorded nutrition and water data. Digestive symptom records stay in GutCheck. Apple Reminders and notifications are optional. Photos can be saved to your Photos library if you choose; Apple services are governed by their own settings and policies. GutCheck does not operate a remote journal account or journal synchronization server.
 
         3. Optional external lookups
-        Food and barcode searches can send search terms, recognized food names or barcodes to Open Food Facts or USDA FoodData Central. Optional DailyMed searches send the medication name you submit and the selected public label identifier. These requests are separate from your journal; providers may receive and retain search terms, product identifiers and ordinary network information such as IP addresses under their own privacy policies. Opening an external link also leaves the app. Avoid including personal information in lookup terms.
+        Online lookup services are disabled by default. You may separately enable USDA FoodData Central, Open Food Facts and DailyMed in Settings under Privacy & Security, Online lookup permissions. Enabled food services receive search terms, including names recognized from photos or speech; Open Food Facts also receives scanned barcodes when requested. DailyMed receives the medication name you submit and selected public label identifiers. Providers may retain request information such as IP addresses under their own privacy policies. Manual entry remains available without consent. You may disable any provider at any time; this stops new app lookup requests but cannot recall requests already sent or delete provider-held records. Local data deletion resets these choices. Opening an external website link is separate from app lookup consent. Avoid personal details in search terms.
 
         4. Sharing and deletion
         Healthcare reports are generated locally and require device-owner authentication. You choose the data categories, dates, format and whether to include private notes. Reports omit direct profile identifiers but may still contain identifying dates, names or health details. Once shared, a recipient or other service may retain a copy. Delete All Data removes records held by GutCheck; it cannot erase copies previously exported, backups, or information held by Apple Health or other services. You can revoke system permissions at any time.
