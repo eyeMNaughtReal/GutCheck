@@ -64,6 +64,12 @@ struct CalendarView: View {
             // Content List
             // Each meal/symptom card is its own List row so .swipeActions aligns correctly.
             List {
+                if selectedTab == nil {
+                    GutCheckFirstUseTip(id: "journal", title: "Your day in one place",
+                        message: "Choose a date or filter to see meals, bowel and symptom entries, and recorded medication doses.", icon: "book.closed")
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                }
                 if selectedTab == nil && journalFilter == .medications {
                     if dosesLoading { ProgressView() }
                     else if doseLoadFailed { Text("Medication doses could not be loaded.") }
