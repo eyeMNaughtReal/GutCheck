@@ -21,8 +21,8 @@ These are intended URLs, not verified deployed URLs. Keep publishing source stab
 ## Before paying for enrollment
 - [x] Draft public privacy policy, support and informational website.
 - [ ] Owner enables Pages, verifies all links and support mailbox; review and finalize policy against tested data flows.
-- [ ] Audit PrivacyInfo.xcprivacy and required-reason APIs; no manifest currently present in inspected branch tree. Verify UserDefaults, file timestamp/metadata, disk capacity and any other actual API use. Do not invent reasons or make final data-collection declarations before checking third-party requests.
-- [ ] Audit HealthKit data handling, iCloud backup exclusion for personal health information (review SwiftData store, private files, exports/caches), purpose strings, release entitlement/provisioning and permissions. Review guideline 5.1.3. Do not assume device encryption alone satisfies it.
+- [ ] Initial PrivacyInfo.xcprivacy is now committed (UserDefaults CA92.1 and FileTimestamp C617.1); verify archive packaging and finish collection/required-reason review before release.
+- [ ] HealthKit access narrowed, inferred symptom writes disabled and backup exclusion added to local journal files. Verify iOS behavior, legacy files, accurate write/edit/delete behavior, purpose strings, release entitlement/provisioning and permissions under guideline 5.1.3.
 - [ ] Test actual data deletion, network traffic, permissions, no tracking, privacy labels and local retention; verify support email handling.
 - [ ] Clinical and regulatory review of descriptive associations, medication labels, nutrient claims and medical disclaimers; document methodology and sources under guideline 1.4.1. Do not claim diagnosis, treatment, regulatory clearance or comprehensive interaction screening.
 - [ ] Verify app icon, name/trademark/content rights and food database licensing/attribution, including Open Food Facts; create screenshots from actual app after build.
@@ -51,3 +51,7 @@ These are intended URLs, not verified deployed URLs. Keep publishing source stab
 - https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site
 
 This is a preparation checklist, not legal advice or an approval guarantee. Verify current Apple rules again at submission.
+
+## Current privacy remediation
+
+See [privacy and compliance review](PRIVACY_COMPLIANCE.md) for source-level changes, unresolved provider retention, and mandatory device/metadata checks. Public and in-app privacy policy updated to version 2.2. Publication is still pending.
