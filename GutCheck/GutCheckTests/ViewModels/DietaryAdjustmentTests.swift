@@ -37,8 +37,10 @@ struct DietaryAdjustmentTests {
         #expect(plan.phase(for: start.addingTimeInterval(7 * 86400)) == .observation)
         #expect(plan.phase(for: start.addingTimeInterval(14 * 86400)) == nil)
         plan.record(severity: 11, on: start)
-        plan.ended = true
+        plan.stop(on: start.addingTimeInterval(2 * 86400))
         plan.record(severity: 2, on: start)
         #expect(plan.checkIns.isEmpty)
+        #expect(plan.summary(for: .baseline, through: start.addingTimeInterval(10 * 86400)).expectedDays == 3)
+        #expect(plan.summary(for: .observation, through: start.addingTimeInterval(10 * 86400)).expectedDays == 0)
     }
 }
