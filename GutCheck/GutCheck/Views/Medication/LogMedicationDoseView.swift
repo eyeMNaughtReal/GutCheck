@@ -79,7 +79,7 @@ struct LogMedicationDoseView: View {
 
             // ── Dosage summary (read-only, derived from selected med) ─
             if let med = viewModel.selectedMedication, med.dosage.amount > 0 {
-                Section(header: Text("Dose")) {
+                Section(header: Text("Listed medication instructions")) {
                     HStack {
                         Label("Amount", systemImage: "pills")
                         Spacer()
@@ -93,6 +93,18 @@ struct LogMedicationDoseView: View {
                             .foregroundStyle(.secondary)
                     }
                 }
+            }
+
+            Section("Actual dose taken") {
+                Toggle("Amount unknown", isOn: $viewModel.amountUnknown)
+                if !viewModel.amountUnknown {
+                    TextField("Amount actually taken", text: $viewModel.actualAmountText)
+                        .keyboardType(.decimalPad)
+                    TextField("Unit (e.g. mg, mL, tablets)", text: $viewModel.actualUnit)
+                }
+                Text("Record what you took, not a recommended dose. This does not change your medication instructions.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
 
             // ── When taken ────────────────────────────────────────────
