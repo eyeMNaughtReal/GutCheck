@@ -91,15 +91,15 @@ import UIKit
             case .notifications:
                 return "Receive helpful reminders to log meals and symptoms consistently"
             case .healthKit:
-                return "Sync nutrition and symptom data with Apple Health for comprehensive tracking"
+                return "Optionally import profile measurements and share eligible nutrition or water records with Apple Health"
             case .location:
-                return "Get contextual meal suggestions when dining out (optional)"
+                return "Location access is not used in this build"
             }
         }
 
         var isRequired: Bool {
             switch self {
-            case .camera: return true // Required for core barcode scanning
+            case .camera: return false // Manual entry is available without camera access
             case .microphone: return false // Speaking a meal is one of several ways to log
             case .photoLibrary: return false
             case .notifications: return false
@@ -280,22 +280,9 @@ import UIKit
         }
     }
     
-    /// Request location permission for contextual features
+    /// Location is outside the current digestive-journal scope.
     func requestLocationPermission() async -> Bool {
-        guard locationStatus.needsRequest else {
-            return locationStatus.isGranted
-        }
-        
-        locationStatus = .requesting
-        locationManager.requestWhenInUseAuthorization()
-        
-        // Note: Location permission response is handled via delegate
-        // For now, we'll just update the status
-        await MainActor.run {
-            self.updateLocationStatus()
-        }
-        
-        return locationStatus.isGranted
+        return false
     }
     
     // MARK: - Settings Management
@@ -339,28 +326,12 @@ import UIKit
     
     // MARK: - Bulk Permission Requests
     
-    /// Request core permissions required for the app
-    func requestCorePermissions() async -> [PermissionType: Bool] {
-        var results: [PermissionType: Bool] = [:]
-        
-        // Camera is required for core functionality
-        results[.camera] = await requestCameraPermission()
-        
-        // Notifications for better user experience
-        results[.notifications] = await requestNotificationPermission()
-        
-        return results
-    }
-    
-    /// Request all optional permissions
-    func requestOptionalPermissions() async -> [PermissionType: Bool] {
-        var results: [PermissionType: Bool] = [:]
-        
-        results[.photoLibrary] = await requestPhotoLibraryPermission()
-        results[.healthKit] = await requestHealthKitPermission()
-        
-        return results
-    }
+    /// Compatibility entry points. Do not ask for permissions in bulk.
+    /// Request camera, microphone, photo, HealthKit and notification access
+    /// only from their respective user-selected features.
+    func requestCorePermissions() async -> [PermissionType: Bool] { [:] }
+    func requestOptionalPermissions() async -> [PermissionType: Bool] { [:] }
+
 }
 
 // MARK: - Extensions for Status Conversion
