@@ -64,3 +64,5 @@ GutCheck helps you keep a record of meals, ingredients, digestive symptoms, bowe
 Current CI evidence and all remaining gates: [CURRENT_STATUS.md](CURRENT_STATUS.md) and [VALIDATION.md](VALIDATION.md).
 
 Use [FIRST_TEST_SESSION.md](FIRST_TEST_SESSION.md) for the ordered first-pass acceptance tests, controlled fictional examples and failure reporting. Record actual outcomes rather than marking items passed from source inspection.
+
+After baseline tests pass, use [COMMERCIAL_QA.md](COMMERCIAL_QA.md) for later commercial and offline regression. Review [API_OFFLINE_AUDIT.md](API_OFFLINE_AUDIT.md) for high-priority nutrition and request handling issues; provider access remains disabled for unconfigured Release. See [FEATURE_ENTITLEMENTS.md](FEATURE_ENTITLEMENTS.md) for proposed entitlement rules. No runtime feature changes were made by these documents.
