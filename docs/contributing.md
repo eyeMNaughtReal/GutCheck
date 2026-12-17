@@ -12,7 +12,7 @@ If you find a bug or have a feature request:
 
 - Search existing [issues](https://github.com/eyeMNaughtReal/GutCheck/issues) to avoid duplicates.
 - Open a new issue with a clear title and description.
-- Include screenshots or logs if relevant.
+- Include sanitized screenshots or logs if relevant; never include health data or credentials. Security issues must follow [SECURITY.md](../SECURITY.md).
 
 ### Suggesting Features
 
@@ -27,7 +27,7 @@ If you find a bug or have a feature request:
 - Ensure your code follows Swift style guidelines.
 - Include tests when applicable.
 - Test your changes thoroughly.
-- Submit a PR against the `main` branch with a detailed description.
+- For current 2.0 work, target `gutcheck-2.0` and do not merge into main/development without owner approval. For other release work, follow [CLAUDE.md](../CLAUDE.md).
 
 ### Code Style
 
@@ -48,7 +48,7 @@ If you find a bug or have a feature request:
 1. Clone the repo:
 
 ```bash
-git clone https://github.com/YOUR-USERNAME/GutCheck.git
+git clone https://github.com/eyeMNaughtReal/GutCheck.git
 cd GutCheck
 ```
 
@@ -58,11 +58,11 @@ cd GutCheck
 open GutCheck/GutCheck.xcodeproj
 ```
 
-3. The project has no external package dependencies — everything it needs ships with the platform.
+3. Check out `gutcheck-2.0` for redesign work. Xcode with an iOS 27+ simulator SDK is required; the current package lockfile has no pins.
 
 4. Add your `Secrets.swift` file with a USDA FoodData Central API key (see setup instructions).
 
-5. Build and run the project.
+5. Run the preflight and portable tests, then build and run the project using [the validation guide](gutcheck-2.0/VALIDATION.md).
 
 ---
 
@@ -83,7 +83,7 @@ open GutCheck/GutCheck.xcodeproj
 ### Documentation
 - Document complex business logic
 - Update README when adding major features
-- Update CHANGELOG.md after each merge to `main`
+- Preserve the automated main-branch CHANGELOG.md and its marker; record unreleased 2.0 work in current documentation.
 - Keep architecture documentation current
 
 ---
