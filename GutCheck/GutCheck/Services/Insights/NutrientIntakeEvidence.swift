@@ -69,7 +69,7 @@ enum RecordedNutrient: String, CaseIterable, Identifiable {
             .replacingOccurrences(of: "μ", with: "u")
         let source = suffix == "ug" ? "mcg" : suffix
         if source == target { return number }
-        let factors: [String: Double] = ["g": 1, "mg": 0.001, "mcg": 0.000001]
+        let factors: [String: Double] = ["g": 1_000_000, "mg": 1_000, "mcg": 1]
         guard let a = factors[source], let b = factors[target] else { return nil }
         let converted = number * (a / b)
         return converted.isFinite ? converted : nil
