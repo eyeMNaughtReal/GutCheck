@@ -30,7 +30,7 @@ struct InsightsView: View {
                     triggerPatternSummarySection
                 }
 
-                // Safe Meal Suggestions Card
+                // Meal History Suggestions Card
                 if !viewModel.mealSuggestions.isEmpty {
                     mealSuggestionsCard
                 }
@@ -304,7 +304,7 @@ struct InsightsView: View {
                     .foregroundStyle(ColorTheme.success)
 
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Safe Meal Ideas")
+                    Text("Meal History Ideas")
                         .typography(Typography.headline)
                         .foregroundStyle(ColorTheme.primaryText)
                     Text("\(viewModel.mealSuggestions.count) suggestions based on your history")
