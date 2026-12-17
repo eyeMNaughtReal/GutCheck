@@ -3,6 +3,7 @@ import Foundation
 struct DietaryConflict: Identifiable, Equatable {
     let restriction: DietaryRestriction
     let matchedText: String
+    let matchedTerm: String
     var id: UUID { restriction.id }
 }
 
@@ -23,11 +24,36 @@ enum DietaryScreeningService {
         }
     }
 
-    /// Matches recorded text only; no match is not an allergen clearance.
+    // Deliberately small, directional list. Milk protein is not equivalent
+    // to lactose. These terms indicate possible conflicts, never clearance.
+    // Source: FDA, Have Food Allergies? Read the Label:
+    // https://www.fda.gov/consumers/consumer-updates/have-food-allergies-read-label
+    private static func searchTerms(for restriction: DietaryRestriction) -> [String] {
+        let key = tokens(restriction.food).joined(separator: " ")
+        switch key {
+        case "milk", "dairy", "cow milk", "cow s milk", "milk protein":
+            return [restriction.food, "milk", "dairy", "whey", "casein", "caseinate", "buttermilk"]
+        case "peanut", "peanuts":
+            return [restriction.food, "peanut", "peanuts"]
+        case "egg", "eggs":
+            return [restriction.food, "egg", "eggs"]
+        case "soy", "soybean", "soybeans", "soya":
+            return [restriction.food, "soy", "soybean", "soybeans", "soya"]
+        default:
+            return [restriction.food]
+        }
+    }
+
+    /// Matches recorded text and limited related terms. Negated claims and
+    /// advisory statements are not interpreted as proof of absence.
     static func conflicts(restrictions: [DietaryRestriction], recordedText: [String]) -> [DietaryConflict] {
         restrictions.compactMap { restriction in
-            guard let match = recordedText.first(where: { matches(restriction.food, in: $0) }) else { return nil }
-            return DietaryConflict(restriction: restriction, matchedText: match)
+            for term in searchTerms(for: restriction) {
+                if let match = recordedText.first(where: { matches(term, in: $0) }) {
+                    return DietaryConflict(restriction: restriction, matchedText: match, matchedTerm: term)
+                }
+            }
+            return nil
         }
     }
 
