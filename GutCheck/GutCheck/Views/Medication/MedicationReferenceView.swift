@@ -19,7 +19,7 @@ struct MedicationReferenceView: View {
                 GutCheckWellnessCard {
                     Label("Medication information", systemImage: "text.book.closed").font(.title2.weight(.semibold))
                     Text("Find published product labeling from DailyMed, a service of the U.S. National Library of Medicine.")
-                    Text("Search is optional. Only the name you enter is sent to DailyMed, not your journal, profile or dose history. Do not enter personal details.")
+                    Text("Search is optional. Your entered name and any selected product label identifier are sent to DailyMed, not your journal, profile or dose history. Do not enter personal details.")
                         .font(.footnote)
                     TextField("Generic or brand medication name", text: $query)
                         .textFieldStyle(.roundedBorder)
@@ -96,6 +96,9 @@ struct MedicationReferenceView: View {
                                     .frame(minHeight: 44)
                             }
                             .disabled(!confirmedProduct)
+                        }
+                        if confirmedProduct {
+                            DailyMedSectionsView(label: label).id(label.id)
                         }
                         Text("The linked label may have been updated since this search. Read the full current label, including tables and warnings. This reference is not a medication recommendation.")
                             .font(.footnote)
