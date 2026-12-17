@@ -109,6 +109,13 @@ struct MedicationReferenceView: View {
         .background(GutCheckBrand.background(scheme))
         .navigationTitle("Medication reference")
         .onDisappear { request?.cancel(); loading = false }
+        .onChange(of: dailyMedAllowed) { _, allowed in
+            if !allowed {
+                request?.cancel()
+                results = []; submittedQuery = ""; selected = nil
+                loading = false; hasMore = false; error = nil
+            }
+        }
         .sheet(item: $selected) { label in
             NavigationStack {
                 ScrollView {
@@ -145,6 +152,7 @@ struct MedicationReferenceView: View {
 
     @MainActor
     private func startSearch() {
+        guard dailyMedAllowed else { error = ExternalLookupConsentError.disabled.localizedDescription; return }
         request?.cancel()
         submittedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
         results = []
@@ -156,7 +164,7 @@ struct MedicationReferenceView: View {
 
     @MainActor
     private func loadNextPage() {
-        guard !loading, hasMore else { return }
+        guard dailyMedAllowed, !loading, hasMore else { return }
         load(page: currentPage + 1)
     }
 
