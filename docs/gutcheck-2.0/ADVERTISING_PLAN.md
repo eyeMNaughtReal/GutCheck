@@ -24,3 +24,5 @@ No third-party advertiser receives journal entries, Apple Health data, symptoms,
 References for review at implementation: https://developer.apple.com/app-store/review/guidelines/ (2.5.18, 5.1.3), https://developer.apple.com/app-store/user-privacy-and-data-use/, https://www.ftc.gov/business-guidance/advertising-marketing/endorsements-influencers-reviews .
 
 No revenue guarantee, no external accounts created, no user records collected.
+
+See [CURRENT_STATUS.md](CURRENT_STATUS.md) for current project state and [APP_STORE_PREPARATION.md](APP_STORE_PREPARATION.md) for subscription and publication gates. Website and in-app policy v2.5 disclose the planned model, not active advertising.
