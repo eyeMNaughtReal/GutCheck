@@ -24,9 +24,12 @@ struct CalendarView: View {
     @State private var isShowingActionMenu = false
     @State private var showNutritionDetail = false
     @State private var journalFilter: JournalFilter = .all
+    @State private var journalDoses: [MedicationDoseLog] = []
+    @State private var doseLoadFailed = false
+    @State private var dosesLoading = true
 
     private enum JournalFilter: String, CaseIterable {
-        case all = "All", meals = "Meals", symptoms = "Symptoms"
+        case all = "All", meals = "Meals", symptoms = "Symptoms", medications = "Meds"
     }
 
     let selectedTab: Tab?
@@ -61,6 +64,12 @@ struct CalendarView: View {
             // Content List
             // Each meal/symptom card is its own List row so .swipeActions aligns correctly.
             List {
+                if selectedTab == nil && journalFilter == .medications {
+                    if dosesLoading { ProgressView() }
+                    else if doseLoadFailed { Text("Medication doses could not be loaded.") }
+                    else if journalDoses.isEmpty { Text("No doses logged for this date.") }
+                    else { ForEach(journalDoses, id: \.id) { dose in DoseCalendarRow(dose: dose) } }
+                }
                 if selectedTab == nil && journalFilter == .all {
                     journalTimeline
                 }
@@ -263,20 +272,48 @@ struct CalendarView: View {
             viewModel.loadMeals()
             viewModel.loadSymptoms()
         }
+        .task(id: viewModel.selectedDate) {
+            await loadJournalDoses()
+        }
+        .task(id: refreshManager.refreshToken) {
+            await loadJournalDoses()
+        }
         .refreshable {
+            await loadJournalDoses()
             viewModel.loadMeals()
             viewModel.loadSymptoms()
         }
     }
     
+    @MainActor
+    private func loadJournalDoses() async {
+        guard selectedTab == nil else { return }
+        let date = viewModel.selectedDate
+        let profile = LocalUserService.currentProfileId
+        dosesLoading = true
+        doseLoadFailed = false
+        journalDoses = []
+        do {
+            let doses = try await MedicationDoseRepository.shared.fetchDosesForDate(date, userId: profile)
+            guard !Task.isCancelled, date == viewModel.selectedDate, profile == LocalUserService.currentProfileId else { return }
+            journalDoses = doses.sorted { $0.dateTaken > $1.dateTaken }
+        } catch {
+            guard !Task.isCancelled, date == viewModel.selectedDate, profile == LocalUserService.currentProfileId else { return }
+            doseLoadFailed = true
+        }
+        dosesLoading = false
+    }
+
     private enum JournalEntry: Identifiable {
         case meal(Meal)
         case symptom(Symptom)
+        case dose(MedicationDoseLog)
 
         var id: String {
             switch self {
             case .meal(let meal): return "meal-\(meal.id)"
             case .symptom(let symptom): return "symptom-\(symptom.id)"
+            case .dose(let dose): return "dose-\(dose.id)"
             }
         }
 
@@ -284,21 +321,23 @@ struct CalendarView: View {
             switch self {
             case .meal(let meal): return meal.date
             case .symptom(let symptom): return symptom.date
+            case .dose(let dose): return dose.dateTaken
             }
         }
     }
 
     private var journalEntries: [JournalEntry] {
-        (viewModel.meals.map(JournalEntry.meal) + viewModel.symptoms.map(JournalEntry.symptom))
+        (viewModel.meals.map(JournalEntry.meal) + viewModel.symptoms.map(JournalEntry.symptom) + journalDoses.map(JournalEntry.dose))
             .sorted { $0.date == $1.date ? $0.id < $1.id : $0.date > $1.date }
     }
 
     @ViewBuilder
     private var journalTimeline: some View {
-        if viewModel.isLoadingMeals || viewModel.isLoadingSymptoms {
+        if doseLoadFailed { Text("Medication history unavailable; other entries may still be shown.") }
+        if viewModel.isLoadingMeals || viewModel.isLoadingSymptoms || dosesLoading {
             ProgressView().accessibilityLabel("Loading journal")
         } else if journalEntries.isEmpty {
-            Text("No meal or symptom entries for this date.")
+            Text("No journal entries available for this date.")
                 .foregroundStyle(ColorTheme.secondaryText)
         } else {
             ForEach(journalEntries) { entry in
@@ -307,6 +346,8 @@ struct CalendarView: View {
                     MealCalendarRow(meal: meal) {
                         router.viewMealDetails(id: meal.id)
                     }
+                case .dose(let dose):
+                    DoseCalendarRow(dose: dose)
                 case .symptom(let symptom):
                     SymptomCalendarRow(symptom: symptom) {
                         router.viewSymptomDetails(id: symptom.id)
