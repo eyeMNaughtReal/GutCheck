@@ -297,6 +297,21 @@ private struct GutCheckNutritionHub: View {
                                                 .font(.caption)
                                         }
                                     }
+                                    if let contexts = viewModel.compoundMedicationContext[definition.id], !contexts.isEmpty {
+                                        Divider()
+                                        Text("Medication timing in these meals").font(.subheadline.weight(.semibold))
+                                        ForEach(contexts) { context in
+                                            VStack(alignment: .leading, spacing: 4) {
+                                                Label(context.medicationName, systemImage: "pills").font(.subheadline.weight(.medium))
+                                                Text("Prior 24-hour dose recorded: \(context.mealsWithPriorDoseAndReport) of \(context.mealsWithPriorDose) matched meals followed by a report.")
+                                                Text("No prior dose recorded: \(context.mealsWithoutRecordedPriorDoseAndReport) of \(context.mealsWithoutRecordedPriorDose) matched meals followed by a report.")
+                                            }
+                                            .font(.caption)
+                                            .accessibilityElement(children: .combine)
+                                        }
+                                        Text("These are overlapping journal patterns, not proof of an interaction. A missing dose record does not establish non-use.")
+                                            .font(.caption)
+                                    }
                                     if let url = URL(string: definition.sourceURL) {
                                         Link("About this compound", destination: url)
                                             .frame(minHeight: 44)
