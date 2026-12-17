@@ -131,6 +131,7 @@ import SwiftData
     // MARK: - Updating
 
     func updateUserProfile(_ updatedUser: User) async throws {
+        guard !isLoading else { throw LocalStorageError.storageFailed }
         isLoading = true
         defer { isLoading = false }
 
@@ -154,7 +155,7 @@ import SwiftData
 
     /// Records the user's acceptance of the current privacy policy version.
     func acceptPrivacyPolicy(version: String) async throws {
-        guard var user = currentUser else { return }
+        guard var user = currentUser else { throw LocalStorageError.storageFailed }
         user.privacyPolicyAccepted = true
         user.privacyPolicyAcceptedDate = Date.now
         user.privacyPolicyVersion = version
@@ -179,20 +180,22 @@ import SwiftData
         HealthKitSyncManager.shared.clearLocalSnapshot()
         ReminderSettingsService.shared.clearLocalStateForErase()
         PrivacyPolicyManager.shared.forcePrivacyPolicyUpdate()
-        let profileId = currentProfileId
+        // Materialize the stable owner identifier before removing rows.
+        _ = currentProfileId
 
         do {
-            try await MealRepository.shared.deleteAll(userId: profileId)
-            try await SymptomRepository.shared.deleteAll(userId: profileId)
-            try await MedicationRepository.shared.deleteAll(userId: profileId)
-            try await MedicationDoseRepository.shared.deleteAll(userId: profileId)
-
-            do {
-                let settings = try await ReminderSettingsRepository.shared.fetch(forUser: profileId)
-                try await ReminderSettingsRepository.shared.delete(settings)
-            } catch RepositoryError.recordNotFound {
-                // No saved reminder settings to erase.
-            }
+            // There is one local journal, not a multi-user service. Include
+            // orphaned and legacy-owner rows and old deletion requests, not
+            // only records matching the current profile ID.
+            try eraseRows(StoredMeal.self)
+            try eraseRows(StoredSymptom.self)
+            try eraseRows(StoredMedicationDose.self)
+            try eraseRows(StoredMedication.self)
+            try eraseRows(StoredReminderSettings.self)
+            try eraseRows(StoredDataDeletionRequest.self)
+            try eraseRows(StoredUserProfile.self)
+            try SwiftDataStack.shared.save()
+            currentUser = nil
 
             // Encrypted loose files written by earlier versions, plus any
             // cached profile image, live outside the store.
@@ -208,13 +211,14 @@ import SwiftData
             SpotlightIndexingService.shared.removeAllItems()
             MealRiskPredictionService.shared.resetCache()
 
-            let descriptor = FetchDescriptor<StoredUserProfile>(
-                predicate: #Predicate { $0.id == profileId }
-            )
-            for profile in try SwiftDataStack.shared.context.fetch(descriptor) {
-                SwiftDataStack.shared.context.delete(profile)
-            }
-            try SwiftDataStack.shared.save()
+            // Refuse to report success if any persisted entity remains.
+            try verifyEmpty(StoredMeal.self)
+            try verifyEmpty(StoredSymptom.self)
+            try verifyEmpty(StoredMedication.self)
+            try verifyEmpty(StoredMedicationDose.self)
+            try verifyEmpty(StoredReminderSettings.self)
+            try verifyEmpty(StoredDataDeletionRequest.self)
+            try verifyEmpty(StoredUserProfile.self)
 
             // Replaced rather than left absent, so the app still has an owner
             // for the next record the user logs. It keeps the same id — every
@@ -227,4 +231,18 @@ import SwiftData
             throw error
         }
     }
+
+    private func eraseRows<T: PersistentModel>(_ type: T.Type) throws {
+        let context = SwiftDataStack.shared.context
+        for row in try context.fetch(FetchDescriptor<T>()) {
+            context.delete(row)
+        }
+    }
+
+    private func verifyEmpty<T: PersistentModel>(_ type: T.Type) throws {
+        guard try SwiftDataStack.shared.context.fetchCount(FetchDescriptor<T>()) == 0 else {
+            throw LocalStorageError.storageFailed
+        }
+    }
+
 }
