@@ -74,3 +74,7 @@ Portable checks: `bash scripts/test-core-models.sh` now includes separate provid
 ## Review and accessibility handoff
 
 See [App Review, accessibility and security test handoff](REVIEW_AND_ACCESSIBILITY.md) for draft reviewer instructions and test cases. No accessibility label or regulatory classification has been finalized. Local erasure, key rotation, reminder ownership and snapshot race fixes are source changes requiring iOS verification.
+
+## Consumer health privacy and provider approval
+
+See [consumer health compliance worksheet](CONSUMER_HEALTH_COMPLIANCE.md). US distribution remains a planning assumption. Review actual state and federal requirements and consumer rights procedures before launch. External providers require explicit build-level approval in addition to user opt-in; no provider is approved in Release by default. Resolve retention, protection and licensing before adding providers or finalizing the privacy manifest/label. Provider inquiry drafts are prepared, not sent.
