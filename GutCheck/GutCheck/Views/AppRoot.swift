@@ -181,7 +181,9 @@ private struct GutCheckNutritionHub: View {
                 }
                 GutCheckWellnessCard {
                     Text("Meal history ideas").font(.headline)
-                    if viewModel.mealSuggestions.isEmpty {
+                    if viewModel.dietaryScreeningUnavailable {
+                        Text("Meal suggestions are unavailable because your dietary profile could not be read. Pull down to retry.")
+                    } else if viewModel.mealSuggestions.isEmpty {
                         Text("No meal suggestions available yet.")
                     } else {
                         NavigationLink {
