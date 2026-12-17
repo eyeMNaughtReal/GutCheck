@@ -141,6 +141,35 @@ private struct GutCheckNutritionHub: View {
                     Text("Explore your food history and nutrition. Patterns are not proof of food safety.")
                 }
                 GutCheckWellnessCard {
+                    Text("Food associations").font(.headline)
+                    Text("Last 30 days · Pain or urgency reported 2–8 hours after a meal")
+                        .font(.subheadline)
+                    if viewModel.isLoading {
+                        ProgressView()
+                    } else if viewModel.error != nil {
+                        Text("Food observations could not be loaded. Pull down to retry.")
+                    } else if viewModel.foodExposureEvidence.isEmpty {
+                        Text("Not enough completed meal observation windows yet.")
+                    } else {
+                        ForEach(Array(viewModel.foodExposureEvidence.prefix(8)), id: \.foodName) { evidence in
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text(evidence.foodName).font(.headline)
+                                Text("\(evidence.mealsWithReportedSymptoms) of \(evidence.observedMealCount) recorded meals followed by a report")
+                                    .font(.subheadline)
+                                ProgressView(value: Double(evidence.mealsWithReportedSymptoms),
+                                             total: Double(evidence.observedMealCount))
+                                    .tint(GutCheckBrand.plum)
+                                Text("\(evidence.overlappingMealCount) overlapping meal windows")
+                                    .font(.caption)
+                            }
+                            .accessibilityElement(children: .combine)
+                            Divider()
+                        }
+                        Text("Other foods and overlapping meals may explain these observations. No report does not establish tolerance.")
+                            .font(.caption)
+                    }
+                }
+                GutCheckWellnessCard {
                     Text("Meal history ideas").font(.headline)
                     if viewModel.mealSuggestions.isEmpty {
                         Text("No meal suggestions available yet.")
