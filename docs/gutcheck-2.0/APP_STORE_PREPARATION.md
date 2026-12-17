@@ -7,6 +7,8 @@ Repository owner: Settings → Pages → Deploy from a branch → gutcheck-2.0 �
 - https://eyemnaughtreal.github.io/GutCheck/
 - https://eyemnaughtreal.github.io/GutCheck/privacy.html
 - https://eyemnaughtreal.github.io/GutCheck/support.html
+- https://eyemnaughtreal.github.io/GutCheck/terms.html
+- https://eyemnaughtreal.github.io/GutCheck/methodology.html
 
 These are intended URLs, not verified deployed URLs. Keep publishing source stable when merging; consider a dedicated site-only publishing branch in the same repository later. Existing docs are public already. No separate repo or custom domain needed.
 
@@ -54,7 +56,7 @@ This is a preparation checklist, not legal advice or an approval guarantee. Veri
 
 ## Current privacy remediation
 
-See [privacy and compliance review](PRIVACY_COMPLIANCE.md) for source-level changes, unresolved provider retention, and mandatory device/metadata checks. Public and in-app privacy policy updated to version 2.3. Publication is still pending.
+See [privacy and compliance review](PRIVACY_COMPLIANCE.md) for source-level changes, unresolved provider retention, and mandatory device/metadata checks. Public and in-app privacy policy updated to version 2.4. Publication is still pending.
 
 ## Additional release preparation
 
@@ -78,3 +80,7 @@ See [App Review, accessibility and security test handoff](REVIEW_AND_ACCESSIBILI
 ## Consumer health privacy and provider approval
 
 See [consumer health compliance worksheet](CONSUMER_HEALTH_COMPLIANCE.md). US distribution remains a planning assumption. Review actual state and federal requirements and consumer rights procedures before launch. External providers require explicit build-level approval in addition to user opt-in; no provider is approved in Release by default. Resolve retention, protection and licensing before adding providers or finalizing the privacy manifest/label. Provider inquiry drafts are prepared, not sent.
+
+## Website copy review — December 17, 2026
+
+Privacy policy 2.4 clarifies build-level provider approval, local retention, and a contact path for privacy requests. The support page now covers offline entry, Apple Health, deletion/recovery and privacy/security inquiries. Supplemental terms v1.0 draft clarify accuracy limitations, provider availability and consumer rights; Apple standard EULA remains the planned license. All are pre-release and not legally approved. Confirm mailbox operation, operator identity, actual retention and rights procedures, applicable separate consumer-health notices and the final name before distribution. Public website deployment is not verified. Publishing from /docs also exposes the project documentation in that folder; consider a site-only publishing branch before launch. Verify pages without authentication on mobile, all links, and then configure the published privacy/support URLs in the app and App Store Connect. Do not enter an unverified URL or claim that publishing alone completes compliance.
