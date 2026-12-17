@@ -33,6 +33,7 @@ Next milestone: complete the first full Xcode build, resolve compile errors, run
 | [Master plan](MASTER_PLAN.md) | Product scope, navigation and analytical guardrails |
 | [Design system](DESIGN_SYSTEM.md) | Visual direction, components and accessibility intentions |
 | [Pre-test handoff](PRE_TEST_HANDOFF.md) | Local Mac setup and manual checks |
+| [First test session](FIRST_TEST_SESSION.md) | Pending acceptance tests, synthetic fixtures and defect recording |
 | [Validation](VALIDATION.md) | Test evidence and outstanding gates |
 | [Privacy compliance](PRIVACY_COMPLIANCE.md) | Source-level privacy/data handling review |
 | [Consumer health compliance](CONSUMER_HEALTH_COMPLIANCE.md) | Applicable law and provider approval worksheet |
