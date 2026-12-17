@@ -4,6 +4,8 @@ struct LogEntryView: View {
     @Environment(AppRouter.self) var router
     @Environment(\.colorScheme) private var scheme
     @State private var showingDose = false
+    @State private var showingGeneralSymptom = false
+    @State private var showingCheckIn = false
 
     var body: some View {
         ScrollView {
@@ -25,11 +27,23 @@ struct LogEntryView: View {
                     Button {
                         router.startSymptomLogging()
                     } label: {
-                        Label("Symptoms and bowel movements", systemImage: "heart.text.square")
+                        Label("Bowel movement", systemImage: "heart.text.square")
                     }
                     .buttonStyle(GutCheckPrimaryButtonStyle())
-                    Text("Record digestive symptoms and stool details.")
+                    Text("Record stool details and associated discomfort.")
                         .font(.subheadline)
+                    Divider()
+                    Button { showingGeneralSymptom = true } label: {
+                        Label("Digestive symptom", systemImage: "waveform.path")
+                    }
+                    .buttonStyle(GutCheckPrimaryButtonStyle())
+                    Text("Record discomfort without a bowel movement.").font(.subheadline)
+                    Divider()
+                    Button { showingCheckIn = true } label: {
+                        Label("Daily wellness check-in", systemImage: "heart.circle")
+                    }
+                    .buttonStyle(GutCheckPrimaryButtonStyle())
+                    Text("Record how you feel today, including symptom-free days.").font(.subheadline)
                     Divider()
                     Button { showingDose = true } label: {
                         Label("Medication dose", systemImage: "pills.fill")
@@ -47,6 +61,8 @@ struct LogEntryView: View {
         }
         .background(GutCheckBrand.background(scheme))
         .sheet(isPresented: $showingDose) { LogMedicationDoseView() }
+        .sheet(isPresented: $showingGeneralSymptom) { WellnessEntryView(mode: .symptom) }
+        .sheet(isPresented: $showingCheckIn) { WellnessEntryView(mode: .checkIn) }
     }
 }
 
