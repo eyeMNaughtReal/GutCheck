@@ -20,69 +20,49 @@ struct InsightsView: View {
             VStack(alignment: .leading, spacing: 24) {
                 GutCheckFirstUseTip(id: "insights", title: "Look for patterns, not diagnoses",
                     message: "Compare recorded observations and review possible explanations. A missing symptom report is not proof of tolerance.")
-                // Weekly Stats Row
-                weeklyStatsRow
+                GutCheckWellnessCard {
+                    Text("Your digestive observations").font(.title2.weight(.semibold))
+                    Text("Last 30 days · Completed 2–8 hour meal windows")
+                        .font(.subheadline)
+                    if viewModel.isLoading {
+                        ProgressView()
+                    } else if viewModel.error != nil {
+                        Text("Could not load journal observations. Pull down to retry.")
+                    } else if viewModel.foodExposureEvidence.isEmpty {
+                        Text("No completed meal observation windows yet.")
+                    } else {
+                        ForEach(Array(viewModel.foodExposureEvidence.prefix(8)), id: \.foodName) { row in
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(row.foodName).font(.headline)
+                                Text("\(row.mealsWithReportedSymptoms) of \(row.observedMealCount) logged meals followed by a timed report.")
+                                Text("\(row.overlappingMealCount) overlapping meal windows").font(.caption)
+                            }
+                            Divider()
+                        }
+                    }
+                    Text("Other foods and medications may contribute. Missing reports do not establish tolerance. Review alternate windows and compound observations in Nutrition.")
+                        .font(.footnote)
+                }
                 if viewModel.wellnessEvidenceUnavailable {
                     GutCheckWellnessCard {
-                        Text("Independent symptom records unavailable. Medication observations currently include bowel-associated pain and urgency only.")
+                        Text("Independent symptom records unavailable. Food and medication observations currently include bowel-associated pain and urgency only.")
                             .font(.subheadline)
                     }
                 }
+                DigestiveTrendsCard()
                 MedicationEvidenceCard(evidence: viewModel.medicationEvidence,
                     mealContext: viewModel.medicationMealContext, isLoading: viewModel.isLoading,
                     unavailable: viewModel.error != nil || viewModel.medicationEvidenceUnavailable)
-
-                // Weekly Trigger Report Card
-                if let report = viewModel.weeklyTriggerReport {
-                    weeklyTriggerReportCard(report: report)
-                }
-
-                // Trigger Pattern Summaries
-                if !viewModel.topTriggerPatterns.isEmpty {
-                    triggerPatternSummarySection
-                }
-
-                // Meal History Suggestions Card
-                if !viewModel.mealSuggestions.isEmpty {
-                    mealSuggestionsCard
-                }
-
-                // Top Summary Cards
-                topSymptomsCard
-                triggerFoodsCard
-
-                // Symptom Explorer Card
                 symptomExplorerCard
-
-                // Symptom Charts Card
                 symptomChartsCard
 
-                bestDaysCard
-
-                // Recent Insights Section
-                if !viewModel.recentInsights.isEmpty {
-                    recentInsightsSection
-                }
-                
-                // Categories Section
-                insightCategoriesSection
-                
-                // Patterns Section
-                if !viewModel.patterns.isEmpty {
-                    patternsSection
-                }
-                
-                // Recommendations Section
-                if !viewModel.recommendations.isEmpty {
-                    recommendationsSection
-                }
             }
             .padding()
         }
         // Without this the view falls through to the system background and renders
         // black, while every other tab renders navy.
         .background(ColorTheme.background)
-        .navigationTitle("")
+        .navigationTitle("Insights")
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(for: InsightsRoute.self) { route in
             switch route {
