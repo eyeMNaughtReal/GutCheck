@@ -169,7 +169,10 @@ import SwiftData
     /// delete happens here and is complete when this returns.
     func deleteAllLocalData() async throws {
         isLoading = true
-        defer { isLoading = false }
+        defer {
+            isLoading = false
+            WellnessJournalStore.shared.didEraseLocalData()
+        }
 
         let profileId = currentProfileId
 
