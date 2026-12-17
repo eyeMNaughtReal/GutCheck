@@ -22,6 +22,7 @@ import UIKit
 #endif
 
 struct DashboardView: View {
+    @Environment(\.colorScheme) private var colorScheme
     // MARK: - Environment Objects
     
     /// Authentication service for user management and data access
@@ -49,6 +50,34 @@ struct DashboardView: View {
 
                     // GutCheck 2.0 welcome scene; existing greeting retains profile access.
                     GutCheckTodayHero()
+
+                    GutCheckWellnessCard {
+                        Text("Quick log")
+                            .font(.title3.weight(.semibold))
+                            .accessibilityAddTraits(.isHeader)
+                        Text("Record what you ate or how you feel.")
+                            .font(.subheadline)
+                        Button {
+                            router.presentLogEntryView()
+                        } label: {
+                            Label("Add a journal entry", systemImage: "plus")
+                        }
+                        .buttonStyle(GutCheckPrimaryButtonStyle())
+                        Button {
+                            router.startMealLogging()
+                        } label: {
+                            Label("Log food and drink", systemImage: "fork.knife")
+                                .frame(minHeight: 44)
+                        }
+                        .foregroundStyle(GutCheckBrand.link(colorScheme))
+                        Button {
+                            router.startSymptomLogging()
+                        } label: {
+                            Label("Log symptoms or bowel movement", systemImage: "heart.text.square")
+                                .frame(minHeight: 44)
+                        }
+                        .foregroundStyle(GutCheckBrand.link(colorScheme))
+                    }
                     
                     // Week selector with refined design
                     // Arguments are labelled rather than using a trailing
@@ -78,7 +107,7 @@ struct DashboardView: View {
                     // Dashboard Insights - Redesigned for visual hierarchy
                     VStack(spacing: 16) {
                         // Insights Grid - Side by side for better use of space
-                        HStack(spacing: 16) {
+                        VStack(spacing: 16) {
                             // Today's Focus Card
                             DashboardInsightCard(
                                 icon: "target",
@@ -125,7 +154,7 @@ struct DashboardView: View {
                 .padding(.top, 8)
                 .padding(.bottom, 20)
             }
-            .background(ColorTheme.background)
+            .background(GutCheckBrand.background(colorScheme))
         }
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
