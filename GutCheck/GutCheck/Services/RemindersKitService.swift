@@ -39,9 +39,12 @@ import Foundation
 
     private let store = EKEventStore()
     private let gutCheckListName = "GutCheck"
+    private let ownershipMarker = URL(string: "gutcheck://managed-reminder")!
+    private var isSyncing = false
 
     private enum Keys {
         static let isEnabled = "remindersKit_isEnabled"
+        static let listID = "remindersKit_managedListID"
     }
 
     // MARK: - Init
@@ -81,13 +84,20 @@ import Foundation
     // MARK: - Sync
 
     /// Creates (or recreates) Apple Reminders from the user's current ReminderSettings.
-    /// Silently exits if the user isn't authorized or has opted out.
+    /// Exits if the user isn't authorized or has opted out.
     func syncReminders(from settings: ReminderSettings) async {
-        guard isEnabled, isAuthorized else { return }
+        refreshAuthorizationStatus()
+        guard isEnabled, isAuthorized, !isSyncing, !LocalUserService.shared.isLoading else { return }
+        isSyncing = true
+        defer { isSyncing = false }
 
         do {
             let calendar = try getOrCreateGutCheckCalendar()
-            try await removeExistingGutCheckReminders(in: calendar)
+            let existing = await fetchReminders(matching: store.predicateForReminders(in: [calendar]))
+            guard isEnabled, !LocalUserService.shared.isLoading else { return }
+            for reminder in existing where reminder.url == ownershipMarker {
+                try store.remove(reminder, commit: false)
+            }
 
             // Meal reminders — each fires 15 min after the user's typical meal time
             let mealReminders: [(enabled: Bool, time: Date, title: String)] = [
@@ -135,12 +145,16 @@ import Foundation
         }
     }
 
-    /// Removes all reminders in the GutCheck list from Apple Reminders.
+    /// Removes only marked reminders in the identified app-managed list.
     /// Called when the user disables the feature.
     func removeAllGutCheckReminders() async {
-        guard isAuthorized else { return }
+        refreshAuthorizationStatus()
+        guard isAuthorized, !isSyncing else { return }
+        isSyncing = true
+        defer { isSyncing = false }
         do {
-            guard let calendar = store.calendars(for: .reminder).first(where: { $0.title == gutCheckListName }) else {
+            guard let id = UserDefaults.standard.string(forKey: Keys.listID),
+                  let calendar = store.calendar(withIdentifier: id), calendar.allowsContentModifications else {
                 return
             }
             try await removeExistingGutCheckReminders(in: calendar)
@@ -156,20 +170,24 @@ import Foundation
     // MARK: - Private Helpers
 
     private func getOrCreateGutCheckCalendar() throws -> EKCalendar {
-        if let existing = store.calendars(for: .reminder).first(where: { $0.title == gutCheckListName }) {
+        if let id = UserDefaults.standard.string(forKey: Keys.listID),
+           let existing = store.calendar(withIdentifier: id), existing.allowsContentModifications {
             return existing
         }
+        // A matching list title does not establish app ownership. Do not adopt
+        // or delete a legacy list or a user's own list by name.
         let cal = EKCalendar(for: .reminder, eventStore: store)
         cal.title = gutCheckListName
         cal.source = store.defaultCalendarForNewReminders()?.source
         try store.saveCalendar(cal, commit: true)
+        UserDefaults.standard.set(cal.calendarIdentifier, forKey: Keys.listID)
         return cal
     }
 
     private func removeExistingGutCheckReminders(in calendar: EKCalendar) async throws {
         let predicate = store.predicateForReminders(in: [calendar])
         let reminders = await fetchReminders(matching: predicate)
-        for reminder in reminders {
+        for reminder in reminders where reminder.url == ownershipMarker {
             try store.remove(reminder, commit: false)
         }
     }
@@ -198,6 +216,7 @@ import Foundation
         let reminder = EKReminder(eventStore: store)
         reminder.title = title
         reminder.notes = notes
+        reminder.url = ownershipMarker
         reminder.calendar = calendar
 
         // EKReminder.dueDateComponents requires at minimum year, month, and day in
