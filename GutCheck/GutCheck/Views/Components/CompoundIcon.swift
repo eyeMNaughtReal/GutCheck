@@ -7,8 +7,7 @@ struct CompoundIcon: View {
     @Environment(\.colorScheme) private var scheme
 
     private var isProtein: Bool {
-        CompoundExposureCatalog.definitions.first { $0.id == compoundID }?
-            .classification.hasPrefix("Protein") == true
+        CompoundExposureCatalog.definitions.first(where: { $0.id == compoundID })?.classification.hasPrefix("Protein") == true
     }
     private var isAmine: Bool {
         ["histamine", "tyramine"].contains(compoundID)
