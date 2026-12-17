@@ -11,20 +11,25 @@ class OpenFoodFactsService {
     func searchFoods(query: String, page: Int = 1, pageSize: Int = 20) async throws -> [OpenFoodFactsProduct] {
         try rateLimiter.checkLimit(for: .foodSearchOpenFoodFacts)
 
-        let encodedQuery = query.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? query
         // `lc=en` asks OpenFoodFacts for the English field variants where a
         // record has them. Without it the API returns each product in its own
         // language, which is how a Big Mac came back with a French ingredient
         // list the allergen matcher could not read.
-        let urlString = "\(baseURL)/cgi/search.pl?search_terms=\(encodedQuery)&search_simple=1&action=process&page=\(page)&page_size=\(pageSize)&lc=en&json=1"
-        
-        guard let url = URL(string: urlString) else {
+        var components = URLComponents(string: baseURL + "/cgi/search.pl")
+        components?.queryItems = [
+            URLQueryItem(name: "search_terms", value: query), URLQueryItem(name: "search_simple", value: "1"),
+            URLQueryItem(name: "action", value: "process"), URLQueryItem(name: "page", value: String(page)),
+            URLQueryItem(name: "page_size", value: String(pageSize)), URLQueryItem(name: "lc", value: "en"),
+            URLQueryItem(name: "json", value: "1")
+        ]
+        if let query = components?.percentEncodedQuery { components?.percentEncodedQuery = query.replacingOccurrences(of: "+", with: "%2B") }
+        guard let url = components?.url else {
             throw OpenFoodFactsError.invalidURL
         }
         
         
         do {
-            let (data, response) = try await URLSession.shared.data(from: url)
+            let (data, response) = try await FoodLookupTransport.data(for: URLRequest(url: url))
             
             if let httpResponse = response as? HTTPURLResponse {
                 if httpResponse.statusCode != 200 {
@@ -54,6 +59,7 @@ class OpenFoodFactsService {
     func getProduct(by barcode: String) async throws -> OpenFoodFactsProduct? {
         try rateLimiter.checkLimit(for: .foodSearchOpenFoodFacts)
 
+        guard !barcode.isEmpty, barcode.count <= 32, barcode.utf8.allSatisfy({ (48...57).contains($0) }) else { throw OpenFoodFactsError.invalidURL }
         let urlString = "\(baseURL)/api/v0/product/\(barcode).json?lc=en"
         
         guard let url = URL(string: urlString) else {
@@ -62,7 +68,7 @@ class OpenFoodFactsService {
         
         
         do {
-            let (data, response) = try await URLSession.shared.data(from: url)
+            let (data, response) = try await FoodLookupTransport.data(for: URLRequest(url: url))
             
             if let httpResponse = response as? HTTPURLResponse {
                 if httpResponse.statusCode == 404 {
