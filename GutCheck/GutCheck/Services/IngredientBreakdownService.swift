@@ -66,39 +66,13 @@ class IngredientBreakdownService {
     /// Enriches a FoodItem with inferred ingredients, allergens, and tags
     /// - Parameter item: The food item to enrich
     /// - Returns: A new FoodItem with merged ingredient/allergen data
+    /// Inferred ingredient lists are not recorded facts. Keep the existing
+    /// journal item intact; any separately displayed hypotheses must be
+    /// confirmed by the user before being recorded as ingredients.
     func enrichFoodItem(_ item: FoodItem) -> FoodItem {
-        let breakdown = analyzeFood(
-            name: item.name,
-            existingIngredients: item.ingredients
-        )
-        
-        guard breakdown.confidence != .none else {
-            return item
-        }
-        
-        var enriched = item
-        
-        // Merge ingredients: keep existing, add new inferred ones
-        if item.ingredients.isEmpty {
-            enriched.ingredients = breakdown.inferredIngredients
-        } else {
-            let existingSet = Set(item.ingredients.map { $0.lowercased() })
-            let newIngredients = breakdown.inferredIngredients.filter {
-                !existingSet.contains($0.lowercased())
-            }
-            enriched.ingredients = item.ingredients + newIngredients
-        }
-        
-        // Merge allergens: union of existing + detected, deduplicated
-        let existingAllergens = Set(item.allergens.map { $0.lowercased() })
-        let newAllergens = breakdown.detectedAllergens.filter {
-            !existingAllergens.contains($0.lowercased())
-        }
-        enriched.allergens = item.allergens + newAllergens
-        
-        return enriched
+        item
     }
-    
+
     // MARK: - Allergen Detection
     
     private func deriveAllergens(from compounds: [FoodCompound], ingredients: [String], name: String) -> [String] {
