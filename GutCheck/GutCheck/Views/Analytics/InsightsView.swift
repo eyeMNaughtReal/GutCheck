@@ -11,6 +11,7 @@ struct InsightsView: View {
     @Environment(LocalUserService.self) var userService
     @Environment(AppRouter.self) var router
     @State private var viewModel = InsightsViewModel()
+    @State private var wellnessStore = WellnessJournalStore.shared
     
     var body: some View {
         ScrollView {
@@ -21,6 +22,12 @@ struct InsightsView: View {
                     message: "Compare recorded observations and review possible explanations. A missing symptom report is not proof of tolerance.")
                 // Weekly Stats Row
                 weeklyStatsRow
+                if viewModel.wellnessEvidenceUnavailable {
+                    GutCheckWellnessCard {
+                        Text("Independent symptom records unavailable. Medication observations currently include bowel-associated pain and urgency only.")
+                            .font(.subheadline)
+                    }
+                }
                 MedicationEvidenceCard(evidence: viewModel.medicationEvidence,
                     mealContext: viewModel.medicationMealContext, isLoading: viewModel.isLoading,
                     unavailable: viewModel.error != nil || viewModel.medicationEvidenceUnavailable)
@@ -105,7 +112,7 @@ struct InsightsView: View {
         .refreshable {
             await viewModel.loadInsights()
         }
-        .task {
+        .task(id: wellnessStore.revision) {
             await viewModel.loadInsights()
         }
     }
