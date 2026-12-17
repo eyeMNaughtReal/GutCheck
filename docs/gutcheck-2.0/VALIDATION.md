@@ -111,3 +111,7 @@ Compiled exact committed ExternalLookupConsent.swift (742d590ffa1326c43bc9fac2a5
 - [Run 50126967181](https://github.com/eyeMNaughtReal/GutCheck/actions/runs/50126967181), job 154563747192: privacy/website source preflight and portable model checks succeeded; mandatory iOS 27 SDK gate failed; iOS build and unit tests skipped.
 - [Run 50131828236](https://github.com/eyeMNaughtReal/GutCheck/actions/runs/50131828236), job 154580921085, commit 1479ecd1242e42a826380c78afa08f997b3d35a8 (privacy policy 2.5): same result, verified via job step results. This is evidence for that commit, not later changes.
 - Source readback confirms Release entitlements point to GutCheck.entitlements; signed archive still unverified. Current Info.plist has no subscription enablement or approved lookup provider keys. Ads and paid feature gates remain plans only. Do not certify current branch from older CI runs.
+
+## Subsequent CI evidence — partnership page preflight
+
+[Run 50137436938](https://github.com/eyeMNaughtReal/GutCheck/actions/runs/50137436938), job 154600644916, commit e7a67783ea90737d696bbec11549111043997ca4: source preflight (including partnership page) and portable model checks passed; mandatory iOS 27 SDK gate failed, so full build and unit tests skipped. Verified job steps. No new iOS validation.
