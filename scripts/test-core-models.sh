@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+swiftc -version
+cp "$ROOT/scripts/CoreModelSmokeTests.swift" "$TMP/main.swift"
+swiftc -swift-version 5 \
+  "$ROOT/GutCheck/GutCheck/Models/WellnessJournal.swift" \
+  "$ROOT/GutCheck/GutCheck/Models/DigestiveTrendSummary.swift" \
+  "$ROOT/GutCheck/GutCheck/Models/HealthcareReport.swift" \
+  "$TMP/main.swift" -o "$TMP/core-smoke"
+"$TMP/core-smoke"
