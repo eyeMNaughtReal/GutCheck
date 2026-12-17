@@ -55,6 +55,15 @@ enum DailyMedReferenceError: LocalizedError {
     }
 }
 
+private final class RejectRedirects: NSObject, URLSessionTaskDelegate {
+    func urlSession(_ session: URLSession, task: URLSessionTask,
+                    willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest,
+                    completionHandler: @escaping (URLRequest?) -> Void) {
+        completionHandler(nil)
+    }
+}
+
 enum DailyMedReferenceService {
     /// Only a user-submitted drug name and pagination parameters leave the device.
     /// No profile identifiers, history, symptom records or dose details are sent.
@@ -73,6 +82,8 @@ enum DailyMedReferenceService {
             URLQueryItem(name: "pagesize", value: "20"),
             URLQueryItem(name: "page", value: String(page))
         ]
+        // Form-style query decoders may interpret a literal plus as a space.
+        components.percentEncodedQuery = components.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
         guard let url = components.url else { throw DailyMedReferenceError.invalidQuery }
         return url
     }
@@ -85,7 +96,7 @@ enum DailyMedReferenceService {
         configuration.httpShouldSetCookies = false
         configuration.timeoutIntervalForRequest = 20
         configuration.timeoutIntervalForResource = 30
-        let session = URLSession(configuration: configuration)
+        let session = URLSession(configuration: configuration, delegate: RejectRedirects(), delegateQueue: nil)
         defer { session.finishTasksAndInvalidate() }
 
         let (data, response) = try await session.data(from: url)
