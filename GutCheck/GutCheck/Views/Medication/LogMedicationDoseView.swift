@@ -200,7 +200,7 @@ struct LogMedicationDoseView: View {
     // MARK: - Helpers
 
     private func formattedAmount(_ amount: Double) -> String {
-        amount == amount.rounded() ? "\(Int(amount))" : amount.formatted(.number.precision(.fractionLength(1)))
+        MedicationAmount.format(amount)
     }
 }
 
@@ -227,7 +227,7 @@ private struct MedicationPickerRow: View {
     }
 
     private func formattedAmount(_ amount: Double) -> String {
-        amount == amount.rounded() ? "\(Int(amount))" : amount.formatted(.number.precision(.fractionLength(1)))
+        MedicationAmount.format(amount)
     }
 }
 
