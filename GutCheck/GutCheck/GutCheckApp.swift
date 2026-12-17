@@ -110,6 +110,10 @@ struct GutCheckApp: App {
                 }
             }
             .task {
+                if let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
+                    try? HealthDataFileProtection.protectExistingDirectory(documents.appendingPathComponent("PrivateData", isDirectory: true))
+                    try? HealthDataFileProtection.protectExistingDirectory(documents.appendingPathComponent("ProfileImages", isDirectory: true))
+                }
                 await LegacyStoreMigrator.shared.migrateIfNeeded()
                 isMigrationComplete = true
                 await SubscriptionManager.shared.start()
