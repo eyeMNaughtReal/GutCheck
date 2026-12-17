@@ -106,16 +106,22 @@ enum DailyMedReferenceService {
     }
 
     private static func fetch(_ url: URL, maximumBytes: Int) async throws -> Data {
+        guard ExternalLookupProvider.dailyMed.isAllowed() else { throw ExternalLookupConsentError.disabled }
         let configuration = URLSessionConfiguration.ephemeral
         configuration.urlCache = nil
         configuration.httpCookieStorage = nil
         configuration.httpShouldSetCookies = false
+        configuration.urlCredentialStorage = nil
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
         configuration.timeoutIntervalForRequest = 20
         configuration.timeoutIntervalForResource = 30
         let session = URLSession(configuration: configuration, delegate: RejectRedirects(), delegateQueue: nil)
         defer { session.finishTasksAndInvalidate() }
 
+        try Task.checkCancellation()
+        guard ExternalLookupProvider.dailyMed.isAllowed() else { throw ExternalLookupConsentError.disabled }
         let (data, response) = try await session.data(from: url)
+        guard ExternalLookupProvider.dailyMed.isAllowed() else { throw ExternalLookupConsentError.disabled }
         guard let http = response as? HTTPURLResponse,
               http.url?.scheme == "https", http.url?.host == "dailymed.nlm.nih.gov"
         else { throw DailyMedReferenceError.invalidResponse }
