@@ -30,7 +30,12 @@ enum FoodLookupTransport {
         let session = URLSession(configuration: configuration,
             delegate: FoodLookupRedirectGuard(), delegateQueue: nil)
         defer { session.finishTasksAndInvalidate() }
-        let (data, response) = try await session.data(for: request)
+        var outgoing = request
+        if host == "world.openfoodfacts.org" {
+            let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "development"
+            outgoing.setValue("GutCheck/\(version) (gutcheckapp@protonmail.com)", forHTTPHeaderField: "User-Agent")
+        }
+        let (data, response) = try await session.data(for: outgoing)
         guard response.url?.host == host, response.url?.scheme == "https" else {
             throw URLError(.redirectToNonExistentLocation)
         }
