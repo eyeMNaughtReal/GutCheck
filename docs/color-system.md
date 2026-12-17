@@ -1,5 +1,9 @@
 # 🎨 Color Palette Visual Reference
 
+> **Historical document — superseded for GutCheck 2.0 (December 17, 2026).** Use [DESIGN_SYSTEM.md](gutcheck-2.0/DESIGN_SYSTEM.md) for the 2.0 palette and design direction; actual contrast and appearance must be tested.
+>
+> Content below is preserved as development history, not a current specification.
+
 ## Light Mode Palette
 
 ### Primary Colors
