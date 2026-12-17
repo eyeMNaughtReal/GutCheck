@@ -4,14 +4,14 @@ Working name GutCheck; replacement name before submission. December 17, 2026. Al
 
 ## Draft App Review notes
 
-This is a local-first personal digestive health journal and descriptive observation application, not a medical diagnosis, treatment, allergy clearance or drug interaction tool. No account or login is required. Manual journal entry is available without camera, microphone, Photos, Apple Health, Reminders, notifications or online lookup permission. No subscriptions are enabled in the current development build.
+This is a local-first personal digestive health journal and descriptive observation application, not a medical diagnosis, treatment, allergy clearance or drug interaction tool. No account or login is required. Manual journal entry is available without camera, microphone, Photos, Apple Health, Reminders, notifications or online lookup permission. No subscriptions, advertising or premium feature gates are enabled in the current development build.
 
 Suggested reviewer walkthrough (confirm labels against the final tested release):
 1. Launch with a clean synthetic profile. Complete or skip the walkthrough. Review the privacy notice. Decline optional system permissions.
 2. Log tab > Food and drink: create a manual food item, enter a known ingredient and portion, and save a meal dated yesterday. Do not enter real personal information. Unknown nutrients remain unknown.
 3. Log > Log digestive symptom: choose nausea or bloating, record a severity and timestamp within the chosen observation interval after the synthetic meal. Log a separate bowel movement and an explicit daily discomfort check-in. Review entries in Journal and verify editing and deletion.
 4. Insights and Nutrition: inspect completed meal observation windows, denominators, overlapping meals, independent symptoms and the recorded nutrient coverage. Change the meal observation window. No food is declared safe or a cause of disease.
-5. Log > Manage medications: add a synthetic listed medication, then log a separate dose. Review the distinction in Journal/medication history. DailyMed lookup is optional and requires explicit permission; label identity is not established by a name match.
+5. Log > Manage medications: add a synthetic listed medication, then log a separate dose. Review the distinction in Journal/medication history. DailyMed lookup is optional when approved in the build and requires explicit permission; label identity is not established by a name match.
 6. Nutrition > My food profile / My digestive conditions: record optional user-reported restrictions or condition status. Review educational ingredient alternatives and nutrient information without interpreting them as treatment.
 7. Settings > Privacy & Security > Online lookup permissions: all providers initially off. Enable only a provider approved for this review, use a generic synthetic search, revoke and confirm manual entry remains available. Actual enabled provider list must be confirmed before submission.
 8. Settings > Healthcare > Export Health Data for Healthcare Professionals: choose synthetic records, date range, format and categories. Authenticate with the device owner's configured authentication. Verify private notes are absent by default and when omitted. Cancel sharing or save only to a disposable test location.
@@ -63,3 +63,5 @@ Use a dedicated simulator or test device, never a user's irreplaceable records. 
 - https://developer.apple.com/app-store/review/guidelines/
 
 Do not submit this draft or mark accessibility labels as supported without testing and final owner review.
+
+If advertising is eventually activated, add the specific placements, clearly labeled creative, dismissal/reporting controls, verified-free entitlement handling and protected-screen checks to review and accessibility testing. No ads are currently implemented. See ADVERTISING_PLAN.md.
