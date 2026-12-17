@@ -17,6 +17,8 @@ struct HealthcareExportView: View {
     @State private var showingExportOptions = false
     @State private var showingShareSheet = false
     @State private var exportData: Data?
+    @State private var localUser = LocalUserService.shared
+    @State private var exportTask: Task<Void, Never>?
     @State private var showingError = false
     @State private var errorMessage = ""
     
@@ -67,6 +69,15 @@ struct HealthcareExportView: View {
                 if let data = exportData {
                     ShareSheet(activityItems: [data])
                 }
+            }
+            .onChange(of: localUser.eraseGeneration) { _, _ in
+                exportTask?.cancel()
+                exportData = nil
+                showingShareSheet = false
+            }
+            .onDisappear {
+                exportTask?.cancel()
+                exportData = nil
             }
             .alert("Export Error", isPresented: $showingError) {
                 Button("OK") { }
@@ -268,7 +279,7 @@ struct HealthcareExportView: View {
     // MARK: - Actions
     
     private func generateExport() {
-        guard !exportService.isExporting else { return }
+        guard !exportService.isExporting, !localUser.isLoading else { return }
         let calendar = Calendar.current
         let start = calendar.startOfDay(for: startDate)
         guard let nextDay = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: endDate)),
@@ -292,15 +303,20 @@ struct HealthcareExportView: View {
             includeDietaryAdjustments: exportOptions.includeDietaryAdjustments
         )
         
-        Task {
+        let generation = localUser.eraseGeneration
+        let options = exportOptions
+        exportTask?.cancel()
+        exportTask = Task {
             do {
-                let data = try await exportService.exportHealthData(options: exportOptions)
+                let data = try await exportService.exportHealthData(options: options)
                 await MainActor.run {
+                    guard !Task.isCancelled, generation == localUser.eraseGeneration, !localUser.isLoading else { return }
                     exportData = data
                     showingShareSheet = true
                 }
             } catch {
                 await MainActor.run {
+                    guard !Task.isCancelled, generation == localUser.eraseGeneration else { return }
                     if let exportError = error as? ExportError {
                         errorMessage = exportError.errorDescription ?? error.localizedDescription
                         showingError = true
