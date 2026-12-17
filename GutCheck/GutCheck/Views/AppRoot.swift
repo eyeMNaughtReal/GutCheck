@@ -22,23 +22,24 @@ struct AppRoot: View {
                     }
                 }
 
-                SwiftUI.Tab("Symptoms", systemImage: "heart.text.square.fill", value: GutCheck.Tab.symptoms) {
+                SwiftUI.Tab("Log", systemImage: "plus.circle.fill", value: GutCheck.Tab.symptoms) {
                     NavigationStack(path: $router.symptomsPath) {
-                        CalendarView(selectedTab: .symptoms)
-                            .withAppNavigationDestinations(router: router, refreshManager: refreshManager)
-                    }
-                }
-
-                SwiftUI.Tab("Meds", systemImage: "pills.fill", value: GutCheck.Tab.medications) {
-                    NavigationStack {
-                        MedicationCalendarView()
+                        GutCheckLogHub()
                             .withAppNavigationDestinations(router: router, refreshManager: refreshManager)
                     }
                 }
 
                 SwiftUI.Tab("Insights", systemImage: "chart.bar.fill", value: GutCheck.Tab.insights) {
-                    NavigationStack {
+                    NavigationStack(path: $router.insightsPath) {
                         InsightsView()
+                            .withAppNavigationDestinations(router: router, refreshManager: refreshManager)
+                    }
+                }
+
+                SwiftUI.Tab("Nutrition", systemImage: "leaf", value: GutCheck.Tab.medications) {
+                    NavigationStack(path: $router.medicationsPath) {
+                        GutCheckNutritionHub()
+                            .withAppNavigationDestinations(router: router, refreshManager: refreshManager)
                     }
                 }
             }
@@ -81,6 +82,101 @@ struct AppRoot: View {
 
         .environment(router)
         .environment(refreshManager)
+    }
+}
+
+private struct GutCheckLogHub: View {
+    @Environment(AppRouter.self) private var router
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Every entry helps you understand your body.")
+                GutCheckWellnessCard {
+                    Button {
+                        router.startMealLogging()
+                    } label: {
+                        Label("Food and drink", systemImage: "fork.knife")
+                    }
+                    .buttonStyle(GutCheckPrimaryButtonStyle())
+                    Button {
+                        router.startSymptomLogging()
+                    } label: {
+                        Label("Symptoms and bowel movements", systemImage: "heart.text.square")
+                    }
+                    .buttonStyle(GutCheckPrimaryButtonStyle())
+                    NavigationLink {
+                        MedicationCalendarView()
+                    } label: {
+                        Label("Medication history and doses", systemImage: "pills")
+                            .frame(minHeight: 44)
+                    }
+                    NavigationLink {
+                        CalendarView(selectedTab: .symptoms)
+                    } label: {
+                        Label("Symptom history", systemImage: "clock")
+                            .frame(minHeight: 44)
+                    }
+                }
+            }
+            .padding()
+            .foregroundStyle(GutCheckBrand.text(scheme))
+        }
+        .background(GutCheckBrand.background(scheme))
+        .navigationTitle("Log")
+    }
+}
+
+private struct GutCheckNutritionHub: View {
+    @Environment(\.colorScheme) private var scheme
+    @State private var viewModel = InsightsViewModel()
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                GutCheckWellnessCard {
+                    Text("Find what works for your body")
+                        .font(.title2.weight(.semibold))
+                    Text("Explore your food history and nutrition. Patterns are not proof of food safety.")
+                }
+                GutCheckWellnessCard {
+                    Text("Meal history ideas").font(.headline)
+                    if viewModel.mealSuggestions.isEmpty {
+                        Text("No meal suggestions available yet.")
+                    } else {
+                        NavigationLink {
+                            MealSuggestionsView(suggestions: viewModel.mealSuggestions)
+                        } label: {
+                            Label("Explore meal ideas", systemImage: "leaf")
+                                .frame(minHeight: 44)
+                        }
+                    }
+                }
+                GutCheckWellnessCard {
+                    NavigationLink {
+                        CalendarView(selectedTab: .meals)
+                    } label: {
+                        Label("Daily nutrition and meal history", systemImage: "chart.bar")
+                            .frame(minHeight: 44)
+                    }
+                }
+                GutCheckWellnessCard {
+                    NavigationLink {
+                        MedicationCalendarView()
+                    } label: {
+                        Label("Medication history", systemImage: "pills")
+                            .frame(minHeight: 44)
+                    }
+                }
+            }
+            .padding()
+            .foregroundStyle(GutCheckBrand.text(scheme))
+        }
+        .background(GutCheckBrand.background(scheme))
+        .navigationTitle("Nutrition")
+        .task { await viewModel.loadInsights() }
+        .refreshable { await viewModel.loadInsights() }
     }
 }
 
