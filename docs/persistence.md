@@ -2,7 +2,7 @@
 
 ## Overview
 
-GutCheck stores everything on-device in a single SwiftData store. There is no backend, no cloud account, and no sync layer — a record is durable the moment it is saved.
+GutCheck stores core records on-device in a single SwiftData store, with additional private journal records in protected encrypted local files. There is no required backend, cloud account or journal sync layer. Successful persistence and data protection require device verification.
 
 This replaced a hybrid arrangement in which private data was written to encrypted files on disk, non-private data was written to Firestore, and a Core Data store acted as an offline queue between them. See [Legacy migration](#legacy-migration) for how existing data is carried over.
 
@@ -29,9 +29,9 @@ The store holds PII and health data — date of birth, weight, height, meals, sy
 
 The default for app container files is `completeUntilFirstUserAuthentication`, which leaves the file readable from the first unlock after boot until power off.
 
-`.completeUnlessOpen` rather than `.complete` is deliberate, carried over from the Core Data stack this replaced: `.complete` makes the file unreadable whenever the device is locked, which breaks the `BGProcessingTask` insight refresh, since background tasks typically run while locked. `.completeUnlessOpen` protects the file at rest but lets a handle opened before locking keep working.
+`.completeUnlessOpen` rather than `.complete` is deliberate, carried over from the Core Data stack this replaced: `.complete` makes the file unreadable whenever the device is locked, which can affect background access; legacy background insight refresh is disabled in the current normal experience. `.completeUnlessOpen` protects the file at rest but lets a handle opened before locking keep working.
 
-Protection is applied to the store **and** its SQLite journal files (`-wal`, `-shm`). Protecting only the store would leave recent writes readable.
+Source applies protection to the store directory and existing SQLite sidecars (`-wal`, `-shm`), and requests backup exclusion. CloudKit database is explicitly `.none`. Verify actual file attributes and existing/legacy copies on iOS.
 
 ## Entities
 
@@ -74,7 +74,7 @@ It reads two sources, in this order:
 
 Two things are worth knowing about it:
 
-- **Nothing is deleted.** If the import goes wrong the original data is still where it was, and the flag is left unset so the next launch retries rather than stranding the user's history.
+- **Migration itself is not intended to delete source records.** Explicit local erase is separate. If the import goes wrong the original data is still where it was, and the flag is left unset so the next launch retries rather than stranding the user's history.
 - **Every imported record is re-owned by the local profile.** `createdBy` used to hold a Firebase UID; the local profile id is a freshly generated UUID, and every repository query filters on it. Carrying the old UID across would import the whole history into a store where nothing could ever find it.
 
 The legacy Core Data model (`GutCheck.xcdatamodeld`) is still in the target because the migrator needs its generated `NSManagedObject` subclasses to read the old store. It can be removed once enough releases have passed that no installed build predates the migration.
@@ -86,4 +86,8 @@ The legacy Core Data model (`GutCheck.xcdatamodeld`) is still in the target beca
 ## See also
 
 - [repository-pattern.md](repository-pattern.md) — the data access layer over this store
-- [compliance.md](compliance.md) — what this means for GDPR/CCPA/HIPAA posture
+- [compliance.md](compliance.md) — current privacy and compliance review; no certification
+
+## 2.0 additional storage and erase
+
+Independent symptom events, daily digestive discomfort, dietary profile/adjustment and condition records use protected local files. See [privacy review](gutcheck-2.0/PRIVACY_COMPLIANCE.md) for backup exclusions, key rotation and deletion boundaries. Do not assume deletion removes external Apple services, backups or shared reports. Review the current implementations and exercise migration/erase using synthetic fixtures before release.
