@@ -1,12 +1,15 @@
 # GutCheck 2.0 — Product and design master plan
 
-Status: initial reconciled baseline, 2026-12-17. A little better, together.
+Status: scope refined 2026-12-17. A little better, together.
 
 ## Product
 Help people record, discover, adjust and evaluate the relationship between food and digestive symptoms. Preserve native iOS, local SwiftData, existing repositories, HealthKit, reminders, photo/voice/barcode/manual logging and deterministic analysis with optional on-device narration. No backend or accounts by default.
 
+## Explicit product scope
+GutCheck is a specialized digestive-health journal and evidence-informed analysis tool, not a general wellness, fitness, calorie-budgeting, recipe or meal-planning app. The core workflow is Record → Discover → Adjust → Evaluate: what a person consumed or took, what digestive symptoms they reported, possible contributing factors, practical ingredient-level alternatives, and changes in digestive symptoms over time. Nutrition analysis supports this purpose: recorded nutrient intake and potential dietary gaps, with missing data and uncertainty visible. Do not diagnose deficiencies from intake alone. Ingredient substitutions and relevant dietary guidance are in scope; recipe generation, recipe libraries, meal plans, meal schedules, shopping lists, sleep tracking, stress tracking, physical activity tracking and general wellness coaching are explicitly out of scope. Keep hydration logging simple and retain existing Apple Health integrations without expanding lifestyle tracking. Daily check-ins measure digestive discomfort, not general wellness. Preserve food/meal logging and historical meal records; a user may review their own previously recorded foods without implying tolerance or generating menus.
+
 ## Experience
-Today: friendly greeting, optional Gus mascot, check-in, actionable evidence-backed guidance, quick logging and recent activity. Journal: unified chronological history with meal, bowel, symptom and medication filters. Log: modal entry chooser, preserving existing capture routes. Insights: exposure counts, uncertainty, configurable reaction windows and trends. Nutrition: previously tolerated meals (never guaranteed safe), restrictions, substitutions, nutrient coverage and opt-in adjustment plans. Keep medication management accessible. Introduce the app with a six-step, skippable walkthrough, available again from Settings. Add dismissible tips on Today, Journal, Log, Insights, Nutrition and actual dose entry. No forced profile, subscription or permission prompts. Contextual tips can be reset in Settings. Explain optional external reference lookup and its privacy boundaries.
+Today: friendly greeting, optional Gus mascot, check-in, actionable evidence-backed guidance, quick logging and recent activity. Journal: unified chronological history with meal, bowel, symptom and medication filters. Log: modal entry chooser, preserving existing capture routes. Insights: exposure counts, uncertainty, configurable reaction windows and trends. Nutrition: review previously recorded foods (never inferred to be tolerated or safe), restrictions, ingredient-level substitutions, digestive-health-relevant nutrient coverage and optional tracking of a dietary adjustment the user has already chosen; no recipes, meal plans or shopping lists. Keep medication management accessible. Introduce the app with a six-step, skippable walkthrough, available again from Settings. Add dismissible tips on Today, Journal, Log, Insights, Nutrition and actual dose entry. No forced profile, subscription or permission prompts. Contextual tips can be reset in Settings. Explain optional external reference lookup and its privacy boundaries.
 
 ## Design
 Plum #6B5B7E, lavender #8B7B9E, mint #9DCCCC, sage #E2EFEB, porcelain #F7F6F9, ink #292633. Extend ColorTheme and existing typography/haptics; validate contrast, Dynamic Type, VoiceOver and dark mode. Gus is a friendly abstract stomach, optional, never judgmental. Gentle breathing, blinking, celebration of learning, time-of-day scenery and subtle parallax; respect Reduce Motion and battery. Native navigation and selective Liquid Glass where supported. Final artwork pending.
@@ -19,7 +22,7 @@ Keep food recognition as suggestions requiring confirmation; database-backed nut
 2. Design tokens, reusable components, accessibility, mascot and motion.
 3. Navigation, Today, Journal and consistent logging.
 4. Symptom model migration and evidence improvements.
-5. Nutrition guidance and adjustment plans.
+5. Audit nutrition calculations and legacy trigger scoring; implement digestive-health-focused nutrient intake and potential dietary-gap observations, ingredient-level alternatives and evaluation of user-chosen dietary adjustments. Improve healthcare professional reports, then refine Gus and interface consistency.
 6. Commercial readiness: StoreKit, privacy review, regression testing, TestFlight and App Store assets.
 
 Existing issues to reuse: #425, #430, #428, #423, #422, #420, #385, #372, #373, #368. Also investigate #435 HealthKit entitlement, #382 test reliability, #378 historical sodium units and #361 ingredient provenance. Do not duplicate or close existing issues without verification.
