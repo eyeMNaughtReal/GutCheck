@@ -59,6 +59,18 @@ final class LegacyStoreMigrator {
     /// Runs the import if it has not run before. Safe to call on every launch.
     @discardableResult
     func migrateIfNeeded() async -> Result {
+        // Retain legacy data for recovery, but mark it local-only even if
+        // migration previously completed.
+        let legacyURL = NSPersistentContainer.defaultDirectoryURL()
+            .appendingPathComponent(Self.legacyStoreName)
+        do {
+            for suffix in ["", "-wal", "-shm"] {
+                try HealthDataFileProtection.excludeExistingFile(URL(fileURLWithPath: legacyURL.path + suffix))
+            }
+        } catch {
+            // Do not delete or overwrite a legacy store when protection fails.
+            return Result()
+        }
         guard !hasCompleted else { return Result() }
 
         var result = Result()
