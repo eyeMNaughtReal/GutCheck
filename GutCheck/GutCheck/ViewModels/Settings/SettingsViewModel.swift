@@ -45,9 +45,10 @@ import SwiftUI
         self.languageRaw = defaults.string(forKey: "appLanguage") ?? AppLanguage.english.rawValue
         self.unitRaw = defaults.string(forKey: "unitOfMeasure") ?? UnitSystem.metric.rawValue
         self.colorSchemeRaw = defaults.string(forKey: "appColorScheme") ?? AppColorScheme.system.rawValue
-        self.healthKitSyncEnabled = defaults.object(forKey: "healthKitSyncEnabled") as? Bool ?? true
-        self.healthKitWriteMeals = defaults.object(forKey: "healthKitWriteMeals") as? Bool ?? true
-        self.healthKitWriteSymptoms = defaults.object(forKey: "healthKitWriteSymptoms") as? Bool ?? true
+        self.healthKitSyncEnabled = defaults.object(forKey: "healthKitSyncEnabled") as? Bool ?? false
+        self.healthKitWriteMeals = defaults.object(forKey: "healthKitWriteMeals") as? Bool ?? false
+        self.healthKitWriteSymptoms = false
+        defaults.set(false, forKey: "healthKitWriteSymptoms")
 
         #if DEBUG
         self.testMealModeEnabled = defaults.object(forKey: "dev.testMealMode") as? Bool ?? false
