@@ -44,17 +44,18 @@ import Foundation
         #if DEBUG
         #endif
 
-        // USDA first so its results take priority during deduplication
+        // Keep provider records distinct. Equal product names do not prove
+        // identical formulation or justify mixing ingredient/nutrient fields.
         let combined = usda + off
 
         guard !combined.isEmpty else {
             throw FoodSearchError.noResults
         }
 
-        // Deduplicate by normalized name (first occurrence wins)
+        // Deduplicate exact source records, not product names.
         var seen = Set<String>()
         let deduplicated = combined.filter { food in
-            let key = food.name.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
+            let key = (food.dataProvider?.rawValue ?? "Unknown") + ":" + food.id
             return seen.insert(key).inserted
         }
 
