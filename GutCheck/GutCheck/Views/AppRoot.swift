@@ -135,6 +135,12 @@ private struct GutCheckLogHub: View {
                     }
                     .buttonStyle(GutCheckPrimaryButtonStyle())
                     NavigationLink {
+                        MedicationReferenceView()
+                    } label: {
+                        Label("Medication reference", systemImage: "text.book.closed")
+                            .frame(minHeight: 44)
+                    }
+                    NavigationLink {
                         MedicationListView()
                     } label: {
                         Label("Manage medications", systemImage: "list.bullet")
