@@ -29,9 +29,11 @@ Keep your digestive health journal in one place. Record food and ingredients, bo
 - Record your own dietary restrictions and reported digestive conditions.
 - Export selected journal information for discussion with a healthcare professional.
 
-Your journal is designed for local storage. Online lookup services are optional, and you can choose which providers to enable. Selected reports are shared only when you choose to export them.
+Your journal is designed for local storage. Online lookup services are optional where approved and available, and you can choose which available providers to enable. Selected reports are shared only when you choose to export them.
 
 This app is a personal journal, not a diagnostic tool. It cannot determine whether a food or medication is safe, diagnose an allergy, establish drug interactions, or replace medical advice. Consult a qualified healthcare professional before making medical decisions.
+
+Planned Free includes limited sponsored cards and planned Plus is ad-free; proposed US pricing is $4.99/month or $39.99/year. Do not advertise ads or paid features as available until configured and tested; final descriptions must accurately identify purchases and advertising.
 
 All features above are candidates, not approved marketing claims. Remove any unverified/unavailable features after testing. Do not use the working name or competing names in final keywords. Do not promise clinical accuracy, safety, treatment, deficiency detection, or on-device data processing beyond the tested implementation.
 
