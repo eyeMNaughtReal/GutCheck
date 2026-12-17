@@ -36,6 +36,42 @@ struct RankedItem: Identifiable {
     var compoundMedicationContext: [String: [MedicationMealContext]] = [:]
     var medicationEvidenceUnavailable = false
     var dietaryScreeningUnavailable = false
+    var wellnessEvidenceUnavailable = false
+    private(set) var mealObservationWindow: MealObservationWindow = .delayed
+
+    private struct ObservationInput {
+        let meals: [Meal]
+        let symptoms: [Symptom]
+        let general: [GeneralSymptomEntry]
+        let start: Date
+        let end: Date
+        var doses: [MedicationDoseLog]?
+    }
+    private var observationInput: ObservationInput?
+    private let wellnessLoader: @MainActor () throws -> WellnessJournal
+
+    func setMealObservationWindow(_ window: MealObservationWindow) {
+        mealObservationWindow = window
+        recomputeMealObservations()
+    }
+
+    private func recomputeMealObservations() {
+        guard let input = observationInput else { return }
+        let window = mealObservationWindow.seconds
+        let meals = input.meals
+        let symptoms = input.symptoms
+        let general = input.general
+        let end = input.end
+        foodExposureEvidence = FoodExposureCalculator.calculate(meals: meals, symptoms: symptoms, observationEnd: end, window: window, generalSymptoms: general)
+        compoundExposureEvidence = CompoundExposureCatalog.evidence(meals: meals, symptoms: symptoms, observationEnd: end, window: window, generalSymptoms: general)
+        compoundContextEvidence = CompoundContextCalculator.calculate(meals: meals, symptoms: symptoms, observationEnd: end, window: window, generalSymptoms: general)
+        portionEvidence = PortionEvidenceCalculator.calculate(meals: meals, symptoms: symptoms, observationEnd: end, window: window, generalSymptoms: general)
+        preparationEvidence = PreparationEvidenceCalculator.calculate(meals: meals, symptoms: symptoms, observationEnd: end, window: window, generalSymptoms: general)
+        if let doses = input.doses {
+            medicationMealContext = MedicationExposureCalculator.mealContext(doses: doses, meals: meals, symptoms: symptoms, observationEnd: end, window: window, generalSymptoms: general)
+            compoundMedicationContext = MedicationExposureCalculator.compoundContext(doses: doses, meals: meals, symptoms: symptoms, observationEnd: end, window: window, generalSymptoms: general)
+        }
+    }
 
     private let insightsService = InsightsService.shared
     private let mealRepository: any MealRepositoryProtocol
@@ -46,15 +82,21 @@ struct RankedItem: Identifiable {
     init(mealRepository: any MealRepositoryProtocol = MealRepository.shared,
          symptomRepository: any SymptomRepositoryProtocol = SymptomRepository.shared,
          healthKitManager: any HealthKitManagerProtocol = HealthKitManager.shared,
-         medicationDoseRepository: any MedicationDoseRepositoryProtocol = MedicationDoseRepository.shared) {
+         medicationDoseRepository: any MedicationDoseRepositoryProtocol = MedicationDoseRepository.shared,
+         wellnessLoader: @escaping @MainActor () throws -> WellnessJournal = { try WellnessJournalStore.shared.load() }) {
         self.mealRepository = mealRepository
         self.symptomRepository = symptomRepository
         self.healthKitManager = healthKitManager
         self.medicationDoseRepository = medicationDoseRepository
+        self.wellnessLoader = wellnessLoader
     }
     
     func loadInsights() async {
+        guard !isLoading else { return }
         isLoading = true
+        defer { isLoading = false }
+        observationInput = nil
+        wellnessEvidenceUnavailable = false
         error = nil
         foodExposureEvidence = []
         compoundExposureEvidence = []
@@ -98,11 +140,17 @@ struct RankedItem: Identifiable {
                 userId: userId
             )
             
-            foodExposureEvidence = FoodExposureCalculator.calculate(meals: meals, symptoms: symptoms, observationEnd: endDate)
-            compoundExposureEvidence = CompoundExposureCatalog.evidence(meals: meals, symptoms: symptoms, observationEnd: endDate)
-            compoundContextEvidence = CompoundContextCalculator.calculate(meals: meals, symptoms: symptoms, observationEnd: endDate)
-            portionEvidence = PortionEvidenceCalculator.calculate(meals: meals, symptoms: symptoms, observationEnd: endDate)
-            preparationEvidence = PreparationEvidenceCalculator.calculate(meals: meals, symptoms: symptoms, observationEnd: endDate)
+            var general: [GeneralSymptomEntry] = []
+            do {
+                general = try wellnessLoader().symptoms.filter {
+                    $0.date >= startDate && $0.date <= endDate
+                }
+            } catch {
+                wellnessEvidenceUnavailable = true
+            }
+            observationInput = ObservationInput(meals: meals, symptoms: symptoms, general: general,
+                                                start: startDate, end: endDate, doses: nil)
+            recomputeMealObservations()
 
             // Include a preceding day so the first meal's 24-hour lookback is covered.
             // Medication fetch failure must not erase food and symptom observations.
@@ -112,11 +160,9 @@ struct RankedItem: Identifiable {
                     endDate: endDate, userId: userId)
                 medicationEvidence = MedicationExposureCalculator.calculate(
                     doses: doses.filter { $0.dateTaken >= startDate }, meals: meals,
-                    symptoms: symptoms, observationEnd: endDate)
-                medicationMealContext = MedicationExposureCalculator.mealContext(
-                    doses: doses, meals: meals, symptoms: symptoms, observationEnd: endDate)
-                compoundMedicationContext = MedicationExposureCalculator.compoundContext(
-                    doses: doses, meals: meals, symptoms: symptoms, observationEnd: endDate)
+                    symptoms: symptoms, observationEnd: endDate, generalSymptoms: general)
+                observationInput?.doses = doses
+                recomputeMealObservations()
             } catch {
                 medicationEvidenceUnavailable = true
             }
@@ -167,7 +213,6 @@ struct RankedItem: Identifiable {
             self.error = error.localizedDescription
         }
         
-        isLoading = false
     }
     
     private func fetchHealthData(for timeRange: DateInterval) async -> GutHealthData? {
