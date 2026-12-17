@@ -72,22 +72,24 @@ import SwiftUI
 
     /// "20" rather than "20.0" so the field round-trips what the user typed.
     private func trimmedAmount(_ value: Double) -> String {
-        value == value.rounded()
-            ? String(Int(value))
-            : value.formatted(.number.precision(.fractionLength(1)))
+        MedicationAmount.format(value)
     }
 
     // MARK: - Validation
 
     var isFormValid: Bool {
-        !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+        (dosageAmount.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
+            (MedicationAmount.parse(dosageAmount) != nil && !dosageUnit.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)) &&
+        (!hasEndDate || endDate >= startDate)
     }
 
     // MARK: - Save
 
     func saveMedication() {
+        guard !isSaving, !showingSuccessAlert, isEditable else { return }
         guard isFormValid else {
-            loadingState.setError("Please enter a medication name.")
+            loadingState.setError("Enter a medication name, a valid amount and unit or leave the amount blank, and check your dates.")
             showingErrorAlert = true
             return
         }
@@ -96,9 +98,10 @@ import SwiftUI
 
         loadingState.startSaving()
 
-        let amount  = Double(dosageAmount) ?? 0.0
-        let dosage  = MedicationDosage(amount: amount, unit: dosageUnit, frequency: frequency)
         let existing = editingMedication
+        let amount = MedicationAmount.parse(dosageAmount) ?? 0
+        let dosage = MedicationDosage(amount: amount, unit: dosageUnit, frequency: frequency,
+                                     instructions: existing?.dosage.instructions)
 
         // Reusing the existing id makes this an update rather than a duplicate.
         // `source`, `healthKitUUID` and `createdAt` are carried over because the
