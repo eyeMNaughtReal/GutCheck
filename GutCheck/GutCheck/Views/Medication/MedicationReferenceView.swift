@@ -28,7 +28,7 @@ struct MedicationReferenceView: View {
                     GutCheckWellnessCard {
                         Text("Your recorded observations").font(.headline)
                         Text(evidence.medicationName).font(.subheadline.weight(.semibold))
-                        Text("\(evidence.dosesFollowedByReports) of \(evidence.observedDoseCount) recorded doses were followed by a pain or urgency report within eight hours.")
+                        Text("\(evidence.dosesFollowedByReports) of \(evidence.observedDoseCount) recorded doses were followed by a timed symptom report within eight hours.")
                         Text("\(evidence.dosesWithMealOverlap) dose windows overlapped meal windows.")
                         if let context = journalMealContext {
                             Text("Prior 24-hour dose recorded: \(context.mealsWithPriorDoseAndReport) of \(context.mealsWithPriorDose) meals followed by a report.")
