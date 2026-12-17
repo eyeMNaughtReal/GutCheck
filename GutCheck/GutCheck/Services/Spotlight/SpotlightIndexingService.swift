@@ -64,96 +64,11 @@ final class SpotlightIndexingService: Sendable {
         return nil
     }
 
-    // MARK: - Meal Indexing
-
-    func indexMeal(_ meal: Meal) {
-        // Only index public data
-        guard meal.privacyLevel == .public else { return }
-
-        let identifier = Self.mealIdentifier(for: meal.id)
-
-        let attributes = CSSearchableItemAttributeSet(contentType: .content)
-        attributes.title = meal.name
-        attributes.displayName = meal.name
-
-        // Build content description from food items and meal type — never include notes
-        var descriptionParts: [String] = []
-        descriptionParts.append(meal.type.rawValue.capitalized)
-
-        let foodNames = meal.foodItems.prefix(5).map(\.name)
-        if !foodNames.isEmpty {
-            descriptionParts.append(foodNames.joined(separator: ", "))
-        }
-
-        attributes.contentDescription = descriptionParts.joined(separator: " — ")
-
-        // Date
-        attributes.contentCreationDate = meal.date
-
-        // Keywords for better search
-        var keywords = ["meal", meal.type.rawValue]
-        keywords.append(contentsOf: meal.foodItems.map(\.name))
-        keywords.append(contentsOf: meal.tags)
-        attributes.keywords = keywords
-
-        // Thumbnail via SF Symbol
-        if let thumbnail = Self.mealThumbnail {
-            attributes.thumbnailData = thumbnail
-        }
-
-        let item = CSSearchableItem(
-            uniqueIdentifier: identifier,
-            domainIdentifier: Self.mealDomain,
-            attributeSet: attributes
-        )
-        item.expirationDate = Date(timeIntervalSinceNow: Self.expirationInterval)
-
-        index.indexSearchableItems([item])
-    }
-
-    // MARK: - Symptom Indexing
-
-    func indexSymptom(_ symptom: Symptom) {
-        // Only index public data
-        guard symptom.privacyLevel == .public else { return }
-
-        let identifier = Self.symptomIdentifier(for: symptom.id)
-
-        let attributes = CSSearchableItemAttributeSet(contentType: .content)
-
-        let dateString = Self.displayDateFormatter.string(from: symptom.date)
-
-        attributes.title = "Symptom Log — \(dateString)"
-        attributes.displayName = "Symptom Log — \(dateString)"
-
-        // Content description from stool type, pain, urgency — never include notes
-        var parts: [String] = []
-        parts.append("Bristol Type \(symptom.stoolType.rawValue)")
-        parts.append("Pain: \(symptom.painLevel.rawValue)")
-        parts.append("Urgency: \(symptom.urgencyLevel.rawValue)")
-        attributes.contentDescription = parts.joined(separator: " · ")
-
-        attributes.contentCreationDate = symptom.date
-
-        // Keywords
-        var keywords = ["symptom", "bowel", "gut"]
-        keywords.append(contentsOf: symptom.tags)
-        attributes.keywords = keywords
-
-        // Thumbnail via SF Symbol
-        if let thumbnail = Self.symptomThumbnail {
-            attributes.thumbnailData = thumbnail
-        }
-
-        let item = CSSearchableItem(
-            uniqueIdentifier: identifier,
-            domainIdentifier: Self.symptomDomain,
-            attributeSet: attributes
-        )
-        item.expirationDate = Date(timeIntervalSinceNow: Self.expirationInterval)
-
-        index.indexSearchableItems([item])
-    }
+    // Journal data is sensitive even when notes are empty. Keep the methods
+    // for compatibility with logging callers, without exposing new records
+    // in system-wide search.
+    func indexMeal(_ meal: Meal) {}
+    func indexSymptom(_ symptom: Symptom) {}
 
     // MARK: - Removal
 
