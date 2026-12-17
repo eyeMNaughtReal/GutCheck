@@ -172,22 +172,14 @@ import HealthKit
             .dietaryFatTotal,
             .dietaryFiber,
             .dietarySugar,
-            .dietarySodium
+            .dietarySodium,
+            .dietaryWater
         ]
         for id in mealTypes {
             mealWriteStatuses[id] = manager.writeAuthorizationStatus(for: id)
         }
 
-        let symptomTypes: [HKCategoryTypeIdentifier] = [
-            .abdominalCramps,
-            .diarrhea,
-            .constipation,
-            .bloating,
-            .nausea
-        ]
-        for id in symptomTypes {
-            symptomWriteStatuses[id] = manager.writeAuthorizationStatus(for: id)
-        }
+        symptomWriteStatuses = [:] // No inferred symptom writes in this build.
     }
     
     // Update user profile with health data
