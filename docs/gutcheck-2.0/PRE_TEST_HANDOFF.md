@@ -11,7 +11,7 @@ Feature consolidation on `gutcheck-2.0`; not a certified build or release candid
 - Known restriction review, ingredient alternatives and user-chosen dietary adjustments; no meal planning, recipes, shopping lists, sleep/stress/fitness tracking or weight coaching.
 - Selectable healthcare report categories, date range, optional notes, authentication, PDF/CSV/JSON/summary exports.
 - Optional Gus encouragement, accessibility and appearance support.
-- StoreKit infrastructure, disabled until product configuration is approved. No paid gate at this stage.
+- StoreKit infrastructure, disabled until product configuration is approved. No paid gate or advertising at this stage. Free with limited sponsored cards and ad-free Plus is the approved future direction.
 
 ## First build
 
@@ -34,20 +34,20 @@ Portable command: `bash scripts/test-core-models.sh`.
 - Verify older risk records remain readable without presenting their scores as clinically validated; check legacy routes, notifications and debug paths for conflicting language.
 - Verify report category toggles, dates, optional current profile context and adjustment observations, authentication/cancel/share, privacy defaults, long multipage PDFs, CSV formula protection, JSON and summary. Confirm omitted categories and notes are actually absent in every format. User-supplied food/medication names may still identify a person.
 - Review local deletion, cached data, system search, Health/Reminders, notification contents and device backup behavior. External copies cannot be erased by local deletion.
-- Exercise offline/error/empty states, actual USDA/Open Food Facts/DailyMed responses and permission denial. DailyMed references are not exhaustive interaction screening.
+- Exercise offline/error/empty states, permission denial and approved synthetic USDA/Open Food Facts/DailyMed requests only; unconfigured Release builds must block these providers. DailyMed references are not exhaustive interaction screening.
 - Check light/dark mode, Dynamic Type, VoiceOver, Reduce Motion, Gus optionality, navigation, launch and persistence.
 - Verify purchase UI is hidden and core features are not locked while subscription configuration is disabled.
 
-## Verified standalone checks
+## Historical standalone checks (see VALIDATION.md for evidence standard)
 
-Exact committed WellnessJournal, DigestiveTrendSummary and HealthcareReport model sources were compiled together with Swift 6.2.1 in Swift 5 language mode. The smoke assertions passed for daily deduplication, explicit zero vs missing ratings, future exclusion, duplicate symptom events, CSV formula-prefix/quote handling, report JSON round trip and omission of nil notes. An initial type-checker failure in the trend calculation was fixed. This is not validation of SwiftUI, UIKit PDF pagination, actual export data collection, encryption, persistence, StoreKit or the app as a whole.
+Historical notes report that WellnessJournal, DigestiveTrendSummary and HealthcareReport model sources were compiled together with Swift 6.2.1 in Swift 5 language mode. The smoke assertions passed for daily deduplication, explicit zero vs missing ratings, future exclusion, duplicate symptom events, CSV formula-prefix/quote handling, report JSON round trip and omission of nil notes. An initial type-checker failure in the trend calculation was fixed. This is not validation of SwiftUI, UIKit PDF pagination, actual export data collection, encryption, persistence, StoreKit or the app as a whole.
 
 ## Release gates (not prerequisites to the initial simulator build)
 
 - Complete iOS compile, unit/UI regression, device validation and migration testing.
 - Review medical interpretation, reference coverage and privacy/data handling before public distribution. No claim of clinical validation.
 - Verify external service configuration, support contact, privacy policy and App Store disclosures.
-- Configure approved subscription product identifiers, benefits, pricing and terms; then exercise StoreKit sandbox/restore/expiration/refund and entitlement paths. Leave subscriptions disabled until these checks pass.
+- Configure approved subscription product identifiers, benefits, pricing and terms; then exercise StoreKit sandbox/restore/expiration/refund and entitlement paths. Leave subscriptions and ads disabled until these checks pass; follow ADVERTISING_PLAN.md.
 - Finalize screenshots, accessibility review, signing and TestFlight/App Store submission only after verification.
 
 ## Draft store description (not published)
@@ -60,3 +60,5 @@ GutCheck helps you keep a record of meals, ingredients, digestive symptoms, bowe
 - Local erase now clears derived analysis caches and requests removal of Spotlight items. Verify completion, reminder behavior and external copies on-device.
 - Local test entrypoint: `bash scripts/test-ios.sh` checks the Mac SDK and local credentials and lists available simulators. Run `bash scripts/test-ios.sh SIMULATOR_UDID` with a disposable iOS 27+ iPhone simulator to build and run the unit tests with isolated DerivedData and a result bundle. It does not erase the simulator, overwrite credentials, or upload logs. The iOS invocation has not been executed in this environment.
 - GitHub Actions run [767](https://github.com/eyeMNaughtReal/GutCheck/actions/runs/50112647624) at commit `932233f`: portable core-model checks passed; mandatory iOS 27 SDK gate failed, so the iOS compile and unit-test steps were skipped. Subsequent cleanup commits are not yet iOS-validated.
+
+Current CI evidence and all remaining gates: [CURRENT_STATUS.md](CURRENT_STATUS.md) and [VALIDATION.md](VALIDATION.md).
