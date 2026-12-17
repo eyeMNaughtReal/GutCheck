@@ -86,6 +86,11 @@ struct FoodSearchView: View {
                 }
                 .padding()
 
+                Text("Search terms are sent to USDA FoodData Central and Open Food Facts. Avoid personal or medical details. You can log foods manually instead.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal)
+                    .padding(.bottom, 8)
                 // Results or suggestions
                 if !networkMonitor.isConnected {
                     offlineView
@@ -420,6 +425,11 @@ struct FoodItemResultRow: View {
                         .foregroundStyle(ColorTheme.primaryText)
                         .multilineTextAlignment(.leading)
                     
+                    if let provider = item.dataProvider {
+                        Text("Source: " + provider.rawValue)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                     if let brand = item.nutritionDetails["brand"] {
                         Text(brand)
                             .typography(Typography.subheadline)
