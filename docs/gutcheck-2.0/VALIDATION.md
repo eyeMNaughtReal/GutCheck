@@ -1,0 +1,48 @@
+# GutCheck 2.0 validation gate
+
+Work remains isolated on `gutcheck-2.0`. Do not merge into main, ship to TestFlight, downgrade the deployment target, or use a production health-data store for validation before completing this gate.
+
+## Verification performed
+
+- Read back the unified Journal and independent tab navigation paths from the branch.
+- Compiled the exact committed Foundation-only adjustment model (blob `1c70e84e82d8b4f2cd686bb78cecea90ee044d32`) with Swift 6.2.1 on Linux in Swift 5 language mode. Smoke checks passed for explicit follow-up start, missing ratings versus a reported zero, same-day replacement, stopping, and Codable round-trip. The initial exclusivity compiler error was corrected in commit `7cb498e`.
+- Compiled the exact committed portion and preparation calculators (blobs `8fcfe441bbf7c6ab56b8a2868c584630fa13ee94` and `3480fca9abcad7da7ea6154907f120ce00e46782`) with small fixture models on Linux. Smoke checks passed for median groups, duplicate records, missing weights, explicit preparation methods and minimum sample counts. These were isolated logic checks, not the complete Xcode test suite.
+- Hosted GitHub run 50074698790 stopped at the required iOS 27 SDK gate before build. CI now also selects a compatible simulator and runs the unit-test target when the SDK becomes available (`f5d6b5e`).
+
+## Mac validation
+
+1. Check that your working tree is clean or preserve existing work separately. Fetch the branch and switch to it only when safe. Do not discard uncommitted changes or replace an existing Secrets.swift.
+2. Select Xcode 27 or newer with the iOS 27+ SDK and simulator runtime. From the repository root:
+
+```sh
+xcodebuild -version
+xcodebuild -showsdks
+xcodebuild -project GutCheck/GutCheck.xcodeproj -scheme GutCheck -showdestinations
+```
+
+3. Open GutCheck/GutCheck.xcodeproj, select the GutCheck scheme and an iOS 27+ iPhone simulator. Build (Command-B), then run unit tests (Command-U, or use the command below to isolate the unit-test target). Replace SIMULATOR_UDID with a real available simulator identifier from the destination list.
+
+```sh
+xcodebuild test -project GutCheck/GutCheck.xcodeproj -scheme GutCheck \
+  -destination 'platform=iOS Simulator,id=SIMULATOR_UDID' \
+  -only-testing:GutCheckTests -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO
+```
+
+4. Resolve compile and test failures before new major features. Use fictional fixtures for sensitive data. Test iPhone-only features such as camera, on-device model availability, HealthKit and haptics on a supported physical device after simulator validation.
+
+## Manual regression checklist
+
+- Today: greeting, Gus visibility, Reduce Motion, Dynamic Type, dark mode, day selection, quick logging.
+- Journal: chronological meals, symptom entries and recorded doses; filters, date changes, editing/deletion and refresh.
+- Log: manual, photo, voice and barcode pathways; meal and symptom forms; medication access.
+- Nutrition: food profile add/delete and reload; unreadable profile must not silently permit suggestions; nonblocking meal warnings; alternatives filtered by additional recorded restrictions.
+- Molecular associations: correct icon, source ingredients, completed time windows, other compounds and pairwise comparison wording; missing reports/ingredient matches not treated as tolerance or absence.
+- Portions: recorded weights, missing weights, minimum comparison counts, no safe serving claims.
+- Preparation: optional picker, persistence, editing, older JSON decoding and correct comparison counts.
+- Adjustment journal: encrypted reload, seven-day baseline, explicit confirmation of actual follow-up start, missing versus zero ratings, repeated same-day rating, stop and retained history.
+- Existing data: upgrade a disposable pre-2.0 simulator store, verify old meals and symptoms remain accessible, delete-all-private-data clears new encrypted records. Do not reset a real user store.
+- Exports, HealthKit, settings, privacy, accessibility, performance and legacy risk language still require end-to-end review.
+
+## Not yet verified or completed
+
+Full iOS compilation, UI/physical-device testing, encrypted storage and upgrade testing, comprehensive regression suite, independent general symptom logging, richer reaction-window and medication context, export coverage, complete clinical safety review of legacy scoring, and commercial release readiness. The compact molecular icons are schematic, not validated atomic coordinates; no separate molecular viewer is planned.
