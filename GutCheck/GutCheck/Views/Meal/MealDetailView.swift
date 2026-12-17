@@ -137,45 +137,14 @@ struct MealDetailView: View {
     
     @ViewBuilder
     private var riskAssessmentSection: some View {
-        if let snapshot = viewModel.meal.riskSnapshot {
-            // Replayed from what the user was shown when they logged the meal,
-            // not re-scored now — see `MealRiskSnapshot`.
-            MealRiskAssessmentCard(assessment: snapshot.assessment)
-                .padding(.horizontal)
-        } else if !viewModel.meal.foodItems.isEmpty {
-            // Logged before assessments were kept. Saying so beats either
-            // showing nothing or quietly scoring it against today's data.
-            noRiskRecordCard
-        }
-    }
-
-    private var noRiskRecordCard: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "questionmark.circle.fill")
-                .typography(Typography.title2)
-                .foregroundStyle(ColorTheme.secondaryText)
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Risk Assessment")
-                    .typography(Typography.headline)
-                    .foregroundStyle(ColorTheme.primaryText)
-
-                Text("This meal was logged before risk assessments were saved, so none was recorded.")
-                    .typography(Typography.caption)
-                    .foregroundStyle(ColorTheme.secondaryText)
+        if viewModel.meal.riskSnapshot != nil {
+            GutCheckWellnessCard {
+                Text("Earlier assessment retained").font(.headline)
+                Text("An earlier version generated a risk score for this meal. The original record is preserved, but the score is not a validated prediction of symptoms or food safety.")
+                    .font(.footnote)
             }
-
-            Spacer()
+            .padding(.horizontal)
         }
-        .padding()
-        .background(ColorTheme.surface)
-        .clipShape(.rect(cornerRadius: 12))
-        .overlay(
-            RoundedRectangle(cornerRadius: 12)
-                .stroke(ColorTheme.border, lineWidth: 1.5)
-        )
-        .padding(.horizontal)
-        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder
