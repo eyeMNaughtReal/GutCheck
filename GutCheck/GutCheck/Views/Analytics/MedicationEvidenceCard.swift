@@ -42,6 +42,12 @@ struct MedicationEvidenceCard: View {
                     Divider()
                 }
             }
+            NavigationLink {
+                MedicationReferenceView()
+            } label: {
+                Label("Look up official medication information", systemImage: "text.book.closed")
+                    .frame(minHeight: 44)
+            }
             Text("The eight- and 24-hour windows are journal comparisons, not drug-specific action periods. Missing dose or symptom records do not establish non-use or tolerance. These observations do not diagnose side effects or interactions. Do not change medication or dosage based on them; review concerns with your pharmacist or prescriber.")
                 .font(.footnote)
         }
