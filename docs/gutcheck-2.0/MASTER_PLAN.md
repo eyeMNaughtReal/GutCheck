@@ -39,4 +39,4 @@ Work on gutcheck-2.0; no direct main changes. Preserve current data and function
 ## Recorded nutrient intake
 Nutrition → Recorded nutrient intake reviews the previous 7 or 30 completed calendar days, with recorded totals, averages on days with usable values, and item/day coverage for 34 supported nutrient labels. Preserve explicit zeroes, distinguish missing values, convert only explicit mass units, withhold conflicting sodium representations, and do not rescale stored portions. No calorie budgets, recipes, meal planning or deficiency diagnosis. Review potential dietary gaps only as discussion points, not inferred diagnoses. Historical sodium values without corroborating unit information remain an audit item.
 
-See [seasonal pricing](SEASONAL_PRICING.md) for the owner-selected $39.99 seasonal annual offer, proposed first-year duration, renewal terms and pending tests. No live offer configured.
+See [referral pricing](REFERRAL_PRICING.md) for the owner-selected $39.99 first-year referral offer and one-time referrer reward. Seasonal sales canceled; no live offer configured.
