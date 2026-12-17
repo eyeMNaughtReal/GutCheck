@@ -43,6 +43,9 @@ Next milestone: complete the first full Xcode build, resolve compile errors, run
 | [App Store preparation](APP_STORE_PREPARATION.md) | Website, publication and submission checklist |
 | [Advertising plan](ADVERTISING_PLAN.md) | Approved direction, safeguards and activation requirements |
 | [Sponsorship architecture](SPONSORSHIP_ARCHITECTURE.md) | Proposed bundled campaigns, privacy-first rotation and future management |
+| [Feature entitlements](FEATURE_ENTITLEMENTS.md) | Proposed Free/Plus allocation, lifecycle and offline entitlement rules |
+| [API and offline audit](API_OFFLINE_AUDIT.md) | Source findings, request budgets, caching and offline design |
+| [Commercial QA](COMMERCIAL_QA.md) | Pending subscription, API, offline, sponsor and release acceptance cases |
 | [Persistence](../persistence.md) / [Repositories](../repository-pattern.md) | Core local architecture and migration notes; validate examples against source |
 | [Contributing](../contributing.md) / [Working instructions](../../CLAUDE.md) / [Copilot instructions](../../.github/copilot-instructions.md) | Development conventions |
 | [Security](../../SECURITY.md) | Private reporting and proposed response targets |
@@ -60,3 +63,7 @@ Final name and legal operator, geographic distribution/age rating, enrollment an
 ## Subsequent verified CI evidence
 
 [Run 50137436938](https://github.com/eyeMNaughtReal/GutCheck/actions/runs/50137436938), job 154600644916, commit e7a67783ea90737d696bbec11549111043997ca4: expanded privacy/website source preflight and portable model smoke checks passed; iOS 27 SDK gate failed; full iOS build and tests skipped. Verified job steps; later design documents are not runtime validation.
+
+## Commercial and offline review
+
+Source review identified an unresolved-vs-Free entitlement ambiguity, nonpersistent recent foods, hidden provider errors, assisted-search fan-out, rate-limit gaps and potential OFF non-mass serving scaling. These are pending remediation after the first baseline build and ownership decision, not completed fixes. No production entitlement, cache or sponsor code added. Detailed tier allocation remains proposed. See the three new specifications above.
