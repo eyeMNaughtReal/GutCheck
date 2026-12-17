@@ -1,7 +1,7 @@
 // SettingsView.swift
 // GutCheck
 //
-// Updated with Phase 2 Accessibility - February 23, 2026
+// GutCheck 2.0 adaptive settings presentation
 
 import SwiftUI
 
@@ -36,262 +36,145 @@ struct SettingsView: View {
         }
     }
 
+    @Environment(\.colorScheme) private var scheme
+    @State private var subscription = SubscriptionManager.shared
+
     var body: some View {
         List {
-                Section("Getting started") {
-                    Button { showWalkthrough = true } label: {
-                        Label("Explore GutCheck", systemImage: "book.circle")
-                    }
-                    Button { GutCheckFirstUseTip.resetAll() } label: {
-                        Label("Show contextual tips again", systemImage: "lightbulb")
-                    }
-                }
-                Section("Preferences") {
-                    NavigationLink(value: SettingsRoute.language) {
-                        HStack {
-                            Text("Language")
-                                .typography(Typography.body)
-                            Spacer()
-                            Text(settingsVM.language.displayName)
-                                .typography(Typography.body)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .accessibilityLabel("Language: \(settingsVM.language.displayName)")
-                    .accessibilityHint("Tap to change app language")
-                    
-                    NavigationLink(value: SettingsRoute.units) {
-                        HStack {
-                            Text("Units")
-                                .typography(Typography.body)
-                            Spacer()
-                            Text(settingsVM.unitOfMeasure.displayName)
-                                .typography(Typography.body)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .accessibilityLabel("Units: \(settingsVM.unitOfMeasure.displayName)")
-                    .accessibilityHint("Tap to change measurement units")
-
-                    NavigationLink(value: SettingsRoute.appearance) {
-                        HStack {
-                            Text("Appearance")
-                                .typography(Typography.body)
-                            Spacer()
-                            Text(settingsVM.colorScheme.displayName)
-                                .typography(Typography.body)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .accessibilityLabel("Appearance: \(settingsVM.colorScheme.displayName)")
-                    .accessibilityHint("Tap to change app appearance")
-                }
-                
-                if SubscriptionManager.shared.isConfigured {
-                    Section("Subscription") {
-                        NavigationLink("Manage subscription") { SubscriptionSettingsView() }
+            if subscription.isConfigured {
+                Section("Membership") {
+                    NavigationLink {
+                        SubscriptionSettingsView()
+                    } label: {
+                        GutCheckSettingsRow(
+                            icon: "sparkles", title: "Manage membership",
+                            detail: subscription.hasVerifiedSubscription
+                                ? "Active subscription" : "Review plans and purchase status"
+                        )
                     }
                 }
-                Section("Notifications") {
-                    NavigationLink(value: SettingsRoute.reminders) {
-                        HStack {
-                            Image(systemName: "bell.badge")
-                                .foregroundStyle(.orange)
-                                .accessibleDecorative()
-                            Text("Reminders")
-                                .typography(Typography.body)
-                        }
-                    }
-                    .accessibilityLabel("Reminders")
-                    .accessibilityHint("Tap to manage notification reminders")
+                .listRowBackground(GutCheckBrand.card(scheme))
+            }
+
+            Section("Personalization") {
+                NavigationLink(value: SettingsRoute.language) {
+                    GutCheckSettingsRow(icon: "globe", title: "Language", detail: settingsVM.language.displayName)
                 }
-
-                Section("Medications") {
-                    NavigationLink(value: SettingsRoute.medications) {
-                        HStack {
-                            Image(systemName: "pills.fill")
-                                .foregroundStyle(.purple)
-                                .accessibleDecorative()
-                            Text("My Medications")
-                                .typography(Typography.body)
-                            Spacer()
-                            Text("Manage your list")
-                                .typography(Typography.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .accessibilityLabel("My Medications")
-                    .accessibilityHint("Tap to add or edit your medications")
+                NavigationLink(value: SettingsRoute.units) {
+                    GutCheckSettingsRow(icon: "ruler", title: "Measurement units", detail: settingsVM.unitOfMeasure.displayName)
                 }
-
-                Section("Healthcare") {
-                    Button(action: { showAppleHealth = true }) {
-                        HStack {
-                            Image(systemName: "heart.fill")
-                                .foregroundStyle(.red)
-                                .accessibleDecorative()
-                            Text("Apple Health")
-                                .typography(Typography.body)
-                                .foregroundStyle(.primary)
-                            Spacer()
-                            Text(appleHealthStatusText)
-                                .typography(Typography.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .accessibilityLabel("Apple Health: \(appleHealthStatusText)")
-                    .accessibilityHint("Tap to manage Apple Health sync")
-
-                    NavigationLink(value: SettingsRoute.healthcareExport) {
-                        HStack {
-                            Image(systemName: "heart.text.square")
-                                .foregroundStyle(.blue)
-                                .accessibleDecorative()
-                            Text("Export Health Data")
-                                .typography(Typography.body)
-                            Spacer()
-                            Text("For Healthcare Professionals")
-                                .typography(Typography.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .accessibilityLabel("Export Health Data for Healthcare Professionals")
-                    .accessibilityHint("Tap to export your health data")
+                NavigationLink(value: SettingsRoute.appearance) {
+                    GutCheckSettingsRow(icon: "circle.lefthalf.filled", title: "Appearance", detail: settingsVM.colorScheme.displayName)
                 }
-                
-                Section("Privacy & Security") {
-                    NavigationLink("Online lookup permissions") { ExternalLookupSettingsView() }
-                    NavigationLink(value: SettingsRoute.privacyPolicy) {
-                        HStack {
-                            Image(systemName: "lock.shield")
-                                .foregroundStyle(.green)
-                                .accessibleDecorative()
-                            Text("Privacy Policy")
-                                .typography(Typography.body)
-                        }
-                    }
-                    .accessibilityLabel("Privacy Policy")
-                    .accessibilityHint("Tap to read the privacy policy")
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Privacy policy version " + PrivacyPolicyManager.shared.currentVersion)
-                            .font(.subheadline)
-                        Text(PrivacyPolicyManager.shared.needsPrivacyPolicyUpdate() ? "Review required" : "Current version accepted")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-
-                Section("About GutCheck") {
-                    NavigationLink("Methodology, sources and terms") { GutCheckMethodologyView() }
-                }
-
-                Section("Data & Storage") {
-                    NavigationLink(value: SettingsRoute.localStorage) {
-                        HStack {
-                            Image(systemName: "internaldrive")
-                                .foregroundStyle(.blue)
-                            Text("Local Storage")
-                            Spacer()
-                            Text("On-device storage")
-                                .typography(Typography.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                }
-
-                #if DEBUG
-                Section {
-                    Toggle(isOn: Bindable(settingsVM).testMealModeEnabled) {
-                        HStack {
-                            Image(systemName: "fork.knife.circle")
-                                .foregroundStyle(.mint)
-                                .accessibleDecorative()
-                            Text("Test Meal Mode")
-                                .typography(Typography.body)
-                        }
-                    }
-                    .accessibilityLabel("Test Meal Mode")
-                    .accessibilityHint("Toggle to enable sample meal data for testing")
-
-                    Toggle(isOn: Bindable(settingsVM).experimentalAIEnabled) {
-                        HStack {
-                            Image(systemName: "brain")
-                                .foregroundStyle(.purple)
-                                .accessibleDecorative()
-                            Text("Experimental AI Predictions")
-                                .typography(Typography.body)
-                        }
-                    }
-                    .accessibilityLabel("Experimental AI Predictions")
-                    .accessibilityHint("Toggle to enable experimental AI analysis features")
-
-                    Toggle(isOn: Bindable(settingsVM).showSyncDebugInfo) {
-                        HStack {
-                            Image(systemName: "ant.circle")
-                                .foregroundStyle(.orange)
-                                .accessibleDecorative()
-                            Text("Show Sync/Debug Info")
-                                .typography(Typography.body)
-                        }
-                    }
-                    .accessibilityLabel("Show Sync and Debug Info")
-                    .accessibilityHint("Toggle to display sync status and debug logs")
-
-                    NavigationLink(value: SettingsRoute.debugMenu) {
-                        HStack {
-                            Image(systemName: "ladybug")
-                                .foregroundStyle(.red)
-                                .accessibleDecorative()
-                            Text("Debug Menu")
-                                .typography(Typography.body)
-                        }
-                    }
-                    .accessibilityLabel("Debug Menu")
-                    .accessibilityHint("Tap to open the debug menu")
-                } header: {
-                    Label("Developer", systemImage: "hammer.fill")
-                }
-                #endif
-
-                Section("Your Data") {
-                    // There is no account and no server: this describes where
-                    // the data actually is, which is the thing a user opening
-                    // this section wants to know.
-                    HStack(spacing: 12) {
-                        Image(systemName: "iphone")
-                            .foregroundStyle(ColorTheme.primary)
-                            .frame(width: 20)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Stored on this device")
-                                .typography(Typography.subheadline)
-                                .fontWeight(.medium)
-                            Text("Journal records are stored locally. External lookups and shared exports are described in the privacy policy.")
-                                .typography(Typography.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                    }
-                    .padding(.vertical, 4)
-                    .accessibilityElement(children: .combine)
-                    .accessibilityLabel("Journal stored locally; review the privacy policy for lookups and exports")
-
-                    // Delete all data
-                    NavigationLink(value: SettingsRoute.deleteAccount) {
-                        HStack {
-                            Image(systemName: "trash")
-                                .foregroundStyle(.red)
-                            Text("Delete All Data")
-                            Spacer()
-                            Text("Permanent")
-                                .typography(Typography.caption)
-                                .foregroundStyle(.red)
-                        }
-                    }
+                NavigationLink(value: SettingsRoute.reminders) {
+                    GutCheckSettingsRow(icon: "bell", title: "Reminders", detail: "Manage notifications")
                 }
             }
+            .listRowBackground(GutCheckBrand.card(scheme))
+
+            Section("Health & journal") {
+                NavigationLink {
+                    DigestiveConditionProfileView()
+                } label: {
+                    GutCheckSettingsRow(icon: "heart.text.square", title: "Digestive health profile", detail: "Optional condition information")
+                }
+                NavigationLink {
+                    DietaryProfileView()
+                } label: {
+                    GutCheckSettingsRow(icon: "fork.knife", title: "Dietary restrictions", detail: "Record known restrictions")
+                }
+                NavigationLink(value: SettingsRoute.medications) {
+                    GutCheckSettingsRow(icon: "pills", title: "My medications", detail: "Manage your list")
+                }
+                Button {
+                    showAppleHealth = true
+                } label: {
+                    GutCheckSettingsRow(icon: "heart", title: "Apple Health", detail: appleHealthStatusText)
+                }
+                .accessibilityHint("Manage Apple Health permissions and sync")
+                NavigationLink(value: SettingsRoute.healthcareExport) {
+                    GutCheckSettingsRow(icon: "doc.text", title: "Healthcare reports & export", detail: "Review and share selected journal information")
+                }
+            }
+            .listRowBackground(GutCheckBrand.card(scheme))
+
+            Section("Privacy & data") {
+                GutCheckSettingsRow(icon: "iphone", title: "Stored on this device",
+                    detail: "Journal records are stored locally. External lookups and shared exports are described in the privacy policy.")
+                NavigationLink {
+                    ExternalLookupSettingsView()
+                } label: {
+                    GutCheckSettingsRow(icon: "shield", title: "Online lookup permissions", detail: "Choose which external providers are allowed")
+                }
+                NavigationLink(value: SettingsRoute.localStorage) {
+                    GutCheckSettingsRow(icon: "internaldrive", title: "Local storage", detail: "Review stored records and device storage")
+                }
+                NavigationLink(value: SettingsRoute.privacyPolicy) {
+                    GutCheckSettingsRow(icon: "lock.shield", title: "Privacy policy",
+                        detail: "Version " + PrivacyPolicyManager.shared.currentVersion + " · " +
+                            (PrivacyPolicyManager.shared.needsPrivacyPolicyUpdate() ? "Review required" : "Current version accepted"))
+                }
+                NavigationLink(value: SettingsRoute.deleteAccount) {
+                    GutCheckSettingsRow(icon: "trash", title: "Delete all data", detail: "Permanent; review before confirming", destructive: true)
+                }
+            }
+            .listRowBackground(GutCheckBrand.card(scheme))
+
+            Section("Help & about") {
+                Button { showWalkthrough = true } label: {
+                    GutCheckSettingsRow(icon: "book", title: "Explore GutCheck", detail: "Review the walkthrough")
+                }
+                Button { GutCheckFirstUseTip.resetAll() } label: {
+                    GutCheckSettingsRow(icon: "lightbulb", title: "Show contextual tips again")
+                }
+                NavigationLink {
+                    GutCheckMethodologyView()
+                } label: {
+                    GutCheckSettingsRow(icon: "info.circle", title: "Methodology, sources & terms", detail: "How observations work and how to contact support")
+                }
+            }
+            .listRowBackground(GutCheckBrand.card(scheme))
+
+            #if DEBUG
+            Section {
+                Toggle(isOn: Bindable(settingsVM).testMealModeEnabled) {
+                    GutCheckSettingsRow(icon: "fork.knife.circle", title: "Test Meal Mode")
+                }
+                Toggle(isOn: Bindable(settingsVM).experimentalAIEnabled) {
+                    GutCheckSettingsRow(icon: "brain", title: "Experimental AI Predictions")
+                }
+                Toggle(isOn: Bindable(settingsVM).showSyncDebugInfo) {
+                    GutCheckSettingsRow(icon: "ant.circle", title: "Show Sync/Debug Info")
+                }
+                NavigationLink(value: SettingsRoute.debugMenu) {
+                    GutCheckSettingsRow(icon: "ladybug", title: "Debug Menu")
+                }
+            } header: {
+                Text("Developer testing")
+            } footer: {
+                Text("Debug build only. Membership simulation is not yet integrated.")
+            }
+            .listRowBackground(GutCheckBrand.card(scheme))
+            #endif
+
+            Section {
+                VStack(spacing: 5) {
+                    Text("GutCheck").font(.headline)
+                    Text("A little better, together.").font(.subheadline)
+                    Text("Version " + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"))
+                        .font(.caption)
+                }
+                .foregroundStyle(GutCheckBrand.link(scheme))
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+                .accessibilityElement(children: .combine)
+            }
+            .listRowBackground(Color.clear)
+        }
+        .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
-        .background(ColorTheme.background)
+        .background(GutCheckBrand.background(scheme))
+        .tint(GutCheckBrand.link(scheme))
         .navigationTitle("Settings")
         .navigationDestination(for: SettingsRoute.self) { route in
             SettingsRoute.destinationView(for: route)
@@ -302,14 +185,9 @@ struct SettingsView: View {
                     HapticManager.shared.light()
                     dismiss()
                 }
-                .accessibleButton(
-                    label: "Close",
-                    hint: "Close settings"
-                )
+                .accessibleButton(label: "Close", hint: "Close settings")
             }
         }
-        // Recomputed on dismiss so granting access inside the sheet is
-        // reflected on the row behind it rather than going stale.
         .fullScreenCover(isPresented: $showWalkthrough) {
             GutCheckWalkthrough { showWalkthrough = false }
         }
@@ -326,8 +204,44 @@ struct SettingsView: View {
     }
 }
 
+/// One adaptive, readable row treatment for Settings. Native controls retain
+/// their own navigation, button and toggle accessibility traits.
+private struct GutCheckSettingsRow: View {
+    @Environment(\.colorScheme) private var scheme
+    let icon: String
+    let title: String
+    var detail: String? = nil
+    var destructive = false
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 12) {
+            Image(systemName: icon)
+                .font(.body.weight(.medium))
+                .foregroundStyle(destructive ? ColorTheme.error : GutCheckBrand.link(scheme))
+                .frame(width: 36, height: 36)
+                .background(GutCheckBrand.lavender.opacity(0.14), in: RoundedRectangle(cornerRadius: 10))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(destructive ? ColorTheme.error : GutCheckBrand.text(scheme))
+                if let detail {
+                    Text(detail)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .frame(minHeight: 44, alignment: .leading)
+        .contentShape(Rectangle())
+    }
+}
+
 struct LanguageSelectionView: View {
     @Environment(SettingsViewModel.self) var settingsVM
+    @Environment(\.colorScheme) private var scheme
     var body: some View {
         List {
             ForEach(AppLanguage.allCases, id: \ .self) { lang in
@@ -355,12 +269,17 @@ struct LanguageSelectionView: View {
                 .accessibilityHint("Tap to select \(lang.displayName)")
             }
         }
+        .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
+        .background(GutCheckBrand.background(scheme))
+        .tint(GutCheckBrand.link(scheme))
         .navigationTitle("Language")
     }
 }
 
 struct UnitSelectionView: View {
     @Environment(SettingsViewModel.self) var settingsVM
+    @Environment(\.colorScheme) private var scheme
     var body: some View {
         List {
             ForEach(UnitSystem.allCases, id: \ .self) { unit in
@@ -388,12 +307,17 @@ struct UnitSelectionView: View {
                 .accessibilityHint("Tap to select \(unit.displayName)")
             }
         }
+        .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
+        .background(GutCheckBrand.background(scheme))
+        .tint(GutCheckBrand.link(scheme))
         .navigationTitle("Units")
     }
 }
 
 struct AppearanceSelectionView: View {
     @Environment(SettingsViewModel.self) var settingsVM
+    @Environment(\.colorScheme) private var scheme
     var body: some View {
         List {
             ForEach(AppColorScheme.allCases, id: \ .self) { scheme in
@@ -421,6 +345,10 @@ struct AppearanceSelectionView: View {
                 .accessibilityHint("Tap to select \(scheme.displayName)")
             }
         }
+        .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
+        .background(GutCheckBrand.background(scheme))
+        .tint(GutCheckBrand.link(scheme))
         .navigationTitle("Appearance")
     }
 }
