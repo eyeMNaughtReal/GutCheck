@@ -7,6 +7,8 @@ struct NutrientIntakeView: View {
     @State private var unavailable = false
     @State private var showAll = false
     @State private var completedDays = 0
+    @State private var topics: [RestrictionNutrientTopic] = []
+    @State private var restrictionsUnavailable = false
 
     private var totals: [RecordedNutrientTotal] {
         NutrientIntakeCalculator.totals(meals: meals)
@@ -32,6 +34,32 @@ struct NutrientIntakeView: View {
                     .pickerStyle(.segmented)
                     Text("Previous completed calendar days, excluding today.")
                         .font(.caption)
+                }
+                if restrictionsUnavailable {
+                    GutCheckWellnessCard { Text("Dietary profile unavailable. Nutrient observations do not include restriction-specific guidance.") }
+                }
+                ForEach(topics) { topic in
+                    GutCheckWellnessCard {
+                        Text(topic.restrictionName).font(.headline)
+                        Text(topic.note).font(.subheadline)
+                        if !loading && !unavailable {
+                            ForEach(totals.filter { topic.nutrients.contains($0.nutrient) }) { row in
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(row.nutrient.rawValue).font(.subheadline.weight(.medium))
+                                    if let average = row.averageOnDaysWithValues {
+                                        Text("Recorded average: \(average.formatted(.number.precision(.significantDigits(1...4)))) \(row.nutrient.unit) on days with values")
+                                    } else {
+                                        Text("No usable nutrient amount recorded")
+                                    }
+                                    Text("\(row.itemsWithValues)/\(row.itemCount) food items with values").font(.caption)
+                                }
+                                .font(.subheadline)
+                            }
+                        }
+                        if let url = URL(string: topic.sourceURL) {
+                            Link("Read nutrient guidance", destination: url).frame(minHeight: 44)
+                        }
+                    }
                 }
                 if loading {
                     ProgressView("Loading recorded nutrition")
@@ -98,6 +126,8 @@ struct NutrientIntakeView: View {
         loading = true
         unavailable = false
         meals = []
+        topics = []
+        restrictionsUnavailable = false
         let calendar = Calendar.current
         let end = calendar.startOfDay(for: Date.now)
         guard let start = calendar.date(byAdding: .day, value: -period, to: end) else {
@@ -106,6 +136,12 @@ struct NutrientIntakeView: View {
             return
         }
         let profile = LocalUserService.currentProfileId
+        do {
+            let restrictions = try LocalStorageService.shared.readPrivateData(type: "dietaryProfile", id: profile, as: [DietaryRestriction].self) ?? []
+            topics = RestrictionNutrientReview.topics(for: restrictions)
+        } catch {
+            restrictionsUnavailable = true
+        }
         do {
             let result = try await MealRepository.shared.fetchMealsForDateRange(
                 startDate: start, endDate: end, userId: profile)
