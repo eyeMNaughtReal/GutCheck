@@ -77,7 +77,6 @@ enum AIInsightSeverity {
     
     /// In-flight on-device narration of `aiInsightSummary`, cancelled when the
     /// selected date changes so a stale reply can't land on the new day's data.
-    private var narrationTask: Task<Void, Never>?
 
     /// Authentication service for getting current user ID
     private var userService: LocalUserService?
@@ -235,58 +234,10 @@ enum AIInsightSeverity {
         if todaysSymptoms.contains(where: { $0.painLevel == .severe }) {
             triggerAlerts.append("Severe pain recorded. Seek medical advice; seek urgent care if severe or persistent.")
         }
-        narrationTask?.cancel()
         aiInsightSummary = "\(todaysMeals.count) meal entries and \(todaysSymptoms.count) bowel entries recorded for this day. Review independent digestive symptoms in Journal. Missing reports do not establish a symptom-free day."
         aiInsightSeverity = .neutral
     }
 
-    /// Rewrites `aiInsightSummary` in natural prose using the on-device model.
-    ///
-    /// Fire-and-forget: the deterministic string is already on screen, and this
-    /// replaces it a beat later if the model produces something. Nothing waits
-    /// on it and nothing breaks when it fails.
-    private func narrateAIInsight(fallback: String) {
-        // Cancel any in-flight narration first. The user can page through dates
-        // faster than the model responds, and a late reply from a previous date
-        // would otherwise overwrite the current one.
-        narrationTask?.cancel()
-
-        // Previews and tests keep the deterministic wording.
-        guard !isPreview else { return }
-
-        let painLevels = todaysSymptoms.map { $0.painLevel.rawValue }
-        let peakPain = painLevels.max().flatMap { PainLevel(rawValue: $0) }
-        // Unwrapped inside the closure so `.none` reads as PainLevel.none
-        // rather than Optional.none.
-        let peakPainDescription: String? = peakPain.flatMap { level -> String? in
-            switch level {
-            case .none: nil
-            case .mild: "mild"
-            case .moderate: "moderate"
-            case .severe: "severe"
-            }
-        }
-
-        let facts = InsightFacts(
-            mealCount: todaysMeals.count,
-            symptomCount: todaysSymptoms.count,
-            peakPainDescription: peakPainDescription,
-            // Left empty on purpose. A food only belongs here once
-            // PatternRecognitionService has actually correlated it; the
-            // "last meal eaten" heuristic this view model uses elsewhere is not
-            // a measured association and must not be narrated as one.
-            flaggedFoods: [],
-            averageOnsetHours: nil
-        )
-
-        narrationTask = Task { @MainActor [weak self] in
-            guard InsightNarrationService.shared.isAvailable else { return }
-            let narrated = await InsightNarrationService.shared.narrate(facts, fallback: fallback)
-            guard !Task.isCancelled else { return }
-            self?.aiInsightSummary = narrated
-        }
-    }
-    
     // MARK: - Preview Support
     
     private func loadPreviewData() {
