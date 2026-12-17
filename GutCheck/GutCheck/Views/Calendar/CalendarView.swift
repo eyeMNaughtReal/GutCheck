@@ -25,11 +25,16 @@ struct CalendarView: View {
     @State private var showNutritionDetail = false
     @State private var journalFilter: JournalFilter = .all
     @State private var journalDoses: [MedicationDoseLog] = []
+    @State private var wellnessStore = WellnessJournalStore.shared
+    @State private var wellness = WellnessJournal()
+    @State private var wellnessUnavailable = false
+    @State private var symptomToEdit: GeneralSymptomEntry?
+    @State private var checkInToEdit: DailyWellnessEntry?
     @State private var doseLoadFailed = false
     @State private var dosesLoading = true
 
     private enum JournalFilter: String, CaseIterable {
-        case all = "All", meals = "Meals", symptoms = "Symptoms", medications = "Meds"
+        case all = "All", meals = "Meals", symptoms = "Bowel", wellness = "Wellness", medications = "Meds"
     }
 
     let selectedTab: Tab?
@@ -69,6 +74,11 @@ struct CalendarView: View {
                         message: "Choose a date or filter to see meals, bowel and symptom entries, and recorded medication doses.", icon: "book.closed")
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
+                }
+                if selectedTab == nil && journalFilter == .wellness {
+                    if wellnessUnavailable { Text("Wellness history could not be loaded.") }
+                    else if wellnessEntries.isEmpty { Text("No digestive symptoms or daily check-ins recorded for this date.") }
+                    else { ForEach(wellnessEntries) { entry in wellnessRow(entry) } }
                 }
                 if selectedTab == nil && journalFilter == .medications {
                     if dosesLoading { ProgressView() }
@@ -279,12 +289,18 @@ struct CalendarView: View {
             viewModel.loadSymptoms()
         }
         .task(id: viewModel.selectedDate) {
+            loadWellness()
             await loadJournalDoses()
         }
         .task(id: refreshManager.refreshToken) {
+            loadWellness()
             await loadJournalDoses()
         }
+        .onChange(of: wellnessStore.revision) { _, _ in loadWellness() }
+        .sheet(item: $symptomToEdit) { WellnessEntryView(mode: .symptom, symptom: $0) }
+        .sheet(item: $checkInToEdit) { WellnessEntryView(mode: .checkIn, checkIn: $0) }
         .refreshable {
+            loadWellness()
             await loadJournalDoses()
             viewModel.loadMeals()
             viewModel.loadSymptoms()
@@ -310,16 +326,31 @@ struct CalendarView: View {
         dosesLoading = false
     }
 
+    private func loadWellness() {
+        guard selectedTab == nil else { return }
+        do {
+            wellness = try wellnessStore.load()
+            wellnessUnavailable = false
+        } catch {
+            wellness = WellnessJournal()
+            wellnessUnavailable = true
+        }
+    }
+
     private enum JournalEntry: Identifiable {
         case meal(Meal)
         case symptom(Symptom)
         case dose(MedicationDoseLog)
+        case general(GeneralSymptomEntry)
+        case checkIn(DailyWellnessEntry)
 
         var id: String {
             switch self {
             case .meal(let meal): return "meal-\(meal.id)"
             case .symptom(let symptom): return "symptom-\(symptom.id)"
             case .dose(let dose): return "dose-\(dose.id)"
+            case .general(let entry): return "general-\(entry.id)"
+            case .checkIn(let entry): return "checkin-\(entry.id)"
             }
         }
 
@@ -328,18 +359,29 @@ struct CalendarView: View {
             case .meal(let meal): return meal.date
             case .symptom(let symptom): return symptom.date
             case .dose(let dose): return dose.dateTaken
+            case .general(let entry): return entry.date
+            case .checkIn(let entry): return entry.date
             }
         }
     }
 
+    private var wellnessEntries: [JournalEntry] {
+        let day = viewModel.selectedDate
+        let calendar = Calendar.current
+        return (wellness.symptoms.filter { calendar.isDate($0.date, inSameDayAs: day) }.map(JournalEntry.general) +
+                wellness.checkIns.filter { calendar.isDate($0.date, inSameDayAs: day) }.map(JournalEntry.checkIn))
+            .sorted { $0.date == $1.date ? $0.id < $1.id : $0.date > $1.date }
+    }
+
     private var journalEntries: [JournalEntry] {
-        (viewModel.meals.map(JournalEntry.meal) + viewModel.symptoms.map(JournalEntry.symptom) + journalDoses.map(JournalEntry.dose))
+        (viewModel.meals.map(JournalEntry.meal) + viewModel.symptoms.map(JournalEntry.symptom) + journalDoses.map(JournalEntry.dose) + wellnessEntries)
             .sorted { $0.date == $1.date ? $0.id < $1.id : $0.date > $1.date }
     }
 
     @ViewBuilder
     private var journalTimeline: some View {
         if doseLoadFailed { Text("Medication history unavailable; other entries may still be shown.") }
+        if wellnessUnavailable { Text("Wellness history unavailable; other entries may still be shown.") }
         if viewModel.isLoadingMeals || viewModel.isLoadingSymptoms || dosesLoading {
             ProgressView().accessibilityLabel("Loading journal")
         } else if journalEntries.isEmpty {
@@ -354,6 +396,8 @@ struct CalendarView: View {
                     }
                 case .dose(let dose):
                     DoseCalendarRow(dose: dose)
+                case .general, .checkIn:
+                    wellnessRow(entry)
                 case .symptom(let symptom):
                     SymptomCalendarRow(symptom: symptom) {
                         router.viewSymptomDetails(id: symptom.id)
@@ -363,11 +407,36 @@ struct CalendarView: View {
         }
     }
 
+    @ViewBuilder
+    private func wellnessRow(_ entry: JournalEntry) -> some View {
+        switch entry {
+        case .general(let symptom):
+            Button { symptomToEdit = symptom } label: {
+                VStack(alignment: .leading, spacing: 4) {
+                    Label(symptom.kind.rawValue, systemImage: "waveform.path").font(.headline)
+                    Text("Severity \(symptom.severity)/10 · \(symptom.date.formatted(date: .omitted, time: .shortened))").font(.subheadline)
+                    if !symptom.notes.isEmpty { Text(symptom.notes).font(.caption) }
+                }
+            }
+            .buttonStyle(.plain)
+        case .checkIn(let checkIn):
+            Button { checkInToEdit = checkIn } label: {
+                VStack(alignment: .leading, spacing: 4) {
+                    Label("Daily wellness check-in", systemImage: "heart.circle").font(.headline)
+                    Text("Digestive discomfort \(checkIn.discomfort)/10").font(.subheadline)
+                    if !checkIn.notes.isEmpty { Text(checkIn.notes).font(.caption) }
+                }
+            }
+            .buttonStyle(.plain)
+        default: EmptyView()
+        }
+    }
+
     private var title: String {
         switch selectedTab {
         case .meals: return "Meals"
         case .symptoms: return "Symptoms"
-        default: return "Calendar"
+        default: return "Journal"
         }
     }
 }
