@@ -350,7 +350,7 @@ private struct GutCheckNutritionHub: View {
                             }
                         }
                     }
-                    Text("Inferred ingredients are not laboratory measurements. Shared ingredients and incomplete reporting can obscure the cause. Do not use these observations to diagnose an allergy, start a restrictive diet, or challenge a known allergen.")
+                    Text("Icons are compact structural schematics, not atomic-coordinate models. Inferred ingredients are not laboratory measurements. Shared ingredients and incomplete reporting can obscure the cause. Do not use these observations to diagnose an allergy, start a restrictive diet, or challenge a known allergen.")
                         .font(.footnote)
                 }
                 GutCheckWellnessCard {
