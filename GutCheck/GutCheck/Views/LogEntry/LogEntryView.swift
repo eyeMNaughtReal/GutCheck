@@ -3,6 +3,7 @@ import SwiftUI
 struct LogEntryView: View {
     @Environment(AppRouter.self) var router
     @Environment(\.colorScheme) private var scheme
+    @State private var showingDose = false
 
     var body: some View {
         ScrollView {
@@ -29,6 +30,13 @@ struct LogEntryView: View {
                     .buttonStyle(GutCheckPrimaryButtonStyle())
                     Text("Record digestive symptoms and stool details.")
                         .font(.subheadline)
+                    Divider()
+                    Button { showingDose = true } label: {
+                        Label("Medication dose", systemImage: "pills.fill")
+                    }
+                    .buttonStyle(GutCheckPrimaryButtonStyle())
+                    Text("Record a dose you actually took.")
+                        .font(.subheadline)
                 }
                 Button("Cancel") { router.dismissSheet() }
                     .frame(maxWidth: .infinity, minHeight: 44)
@@ -38,6 +46,7 @@ struct LogEntryView: View {
             .foregroundStyle(GutCheckBrand.text(scheme))
         }
         .background(GutCheckBrand.background(scheme))
+        .sheet(isPresented: $showingDose) { LogMedicationDoseView() }
     }
 }
 
