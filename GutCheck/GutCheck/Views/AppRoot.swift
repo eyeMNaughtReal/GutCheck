@@ -89,6 +89,11 @@ struct AppRoot: View {
                 showWalkthrough = true
             }
         }
+        .onChange(of: router.activeSheet == nil) { _, sheetClosed in
+            if sheetClosed && walkthroughVersion < GutCheckWalkthrough.version {
+                showWalkthrough = true
+            }
+        }
         .fullScreenCover(isPresented: $showWalkthrough) {
             GutCheckWalkthrough {
                 walkthroughVersion = GutCheckWalkthrough.version
@@ -108,6 +113,8 @@ private struct GutCheckLogHub: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text("Every entry helps you understand your body.")
+                GutCheckFirstUseTip(id: "log", title: "Record what actually happened",
+                    message: "Choose the type of entry, confirm amounts and timing, and add notes when helpful.")
                 GutCheckWellnessCard {
                     Button {
                         router.startMealLogging()
@@ -163,6 +170,8 @@ private struct GutCheckNutritionHub: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                GutCheckFirstUseTip(id: "nutrition", title: "Start with your known restrictions",
+                    message: "Add allergies, intolerances and preferences to My food profile. Molecular observations are separate from confirmed restrictions.", icon: "leaf")
                 GutCheckWellnessCard {
                     Text("Find what works for your body")
                         .font(.title2.weight(.semibold))
