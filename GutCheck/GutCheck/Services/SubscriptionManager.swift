@@ -18,8 +18,9 @@ import StoreKit
 
     private init() {
         let configured = Bundle.main.object(forInfoDictionaryKey: "GutCheckSubscriptionProductIDs") as? [String] ?? []
-        productIDs = Set(configured.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.isEmpty })
+        let enabled = Bundle.main.object(forInfoDictionaryKey: "GutCheckEnableSubscriptions") as? Bool == true
+        productIDs = enabled ? Set(configured.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }) : []
     }
 
     var isConfigured: Bool { !productIDs.isEmpty }
