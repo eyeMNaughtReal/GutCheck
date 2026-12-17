@@ -9,6 +9,7 @@ import Foundation
 @MainActor
 @Observable class FoodSearchService: HasLoadingState {
     var results: [FoodSearchResult] = []
+    private var searchGeneration = UUID()
 
     let loadingState = LoadingStateManager()
 
@@ -16,22 +17,28 @@ import Foundation
     private let openFoodFactsService = OpenFoodFactsService.shared
 
     func searchFoods(query: String) async {
+        searchGeneration = UUID()
+        let generation = searchGeneration
         results = []
         loadingState.startLoading()
 
         do {
-            try await performSearch(query: query)
+            let found = try await performSearch(query: query)
+            guard generation == searchGeneration else { return }
+            try Task.checkCancellation()
+            results = found
             loadingState.clearError()
         } catch {
             #if DEBUG
             #endif
-            loadingState.setError(error.localizedDescription)
+            guard generation == searchGeneration else { return }
+            if !Task.isCancelled { loadingState.setError(error.localizedDescription) }
         }
 
         loadingState.stopLoading()
     }
 
-    private func performSearch(query: String) async throws {
+    private func performSearch(query: String) async throws -> [FoodSearchResult] {
         #if DEBUG
         #endif
 
@@ -49,7 +56,8 @@ import Foundation
 
         // Keep provider records distinct. Equal product names do not prove
         // identical formulation or justify mixing ingredient/nutrient fields.
-        let combined = usda + off
+        try Task.checkCancellation()
+        let combined = (ExternalLookupProvider.usda.isAllowed() ? usda : []) + (ExternalLookupProvider.openFoodFacts.isAllowed() ? off : [])
 
         guard !combined.isEmpty else {
             throw FoodSearchError.noResults
@@ -63,7 +71,7 @@ import Foundation
         }
 
         // Sort by nutrition data completeness
-        results = deduplicated.sorted {
+        return deduplicated.sorted {
             calculateNutritionCompletenessScore($0) > calculateNutritionCompletenessScore($1)
         }
 
