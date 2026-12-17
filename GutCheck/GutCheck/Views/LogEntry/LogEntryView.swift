@@ -2,37 +2,42 @@ import SwiftUI
 
 struct LogEntryView: View {
     @Environment(AppRouter.self) var router
-    
+    @Environment(\.colorScheme) private var scheme
+
     var body: some View {
-        VStack(spacing: 40) {
-            Text("What would you like to log?")
-                .typography(Typography.title)
-                .fontWeight(.bold)
-            
-            HStack(spacing: 30) {
-                LogOptionButton(
-                    title: "Meal",
-                    icon: "fork.knife",
-                    color: .blue
-                ) {
-                    router.startMealLogging()
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("What would you like to log?")
+                    .font(.title2.bold())
+                Text("Every entry helps you understand your body.")
+                    .font(.body)
+                GutCheckWellnessCard {
+                    Button {
+                        router.startMealLogging()
+                    } label: {
+                        Label("Food and drink", systemImage: "fork.knife")
+                    }
+                    .buttonStyle(GutCheckPrimaryButtonStyle())
+                    Text("Record a meal, snack or beverage.")
+                        .font(.subheadline)
+                    Divider()
+                    Button {
+                        router.startSymptomLogging()
+                    } label: {
+                        Label("Symptoms and bowel movements", systemImage: "heart.text.square")
+                    }
+                    .buttonStyle(GutCheckPrimaryButtonStyle())
+                    Text("Record digestive symptoms and stool details.")
+                        .font(.subheadline)
                 }
-                
-                LogOptionButton(
-                    title: "Symptom",
-                    icon: "heart.text.square",
-                    color: .purple
-                ) {
-                    router.startSymptomLogging()
-                }
+                Button("Cancel") { router.dismissSheet() }
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .foregroundStyle(GutCheckBrand.link(scheme))
             }
-            
-            Button("Cancel") {
-                router.dismissSheet()
-            }
-            .padding(.top, 20)
+            .padding()
+            .foregroundStyle(GutCheckBrand.text(scheme))
         }
-        .padding()
+        .background(GutCheckBrand.background(scheme))
     }
 }
 
