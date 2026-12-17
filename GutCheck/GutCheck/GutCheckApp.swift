@@ -114,6 +114,7 @@ struct GutCheckApp: App {
                     try? HealthDataFileProtection.protectExistingDirectory(documents.appendingPathComponent("PrivateData", isDirectory: true))
                     try? HealthDataFileProtection.protectExistingDirectory(documents.appendingPathComponent("ProfileImages", isDirectory: true))
                 }
+                SpotlightIndexingService.shared.removeAllItems()
                 await LegacyStoreMigrator.shared.migrateIfNeeded()
                 isMigrationComplete = true
                 await SubscriptionManager.shared.start()
