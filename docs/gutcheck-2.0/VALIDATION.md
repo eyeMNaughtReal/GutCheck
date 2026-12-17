@@ -1,5 +1,20 @@
 # GutCheck 2.0 validation gate
 
+## Current evidence standard — final source pass
+
+Prior standalone compiler claims in this document are historical notes, not independently confirmed execution records unless reproduced or supported by actual CI logs. Do not count them as verified release tests. This supersedes earlier unsupported claims of exact-file standalone compilation; the verified evidence below is the basis for the current handoff.
+
+- GitHub Actions run [50123453030](https://github.com/eyeMNaughtReal/GutCheck/actions/runs/50123453030), commit 11592f90db836f8d08913a2b03cc0479f954a8be: portable model smoke checks succeeded; required iOS 27 SDK gate failed; full build and unit tests skipped. Verified job 154551437507 step results through GitHub.
+- Independently executed Swift 6.2.1 on Linux with the exact committed ExternalLookupConsent.swift and LookupConsentSmokeTests.swift (git hash-object 7645c1574ebe799901098bd575bc08c8d9d8bfe7 and 90447199648549a35e9657787dfbfdd149d173ee). Compile and run succeeded: default denial, independent choices, individual revocation, revoke-all.
+- No Xcode or Apple SDK available in the local audit environment. Direct repository clone unavailable; source files inspected through GitHub. No full checkout syntax or type check, iOS compile, UI, archive, device or migration validation was performed here.
+- Privacy source preflight is now wired into local test-ios.sh and CI before the SDK gate. Subsequent run results still need verification. Passing this script is not privacy certification.
+- Export erasure-generation checks now invalidate pending reports even when the local owner identifier is stable. Test erase during authentication, collection and share presentation, and cancellation. Already-shared copies cannot be recalled.
+- Project inspection confirms iOS 27 deployment target, Swift 5 language mode and no configured subscription keys in the checked project/Info.plist. Verify compiled Release entitlements, debug-feature exclusion, privacy manifest resource inclusion, HealthKit signing, and disabled subscriptions in the actual archive. No name or bundle ID change.
+
+Stop new major feature additions until the first Xcode build. Use synthetic data and a disposable simulator, and retain the existing real journal and local Secrets.swift.
+
+---
+
 Work remains isolated on `gutcheck-2.0`. Do not merge into main, ship to TestFlight, downgrade the deployment target, or use a production health-data store for validation before completing this gate.
 
 ## Verification performed
