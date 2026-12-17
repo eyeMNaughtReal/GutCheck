@@ -1,4 +1,8 @@
 # 🎯 Accessibility Implementation Checklist - GutCheck App
+
+> **Historical document — superseded for GutCheck 2.0 (December 17, 2026).** Use [REVIEW_AND_ACCESSIBILITY.md](gutcheck-2.0/REVIEW_AND_ACCESSIBILITY.md) for current accessibility gates. Previous results and compliance wording below do not establish accessibility of the 2.0 build.
+>
+> Content below is preserved as development history, not a current specification.
 **Created:** February 23, 2026  
 **Goal:** Make GutCheck fully accessible and compliant with WCAG 2.1 Level AA  
 **Target Completion:** 3-5 days
