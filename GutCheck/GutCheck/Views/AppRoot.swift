@@ -15,9 +15,9 @@ struct AppRoot: View {
                     }
                 }
 
-                SwiftUI.Tab("Meals", systemImage: "fork.knife", value: GutCheck.Tab.meals) {
+                SwiftUI.Tab("Journal", systemImage: "book.closed", value: GutCheck.Tab.meals) {
                     NavigationStack(path: $router.mealsPath) {
-                        CalendarView(selectedTab: .meals)
+                        CalendarView()
                             .withAppNavigationDestinations(router: router, refreshManager: refreshManager)
                     }
                 }
