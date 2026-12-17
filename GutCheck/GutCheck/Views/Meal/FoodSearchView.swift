@@ -11,6 +11,9 @@ struct FoodSearchView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var networkMonitor = NetworkMonitor.shared
     @State private var viewModel = FoodSearchViewModel()
+    @AppStorage(ExternalLookupProvider.usda.preferenceKey) private var usdaAllowed = false
+    @AppStorage(ExternalLookupProvider.openFoodFacts.preferenceKey) private var offAllowed = false
+    private var lookupAllowed: Bool { usdaAllowed || offAllowed }
     @State private var navigationPath = NavigationPath()
     @State private var selectedFoodItem: FoodItem?
     var onSelect: ((FoodItem) -> Void)?
@@ -29,7 +32,7 @@ struct FoodSearchView: View {
                             .textFieldStyle(RoundedBorderTextFieldStyle())
                             .typography(Typography.body)
                             .onSubmit {
-                                guard networkMonitor.isConnected else { return }
+                                guard networkMonitor.isConnected, lookupAllowed else { return }
                                 HapticManager.shared.light()
                                 viewModel.search()
                             }
@@ -53,7 +56,7 @@ struct FoodSearchView: View {
                             .background(ColorTheme.accent)
                             .clipShape(.rect(cornerRadius: 8))
                         }
-                        .disabled(viewModel.searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !networkMonitor.isConnected)
+                        .disabled(viewModel.searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !networkMonitor.isConnected || !lookupAllowed || viewModel.isSearching)
                         .accessibleButton(
                             label: "Search",
                             hint: viewModel.searchQuery.isEmpty 
@@ -69,9 +72,7 @@ struct FoodSearchView: View {
                             Spacer()
                             Button("Clear") {
                                 HapticManager.shared.light()
-                                viewModel.searchQuery = ""
-                                viewModel.searchResults = []
-                                viewModel.hasSearched = false
+                                viewModel.clearSearch()
                                 AccessibilityAnnouncement.announce("Search cleared")
                             }
                             .typography(Typography.caption)
@@ -86,7 +87,7 @@ struct FoodSearchView: View {
                 }
                 .padding()
 
-                Text("Search terms are sent to USDA FoodData Central and Open Food Facts. Avoid personal or medical details. You can log foods manually instead.")
+                Text("Search terms are sent only to enabled food data providers. Avoid personal or medical details. You can log foods manually instead.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .padding(.horizontal)
@@ -96,7 +97,16 @@ struct FoodSearchView: View {
                     .padding(.horizontal)
                     .padding(.bottom, 8)
                 // Results or suggestions
-                if !networkMonitor.isConnected {
+                if !lookupAllowed {
+                    VStack(spacing: 12) {
+                        Text("Online food search is off").font(.headline)
+                        Text("Enable a provider above, or add a food without sending anything to a database.").font(.subheadline)
+                            .multilineTextAlignment(.center)
+                        Button("Add Custom Food") {
+                            selectedFoodItem = FoodItem(name: viewModel.searchQuery.isEmpty ? "Custom Food" : viewModel.searchQuery, quantity: "1 serving", nutrition: NutritionInfo())
+                        }.buttonStyle(.borderedProminent)
+                    }.padding().frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else if !networkMonitor.isConnected {
                     offlineView
                 } else if viewModel.isSearching {
                     loadingView
@@ -144,6 +154,9 @@ struct FoodSearchView: View {
             .onAppear {
                 viewModel.loadRecentItems()
             }
+            .onChange(of: usdaAllowed) { _, _ in viewModel.cancelSearch() }
+            .onChange(of: offAllowed) { _, _ in viewModel.cancelSearch() }
+            .onDisappear { viewModel.cancelSearch() }
         }
         .sheet(item: $selectedFoodItem) { foodItem in
             UnifiedFoodDetailView(
@@ -231,7 +244,7 @@ struct FoodSearchView: View {
                 .typography(Typography.headline)
                 .foregroundStyle(ColorTheme.primaryText)
             
-            Text("Try searching with different keywords")
+            Text(viewModel.searchError ?? "Try searching with different keywords")
                 .typography(Typography.subheadline)
                 .foregroundStyle(ColorTheme.secondaryText)
                 .multilineTextAlignment(.center)
