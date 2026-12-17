@@ -14,6 +14,7 @@ struct LocalStorageSettingsView: View {
     @Environment(SwiftDataStack.self) private var stack
 
     @State private var showingClearDataAlert = false
+    @State private var showingEraseError = false
     @State private var storeSize: String = "Calculating…"
     @State private var recordCounts: RecordCounts?
 
@@ -99,16 +100,23 @@ struct LocalStorageSettingsView: View {
             Button("Cancel", role: .cancel) { }
             Button("Erase", role: .destructive) {
                 Task {
-                    try? await LocalUserService.shared.deleteAllLocalData()
+                    do {
+                        try await LocalUserService.shared.deleteAllLocalData()
+                    } catch {
+                        showingEraseError = true
+                    }
                     await refreshStats()
                 }
             }
         } message: {
             // The old copy promised the data was still in the cloud. It isn't —
             // this is the only copy, so the warning has to say so.
-            Text("This permanently removes every meal, symptom and medication "
-                 + "recorded on this device. There is no cloud backup, so this "
-                 + "cannot be undone. Export your data first if you want to keep it.")
+            Text("This removes GutCheck’s local journal and profile. It cannot be undone. Export selected information first if needed. Copies already shared, older backups and records held by Apple Health or other services are not erased here.")
+        }
+        .alert("Could not complete deletion", isPresented: $showingEraseError) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Some data may already have been removed. Retry erasing local data or contact support.")
         }
     }
 
