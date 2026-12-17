@@ -257,6 +257,33 @@ private struct GutCheckNutritionHub: View {
                         .font(.footnote)
                 }
                 GutCheckWellnessCard {
+                    Text("Portion observations").font(.headline)
+                    Text("Compare smaller and larger recorded amounts of the same food, not measured compound doses.")
+                        .font(.subheadline)
+                    if viewModel.isLoading {
+                        ProgressView()
+                    } else if viewModel.error != nil {
+                        Text("Portion observations could not be loaded.")
+                    } else if viewModel.portionEvidence.isEmpty {
+                        Text("At least three meals in each portion group with recorded weights are needed.")
+                    } else {
+                        ForEach(Array(viewModel.portionEvidence.prefix(6))) { evidence in
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text(evidence.foodName.capitalized).font(.headline)
+                                portionRow("Smaller recorded amounts", group: evidence.smaller)
+                                portionRow("Larger recorded amounts", group: evidence.larger)
+                                if evidence.excludedMissingWeightCount > 0 {
+                                    Text("\(evidence.excludedMissingWeightCount) meals omitted because weight information was incomplete.")
+                                        .font(.caption)
+                                }
+                            }
+                            Divider()
+                        }
+                    }
+                    Text("Portion groups are based on your own recorded amounts. Missing reports do not mean tolerance; other foods, preparation and medications can affect observations. This is not a safe portion recommendation.")
+                        .font(.footnote)
+                }
+                GutCheckWellnessCard {
                     Text("Meal history ideas").font(.headline)
                     if viewModel.dietaryScreeningUnavailable {
                         Text("Meal suggestions are unavailable because your dietary profile could not be read. Pull down to retry.")
@@ -295,6 +322,19 @@ private struct GutCheckNutritionHub: View {
         .navigationTitle("Nutrition")
         .task { await viewModel.loadInsights() }
         .refreshable { await viewModel.loadInsights() }
+    }
+
+    private func portionRow(_ title: String, group: PortionObservationGroup) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.subheadline.weight(.medium))
+            Text("\(group.minGrams.formatted(.number.precision(.fractionLength(0...1))))–\(group.maxGrams.formatted(.number.precision(.fractionLength(0...1)))) g of food")
+            Text("\(group.mealsWithReports) of \(group.mealCount) meals followed by a pain or urgency report")
+            ProgressView(value: Double(group.mealsWithReports), total: Double(group.mealCount))
+                .tint(GutCheckBrand.plum)
+            Text("\(group.overlappingMealCount) overlapping meal windows")
+        }
+        .font(.caption)
+        .accessibilityElement(children: .combine)
     }
 }
 
