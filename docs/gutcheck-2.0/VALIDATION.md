@@ -34,7 +34,11 @@ xcodebuild test -project GutCheck/GutCheck.xcodeproj -scheme GutCheck \
 
 4. Resolve compile and test failures before new major features. Use fictional fixtures for sensitive data. Test iPhone-only features such as camera, on-device model availability, HealthKit and haptics on a supported physical device after simulator validation.
 
+- Standalone Swift smoke checks for the committed SymptomObservation helper: duplicate timestamps, independent symptom inclusion, invalid ratings, normal bowel events, boundary inclusion, empty windows and preset hour-to-second conversion. Fixture bowel model used; not an iOS integration test.
+
 ## Manual regression checklist
+
+- Verify the Nutrition observation picker recalculates food, molecular, portion, preparation and medication meal context consistently; 0–2, 2–8 and 8–24 hour windows include both endpoints, so do not combine counts as disjoint intervals. Daily check-ins must not become timed events. Unreadable wellness records must display partial coverage. Existing legacy scores and post-dose eight-hour observations retain their separate windows.
 
 - Independent symptoms and Today check-in: log nausea/reflux without a bowel movement, confirm 1–10 symptom severity and 0–10 explicit daily discomfort, save, edit and delete from Journal, confirm same-day replacement, date filtering, chronological ordering, empty/error states and refresh. Test timezone changes, midnight, Dynamic Type and VoiceOver. Do not infer a symptom-free day from missing entries.
 - Private storage: verify old encrypted files still decrypt, atomic writes, handling of locked/unavailable Keychain, failed key persistence, corrupt files, and delete-all across the new journal. Do not test destructive recovery on real user data. Review encryption-key retry behavior and backup compatibility.
