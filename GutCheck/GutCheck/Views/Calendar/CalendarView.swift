@@ -525,45 +525,14 @@ struct CalendarSymptomsSectionHeader: View {
 
     // Daily nutrition totals — aggregated across every food item in every meal
     var dailyNutrition: NutritionInfo {
-        var cal = 0
-        var protein = 0.0; var carbs = 0.0; var fat = 0.0
-        var fiber = 0.0;   var sugar = 0.0; var sodium = 0.0
-        for meal in meals {
-            for item in meal.foodItems {
-                cal     += item.nutrition.calories ?? 0
-                protein += item.nutrition.protein  ?? 0
-                carbs   += item.nutrition.carbs    ?? 0
-                fat     += item.nutrition.fat      ?? 0
-                fiber   += item.nutrition.fiber    ?? 0
-                sugar   += item.nutrition.sugar    ?? 0
-                sodium  += item.nutrition.sodium   ?? 0
-            }
-        }
-        return NutritionInfo(
-            calories: cal     > 0 ? cal     : nil,
-            protein:  protein > 0 ? protein : nil,
-            carbs:    carbs   > 0 ? carbs   : nil,
-            fat:      fat     > 0 ? fat     : nil,
-            fiber:    fiber   > 0 ? fiber   : nil,
-            sugar:    sugar   > 0 ? sugar   : nil,
-            sodium:   sodium  > 0 ? sodium  : nil
-        )
+        NutrientIntakeCalculator.summary(items: meals.deduplicatedKeepingNewest().flatMap(\.foodItems))
     }
 
-    // Additional micronutrients from FoodItem.nutritionDetails (Vitamins, Minerals, etc.)
+    // Canonical units for supported nutrient labels; exclude arbitrary metadata.
     var dailyNutritionDetails: [String: Double] {
-        var details: [String: Double] = [:]
-        for meal in meals {
-            for item in meal.foodItems {
-                for (key, value) in item.nutritionDetails {
-                    let numStr = value.filter { $0.isNumber || $0 == "." }
-                    if let num = Double(numStr), num > 0 {
-                        details[key] = (details[key] ?? 0) + num
-                    }
-                }
-            }
-        }
-        return details
+        Dictionary(uniqueKeysWithValues: NutrientIntakeCalculator.totals(meals: meals).compactMap { row in
+            row.total.map { (row.nutrient.rawValue, $0) }
+        })
     }
 
     // In-flight load tasks. loadMeals/loadSymptoms are driven by onAppear, two
@@ -1386,6 +1355,10 @@ struct DailyNutritionDetailView: View {
                     }
                 }
 
+                Section {
+                    Text("Totals include only available nutrient values for logged food. Missing data and unlogged food are not zero. These are not complete daily intake estimates.")
+                        .font(.footnote)
+                }
                 // MARK: Macronutrients
                 Section(header: Text("Macronutrients")) {
                     // Calories are shown in the header above, so they're not repeated here.
@@ -1420,7 +1393,7 @@ struct DailyNutritionDetailView: View {
                 if !mineralData.isEmpty {
                     Section(header: Text("Minerals")) {
                         ForEach(mineralData, id: \.0) { key, value in
-                            NutritionDetailRow(label: key, value: value, unit: "mg", color: .teal)
+                            NutritionDetailRow(label: key, value: value, unit: RecordedNutrient(rawValue: key)?.unit ?? "", color: .teal)
                         }
                     }
                 }
@@ -1433,7 +1406,7 @@ struct DailyNutritionDetailView: View {
                 if !vitaminData.isEmpty {
                     Section(header: Text("Vitamins")) {
                         ForEach(vitaminData, id: \.0) { key, value in
-                            NutritionDetailRow(label: key, value: value, unit: "mg", color: .purple)
+                            NutritionDetailRow(label: key, value: value, unit: RecordedNutrient(rawValue: key)?.unit ?? "", color: .purple)
                         }
                     }
                 }
@@ -1452,13 +1425,13 @@ struct DailyNutritionDetailView: View {
                 // MARK: Per-meal breakdown
                 if !meals.isEmpty {
                     ForEach(meals.sorted { $0.date < $1.date }) { meal in
-                        let mealCalories = meal.foodItems.reduce(0) { $0 + ($1.nutrition.calories ?? 0) }
+                        let mealCalories = meal.nutrition.calories
                         Section(header:
                             HStack {
                                 Text(meal.type.rawValue.capitalized)
                                     .textCase(nil)
                                 Spacer()
-                                Text("\(mealCalories) kcal")
+                                Text(mealCalories.map { "\($0) kcal" } ?? "Calories unavailable")
                                     .typography(Typography.caption)
                                     .foregroundStyle(.secondary)
                                     .monospacedDigit()
