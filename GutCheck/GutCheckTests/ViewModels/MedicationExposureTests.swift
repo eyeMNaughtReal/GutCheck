@@ -65,4 +65,24 @@ struct MedicationExposureTests {
             symptoms: [], observationEnd: end)
         #expect(result.isEmpty)
     }
+
+    @Test func compoundComparisonUsesOnlyMatchingMeals() {
+        let hours = [120.0, 96, 72, 48, 24, 12]
+        let milkMeals = hours.enumerated().map { index, hoursAgo in
+            Meal(id: "milk-\(index)", name: "Milk", date: end.addingTimeInterval(-hoursAgo * 3600),
+                 type: .lunch, source: .manual,
+                 foodItems: [FoodItem(name: "Whole milk", quantity: "1 serving")])
+        }
+        let otherMeals = [meal("other", hoursAgo: 36)]
+        let doses = [dose("d1", hoursAgo: 121), dose("d2", hoursAgo: 97), dose("d3", hoursAgo: 73)]
+        let result = MedicationExposureCalculator.compoundContext(
+            doses: doses, meals: milkMeals + otherMeals + [milkMeals[0]],
+            symptoms: [report(hoursAgo: 116), report(hoursAgo: 44)], observationEnd: end)
+        let casein = result["casein"]?.first
+        #expect(casein?.mealsWithPriorDose == 3)
+        #expect(casein?.mealsWithoutRecordedPriorDose == 3)
+        #expect(casein?.mealsWithPriorDoseAndReport == 1)
+        #expect(casein?.mealsWithoutRecordedPriorDoseAndReport == 1)
+        #expect(result["gluten"] == nil)
+    }
 }
