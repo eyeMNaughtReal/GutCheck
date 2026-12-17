@@ -155,6 +155,7 @@ class OpenFoodFactsService {
             id: product.id,
             name: productNameSafe,
             brand: brandName,
+            dataProvider: .openFoodFacts,
             calories: calories,
             protein: protein,
             carbs: carbs,
