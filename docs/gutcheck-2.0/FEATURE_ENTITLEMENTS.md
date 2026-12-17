@@ -1,6 +1,6 @@
 # Free / Plus feature allocation and subscription lifecycle
 
-December 17, 2026. Proposed detailed allocation for owner review; Free with limited sponsorships and ad-free Plus is the approved business direction. Prices remain proposed US $4.99/month or $39.99/year. No feature gate, subscription product or advertising activation is authorized by this specification. Keep development features unlocked, no ads or charges. First complete baseline iOS validation.
+December 17, 2026. Proposed detailed allocation for owner review; Free with limited sponsorships and ad-free Plus is the approved business direction. Prices remain proposed US $4.99/month or $49.99/year. No feature gate, subscription product or advertising activation is authorized by this specification. Keep development features unlocked, no ads or charges. First complete baseline iOS validation.
 
 ## Proposed feature allocation
 
@@ -58,7 +58,7 @@ Important gaps before launch:
 
 Use StoreKit verified evidence rather than a custom purchase flag or assumed expiration. Apple's currentEntitlements includes subscriptions in subscribed or inGracePeriod states; do not invent an extra grace period. For offline operation preserve only locally available verified StoreKit evidence within its valid status/term; no arbitrary permanent cache or forced online check at each use. If no reliable evidence, core remains available, ads hidden and premium unavailable until status resolves. Offline renewal, refund, grace and account changes may not be immediately known; verify on reconnect/foreground and updates. No promise of indefinite offline Plus. Consider explicit local freshness boundaries only after testing actual StoreKit behavior; no clock-based extension of entitlement. Never require app-owned account for Apple purchases at initial release.
 
-Use one auto-renewable subscription group with monthly/annual plans of equivalent feature level, final product IDs set only after owner approval. Display localized StoreKit price and actual billing interval, benefits, renewal/cancellation, restore, terms and public privacy link before purchase. Confirm grace period and Family Sharing configuration deliberately; no offer/trial until separately approved. Handle verified transaction updates, transaction finishing, startup/reconnect/foreground, Ask to Buy, interrupted purchases, plan switching, renewal, cancellation, billing retry, refund/revocation, new installation, App Store account changes and malformed/unexpected product IDs. No web checkout or custom receipt server in initial scope. Reassess Apple rules at release.
+Use one auto-renewable subscription group with monthly/annual plans of equivalent feature level, final product IDs set only after owner approval. Display localized StoreKit price and actual billing interval, benefits, renewal/cancellation, restore, terms and public privacy link before purchase. Confirm grace period and Family Sharing configuration deliberately; seasonal annual offers approved in principle; other offers/trials require separate approval. Handle verified transaction updates, transaction finishing, startup/reconnect/foreground, Ask to Buy, interrupted purchases, plan switching, renewal, cancellation, billing retry, refund/revocation, new installation, App Store account changes and malformed/unexpected product IDs. No web checkout or custom receipt server in initial scope. Reassess Apple rules at release.
 
 ## Offline entitlement policy
 
@@ -74,3 +74,5 @@ Core journal and data access must never depend on StoreKit, provider connectivit
 6. Final approval, signed archive, device tests and evidence. See [COMMERCIAL_QA.md](COMMERCIAL_QA.md) and [SPONSORSHIP_ARCHITECTURE.md](SPONSORSHIP_ARCHITECTURE.md).
 
 References reviewed December 17, 2026: https://developer.apple.com/documentation/storekit/transaction/currententitlements ; https://developer.apple.com/app-store/subscriptions/ ; https://developer.apple.com/documentation/storekit/testing-in-app-purchases-in-xcode ; https://developer.apple.com/app-store/review/guidelines/ . No App Store product, account or purchase created.
+
+See [seasonal pricing](SEASONAL_PRICING.md) for the owner-selected $39.99 seasonal annual offer, proposed first-year duration, renewal terms and pending tests. No live offer configured.
