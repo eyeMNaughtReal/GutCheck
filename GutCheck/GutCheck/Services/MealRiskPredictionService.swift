@@ -106,7 +106,8 @@ import Foundation
     /// actually told, rather than re-scoring against a compound database and a
     /// symptom history that will both have moved on by the time they look back.
     func riskSnapshot(for foodItems: [FoodItem]) -> MealRiskSnapshot? {
-        predictRisk(for: foodItems).map(MealRiskSnapshot.init)
+        // Legacy scores are not validated risk estimates. Do not create new snapshots.
+        nil
     }
 
     // MARK: - Per-Food Assessment
