@@ -16,6 +16,14 @@ enum HealthDataFileProtection {
         try excludeFromBackup(url)
     }
 
+    nonisolated static func protectExistingDirectory(_ url: URL) throws {
+        guard FileManager.default.fileExists(atPath: url.path) else { return }
+        try excludeFromBackup(url)
+        for child in try FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil) {
+            try excludeFromBackup(child)
+        }
+    }
+
     nonisolated static func excludeExistingFile(_ url: URL) throws {
         guard FileManager.default.fileExists(atPath: url.path) else { return }
         try excludeFromBackup(url)
