@@ -18,3 +18,8 @@ swiftc -swift-version 5 \
   "$ROOT/GutCheck/GutCheck/Services/Privacy/ExternalLookupConsent.swift" \
   "$TMP/main.swift" -o "$TMP/consent-smoke"
 "$TMP/consent-smoke"
+
+swiftc -swift-version 5 -D DEBUG \
+  "$ROOT/GutCheck/GutCheck/Services/Privacy/ExternalLookupConsent.swift" \
+  "$TMP/main.swift" -o "$TMP/consent-debug-smoke"
+"$TMP/consent-debug-smoke"
