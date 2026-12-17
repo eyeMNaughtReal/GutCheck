@@ -19,6 +19,8 @@ enum FoodLookupTransport {
               url.user == nil, url.password == nil else {
             throw URLError(.unsupportedURL)
         }
+        let provider: ExternalLookupProvider = host == "api.nal.usda.gov" ? .usda : .openFoodFacts
+        guard provider.isAllowed() else { throw ExternalLookupConsentError.disabled }
         let configuration = URLSessionConfiguration.ephemeral
         configuration.urlCache = nil
         configuration.httpCookieStorage = nil
@@ -35,7 +37,10 @@ enum FoodLookupTransport {
             let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "development"
             outgoing.setValue("GutCheck/\(version) (gutcheckapp@protonmail.com)", forHTTPHeaderField: "User-Agent")
         }
+        try Task.checkCancellation()
+        guard provider.isAllowed() else { throw ExternalLookupConsentError.disabled }
         let (data, response) = try await session.data(for: outgoing)
+        guard provider.isAllowed() else { throw ExternalLookupConsentError.disabled }
         guard response.url?.host == host, response.url?.scheme == "https" else {
             throw URLError(.redirectToNonExistentLocation)
         }
