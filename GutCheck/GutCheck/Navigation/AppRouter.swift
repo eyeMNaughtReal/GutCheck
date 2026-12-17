@@ -8,6 +8,8 @@ import SwiftUI
     var dashboardPath = NavigationPath()
     var mealsPath = NavigationPath()
     var symptomsPath = NavigationPath()
+    var medicationsPath = NavigationPath()
+    var insightsPath = NavigationPath()
     var activeSheet: SheetDestination?
     var selectedTab: Tab = .dashboard
     private var isNavigating = false
@@ -19,7 +21,8 @@ import SwiftUI
             case .dashboard: return dashboardPath
             case .meals: return mealsPath
             case .symptoms: return symptomsPath
-            default: return NavigationPath()
+            case .medications: return medicationsPath
+            case .insights: return insightsPath
             }
         }
         set {
@@ -27,7 +30,8 @@ import SwiftUI
             case .dashboard: dashboardPath = newValue
             case .meals: mealsPath = newValue
             case .symptoms: symptomsPath = newValue
-            default: break
+            case .medications: medicationsPath = newValue
+            case .insights: insightsPath = newValue
             }
         }
     }
@@ -70,6 +74,8 @@ import SwiftUI
         dashboardPath = NavigationPath()
         mealsPath = NavigationPath()
         symptomsPath = NavigationPath()
+        medicationsPath = NavigationPath()
+        insightsPath = NavigationPath()
         activeSheet = nil
         selectedTab = .dashboard
     }
