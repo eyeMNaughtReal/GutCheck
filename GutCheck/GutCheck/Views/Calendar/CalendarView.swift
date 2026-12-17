@@ -61,7 +61,10 @@ struct CalendarView: View {
             // Content List
             // Each meal/symptom card is its own List row so .swipeActions aligns correctly.
             List {
-                if selectedTab == .meals || (selectedTab == nil && journalFilter != .symptoms) {
+                if selectedTab == nil && journalFilter == .all {
+                    journalTimeline
+                }
+                if selectedTab == .meals || (selectedTab == nil && journalFilter == .meals) {
                     // ── Meals static header (nutrition card + log button + title) ──
                     CalendarMealsSectionHeader(viewModel: viewModel) {
                         showNutritionDetail = true
@@ -130,7 +133,7 @@ struct CalendarView: View {
                     }
                 }
 
-                if selectedTab == .symptoms || (selectedTab == nil && journalFilter != .meals) {
+                if selectedTab == .symptoms || (selectedTab == nil && journalFilter == .symptoms) {
                     // ── Symptoms static header ──
                     CalendarSymptomsSectionHeader(viewModel: viewModel)
                         .listRowInsets(EdgeInsets())
@@ -266,6 +269,53 @@ struct CalendarView: View {
         }
     }
     
+    private enum JournalEntry: Identifiable {
+        case meal(Meal)
+        case symptom(Symptom)
+
+        var id: String {
+            switch self {
+            case .meal(let meal): return "meal-\(meal.id)"
+            case .symptom(let symptom): return "symptom-\(symptom.id)"
+            }
+        }
+
+        var date: Date {
+            switch self {
+            case .meal(let meal): return meal.date
+            case .symptom(let symptom): return symptom.date
+            }
+        }
+    }
+
+    private var journalEntries: [JournalEntry] {
+        (viewModel.meals.map(JournalEntry.meal) + viewModel.symptoms.map(JournalEntry.symptom))
+            .sorted { $0.date == $1.date ? $0.id < $1.id : $0.date > $1.date }
+    }
+
+    @ViewBuilder
+    private var journalTimeline: some View {
+        if viewModel.isLoadingMeals || viewModel.isLoadingSymptoms {
+            ProgressView().accessibilityLabel("Loading journal")
+        } else if journalEntries.isEmpty {
+            Text("No meal or symptom entries for this date.")
+                .foregroundStyle(ColorTheme.secondaryText)
+        } else {
+            ForEach(journalEntries) { entry in
+                switch entry {
+                case .meal(let meal):
+                    MealCalendarRow(meal: meal) {
+                        router.viewMealDetails(id: meal.id)
+                    }
+                case .symptom(let symptom):
+                    SymptomCalendarRow(symptom: symptom) {
+                        router.viewSymptomDetails(id: symptom.id)
+                    }
+                }
+            }
+        }
+    }
+
     private var title: String {
         switch selectedTab {
         case .meals: return "Meals"
