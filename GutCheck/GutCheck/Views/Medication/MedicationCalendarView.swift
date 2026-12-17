@@ -98,7 +98,7 @@ struct MedicationCalendarView: View {
                 showingLogDose = true
             }
         }
-        .navigationTitle("")
+        .navigationTitle("Medication history")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -175,7 +175,7 @@ struct DailyMedicationCard: View {
     var body: some View {
         VStack(spacing: 12) {
             HStack {
-                Text("Daily Medications")
+                Text("Recorded doses")
                     .typography(Typography.headline)
                     .foregroundStyle(ColorTheme.primaryText)
                 Spacer()
@@ -262,7 +262,7 @@ struct DoseCalendarRow: View {
                 : dose.dosageAmount.formatted(.number.precision(.fractionLength(1)))
             return "\(amtStr) \(dose.dosageUnit)"
         }
-        return dose.dosageUnit
+        return "Amount not recorded"
     }
 
     var body: some View {
