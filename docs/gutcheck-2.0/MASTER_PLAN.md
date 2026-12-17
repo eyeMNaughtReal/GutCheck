@@ -27,7 +27,7 @@ Keep food recognition as suggestions requiring confirmation; database-backed nut
 
 Existing issues to reuse: #425, #430, #428, #423, #422, #420, #385, #372, #373, #368. Also investigate #435 HealthKit entitlement, #382 test reliability, #378 historical sodium units and #361 ingredient provenance. Do not duplicate or close existing issues without verification.
 
-Owner-approved monetization direction: Free core logging, history, basic insights, basic export and optional Apple Health integration with limited non-personalized sponsored cards; ad-free Plus with advanced descriptive analysis and supported AI-assisted logging. Proposed US price is $4.99/month or $39.99/year, subject to final approval and testing. No paywall on journal access, basic export or deletion. No ads, live subscriptions or feature gates implemented. See [Advertising plan](ADVERTISING_PLAN.md).
+Owner-approved monetization direction: Free core logging, history, basic insights, basic export and optional Apple Health integration with limited non-personalized sponsored cards; ad-free Plus with advanced descriptive analysis and supported AI-assisted logging. Proposed US price is $4.99/month or $49.99/year, subject to final approval and testing. No paywall on journal access, basic export or deletion. No ads, live subscriptions or feature gates implemented. See [Advertising plan](ADVERTISING_PLAN.md).
 
 ## Engineering guardrails
 Work on gutcheck-2.0; no direct main changes. Preserve current data and functionality. Verify actual deployment target and SDK from project settings; older documentation is inconsistent. Build and test on supported Xcode/device before merging. Initial audit sampled source files, not a full build or clinical validation. Reconcile with existing development branch before integration.
@@ -38,3 +38,5 @@ Work on gutcheck-2.0; no direct main changes. Preserve current data and function
 
 ## Recorded nutrient intake
 Nutrition → Recorded nutrient intake reviews the previous 7 or 30 completed calendar days, with recorded totals, averages on days with usable values, and item/day coverage for 34 supported nutrient labels. Preserve explicit zeroes, distinguish missing values, convert only explicit mass units, withhold conflicting sodium representations, and do not rescale stored portions. No calorie budgets, recipes, meal planning or deficiency diagnosis. Review potential dietary gaps only as discussion points, not inferred diagnoses. Historical sodium values without corroborating unit information remain an audit item.
+
+See [seasonal pricing](SEASONAL_PRICING.md) for the owner-selected $39.99 seasonal annual offer, proposed first-year duration, renewal terms and pending tests. No live offer configured.
