@@ -13,7 +13,10 @@ struct FoodSearchView: View {
     @State private var viewModel = FoodSearchViewModel()
     @AppStorage(ExternalLookupProvider.usda.preferenceKey) private var usdaAllowed = false
     @AppStorage(ExternalLookupProvider.openFoodFacts.preferenceKey) private var offAllowed = false
-    private var lookupAllowed: Bool { usdaAllowed || offAllowed }
+    private var lookupAllowed: Bool {
+        (usdaAllowed && ExternalLookupProvider.usda.isAvailableInBuild) ||
+        (offAllowed && ExternalLookupProvider.openFoodFacts.isAvailableInBuild)
+    }
     @State private var navigationPath = NavigationPath()
     @State private var selectedFoodItem: FoodItem?
     var onSelect: ((FoodItem) -> Void)?
@@ -100,7 +103,7 @@ struct FoodSearchView: View {
                 if !lookupAllowed {
                     VStack(spacing: 12) {
                         Text("Online food search is off").font(.headline)
-                        Text("Enable a provider above, or add a food without sending anything to a database.").font(.subheadline)
+                        Text("Enable an available provider above, or add a food without sending anything to a database.").font(.subheadline)
                             .multilineTextAlignment(.center)
                         Button("Add Custom Food") {
                             selectedFoodItem = FoodItem(name: viewModel.searchQuery.isEmpty ? "Custom Food" : viewModel.searchQuery, quantity: "1 serving", nutrition: NutritionInfo())
