@@ -168,6 +168,7 @@ import SwiftData
     /// With no server there is nothing to revoke and nothing to request — the
     /// delete happens here and is complete when this returns.
     func deleteAllLocalData() async throws {
+        guard !isLoading else { throw LocalStorageError.storageFailed }
         isLoading = true
         defer {
             isLoading = false
@@ -175,6 +176,9 @@ import SwiftData
         }
 
         ExternalLookupProvider.revokeAll()
+        HealthKitSyncManager.shared.clearLocalSnapshot()
+        ReminderSettingsService.shared.clearLocalStateForErase()
+        PrivacyPolicyManager.shared.forcePrivacyPolicyUpdate()
         let profileId = currentProfileId
 
         do {
@@ -183,15 +187,17 @@ import SwiftData
             try await MedicationRepository.shared.deleteAll(userId: profileId)
             try await MedicationDoseRepository.shared.deleteAll(userId: profileId)
 
-            if let settings = try? await ReminderSettingsRepository.shared.fetch(forUser: profileId) {
+            do {
+                let settings = try await ReminderSettingsRepository.shared.fetch(forUser: profileId)
                 try await ReminderSettingsRepository.shared.delete(settings)
+            } catch RepositoryError.recordNotFound {
+                // No saved reminder settings to erase.
             }
 
             // Encrypted loose files written by earlier versions, plus any
             // cached profile image, live outside the store.
-            try await LocalStorageService.shared.clearAllPrivateData()
+            try await LocalStorageService.shared.resetEncryptionAndClearData()
             try LegacyStoreMigrator.shared.eraseLegacyStore()
-            HealthKitSyncManager.shared.clearLocalSnapshot()
             if let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
                 let images = documents.appendingPathComponent("ProfileImages", isDirectory: true)
                 if FileManager.default.fileExists(atPath: images.path) {
@@ -215,6 +221,7 @@ import SwiftData
             // record that referenced it is gone, so there is nothing to
             // disambiguate from, and reusing it avoids a second source of truth.
             currentUser = try createProfile()
+            ReminderSettingsService.shared.clearLocalStateForErase()
         } catch {
             errorMessage = error.localizedDescription
             throw error
