@@ -113,14 +113,19 @@ class LocalStorageService {
 
     /// Delete the Keychain key and generate a fresh one. All previously encrypted
     /// files become permanently unreadable — always call clearAllPrivateData() first.
-    private func resetKeychainKey() {
+    private func resetKeychainKey() throws {
         let deleteQuery: [String: Any] = [
             kSecClass as String:       kSecClassGenericPassword,
             kSecAttrService as String: LocalStorageService.keychainService,
             kSecAttrAccount as String: LocalStorageService.keychainAccount
         ]
-        SecItemDelete(deleteQuery as CFDictionary)
+        encryptionKey = nil
+        let status = SecItemDelete(deleteQuery as CFDictionary)
+        guard status == errSecSuccess || status == errSecItemNotFound else {
+            throw LocalStorageError.storageFailed
+        }
         loadOrCreateEncryptionKey()
+        guard encryptionKey != nil else { throw LocalStorageError.encryptionKeyUnavailable }
     }
     
     // MARK: - Public Methods
@@ -288,6 +293,7 @@ class LocalStorageService {
     
     /// Clear all private data (used for account deletion)
     func clearAllPrivateData() async throws {
+        try setupPrivateDataDirectory()
         let files = try fileManager.contentsOfDirectory(at: privateDataDirectory, includingPropertiesForKeys: nil)
         
         for file in files {
@@ -306,7 +312,7 @@ class LocalStorageService {
         try await clearAllPrivateData()
 
         // Remove old Keychain key and generate a new random one.
-        resetKeychainKey()
+        try resetKeychainKey()
 
         #if DEBUG
         #endif
