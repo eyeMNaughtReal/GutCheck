@@ -106,6 +106,8 @@ struct AppRoot: View {
 
 private struct GutCheckLogHub: View {
     @State private var showingDose = false
+    @State private var showingGeneralSymptom = false
+    @State private var showingCheckIn = false
     @Environment(AppRouter.self) private var router
     @Environment(\.colorScheme) private var scheme
 
@@ -125,7 +127,15 @@ private struct GutCheckLogHub: View {
                     Button {
                         router.startSymptomLogging()
                     } label: {
-                        Label("Symptoms and bowel movements", systemImage: "heart.text.square")
+                        Label("Log bowel movement", systemImage: "heart.text.square")
+                    }
+                    .buttonStyle(GutCheckPrimaryButtonStyle())
+                    Button { showingGeneralSymptom = true } label: {
+                        Label("Log digestive symptom", systemImage: "waveform.path")
+                    }
+                    .buttonStyle(GutCheckPrimaryButtonStyle())
+                    Button { showingCheckIn = true } label: {
+                        Label("Daily wellness check-in", systemImage: "heart.circle")
                     }
                     .buttonStyle(GutCheckPrimaryButtonStyle())
                     Button {
@@ -166,6 +176,8 @@ private struct GutCheckLogHub: View {
         .background(GutCheckBrand.background(scheme))
         .navigationTitle("Log")
         .sheet(isPresented: $showingDose) { LogMedicationDoseView() }
+        .sheet(isPresented: $showingGeneralSymptom) { WellnessEntryView(mode: .symptom) }
+        .sheet(isPresented: $showingCheckIn) { WellnessEntryView(mode: .checkIn) }
     }
 }
 
