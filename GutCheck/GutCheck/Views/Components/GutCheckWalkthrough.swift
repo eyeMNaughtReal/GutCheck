@@ -20,7 +20,7 @@ struct GutCheckWalkthrough: View {
     private let steps: [Step] = [
         .init(title: "A little better, together.", subtitle: "Understand your food. Listen to your body. Discover what works for you.",
               icon: "heart.circle", features: [("house", "Today brings your journal and guidance together."),
-                ("lock.shield", "Your journal is stored on your device. No account is needed.")]),
+                ("lock.shield", "Your journal is stored on your device. No account is needed. Optional online lookups send the terms you submit.")]),
         .init(title: "Make logging easy.", subtitle: "Record what you actually ate and how you felt, at your own pace.",
               icon: "fork.knife", features: [("camera", "Log food by photo, voice, barcode or manual entry."),
                 ("checklist", "Review identified foods, ingredients and portions before saving."),
@@ -28,6 +28,7 @@ struct GutCheckWalkthrough: View {
         .init(title: "Remember the whole picture.", subtitle: "Food is only one part of digestive health.",
               icon: "pills", features: [("pills.fill", "Add your medications and record doses you actually took."),
                 ("clock", "Review medication timing alongside meals and symptoms in Journal."),
+                ("book.closed", "Look up official medication labeling when you choose to search."),
                 ("bell", "Manage reminders in Settings. Follow your prescribed instructions.")]),
         .init(title: "Discover what foods share.", subtitle: "Insights and Nutrition help you review possible patterns in your records.",
               icon: "magnifyingglass", features: [("atom", "Explore proteins, sugars and other possible molecular exposures."),
