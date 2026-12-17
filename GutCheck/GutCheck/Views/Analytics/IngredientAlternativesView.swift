@@ -26,7 +26,7 @@ struct IngredientAlternativesView: View {
                 } else if groups.isEmpty {
                     GutCheckWellnessCard {
                         Text("No supported restriction matches yet.")
-                        Text("This initial catalog supports selected dairy, wheat and mammalian-meat restrictions. Other restrictions may require individualized guidance.")
+                        Text("This catalog supports selected dairy, wheat, mammalian-meat and other protein restrictions. Other restrictions may require individualized guidance.")
                             .font(.subheadline)
                         NavigationLink("Review my food profile") { DietaryProfileView() }
                     }
