@@ -1,0 +1,53 @@
+# GutCheck — App Store preparation (December 17, 2026)
+
+## Website
+Static public-facing pages are prepared in docs/ on gutcheck-2.0. No scripts, forms, tracking or payment processing. The pages describe the pre-release app; they do not claim availability. Support uses gutcheckapp@protonmail.com; confirm mailbox access and response process before launch.
+
+Repository owner: Settings → Pages → Deploy from a branch → gutcheck-2.0 → /docs → Save. Verify HTTPS and open each page on iPhone without signing in:
+- https://eyemnaughtreal.github.io/GutCheck/
+- https://eyemnaughtreal.github.io/GutCheck/privacy.html
+- https://eyemnaughtreal.github.io/GutCheck/support.html
+
+These are intended URLs, not verified deployed URLs. Keep publishing source stable when merging; consider a dedicated site-only publishing branch in the same repository later. Existing docs are public already. No separate repo or custom domain needed.
+
+## Draft store metadata (review against actual tested features)
+- Name: GutCheck (availability not verified)
+- Subtitle: Digestive Health Journal
+- Category candidate: Health & Fitness; confirm medical positioning and actual category.
+- Keywords draft: digestion,food,symptoms,bowel,medication,ingredients,nutrition,journal
+- Description: GutCheck helps you record meals, ingredients, digestive symptoms, bowel movements and medication doses in one journal. Review descriptive associations in your recorded history, explore possible compound exposures and nutrient-data coverage, and share selected observations with a healthcare professional. GutCheck is designed around local journal storage and optional sharing. It does not diagnose conditions or determine whether a food or medication is safe for you.
+- Review notes draft: No GutCheck account is required. Describe optional HealthKit permissions, on-device AI availability and manual fallback, food/label lookups, local export and deletion. Provide test instructions once build is verified. No live subscriptions in current build.
+
+## Before paying for enrollment
+- [x] Draft public privacy policy, support and informational website.
+- [ ] Owner enables Pages, verifies all links and support mailbox; review and finalize policy against tested data flows.
+- [ ] Audit PrivacyInfo.xcprivacy and required-reason APIs; no manifest currently present in inspected branch tree. Verify UserDefaults, file timestamp/metadata, disk capacity and any other actual API use. Do not invent reasons or make final data-collection declarations before checking third-party requests.
+- [ ] Audit HealthKit data handling, iCloud backup exclusion for personal health information (review SwiftData store, private files, exports/caches), purpose strings, release entitlement/provisioning and permissions. Review guideline 5.1.3. Do not assume device encryption alone satisfies it.
+- [ ] Test actual data deletion, network traffic, permissions, no tracking, privacy labels and local retention; verify support email handling.
+- [ ] Clinical and regulatory review of descriptive associations, medication labels, nutrient claims and medical disclaimers; document methodology and sources under guideline 1.4.1. Do not claim diagnosis, treatment, regulatory clearance or comprehensive interaction screening.
+- [ ] Verify app icon, name/trademark/content rights and food database licensing/attribution, including Open Food Facts; create screenshots from actual app after build.
+- [ ] Compile and test with compatible Xcode 27/iOS 27 simulator, then hardware; verify migration, accessibility, crash-free behavior.
+- [ ] Determine export-compliance answers (CryptoKit, HTTPS, keychain) and privacy questionnaire based on actual functionality and providers. Do not predeclare exemptions or No Data Collected.
+- [ ] Decide individual vs organization enrollment: individual legal name displays as seller; qualifying organization needs legal entity and D-U-N-S. Confirm intended distribution countries and EU DSA trader status (traders distributing in EU provide verified public address/phone/email; reviewer phone is separate).
+
+## After enrollment
+- [ ] Apple Developer Program USD 99/year; verify identity and agreements.
+- [ ] Register/confirm bundle identifier, capabilities, signing team, provisioning; create App Store Connect record, select category, age rating and regions.
+- [ ] Fill required metadata, copyright, support and privacy URLs, privacy labels, export compliance, content rights and DSA declaration.
+- [ ] Upload archive and run TestFlight; collect feedback.
+- [ ] Capture accurate required screenshots for supported device families. App previews optional.
+- [ ] If monetizing, paid-app agreement, tax/banking, approved subscription products, terms, sandbox purchase/restore and review. Do not enable until verified.
+- [ ] Enter private App Review contact name, phone and email, reviewer notes, and any required regulatory documentation. Submit selected build for review; use manual release if desired.
+
+## Official references
+- https://developer.apple.com/app-store/review/guidelines/
+- https://developer.apple.com/app-store/app-privacy-details/
+- https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api
+- https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information
+- https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/
+- https://developer.apple.com/help/app-store-connect/manage-app-information/overview-of-export-compliance/
+- https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements/
+- https://developer.apple.com/programs/enroll/
+- https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site
+
+This is a preparation checklist, not legal advice or an approval guarantee. Verify current Apple rules again at submission.
