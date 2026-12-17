@@ -6,6 +6,7 @@ import PhotosUI
 
 struct ProfileImageView: View {
     let user: User
+    @Environment(\.colorScheme) private var scheme
     @Binding var profileImage: UIImage?
     @Binding var showImagePicker: Bool
     @State private var profileImageService = UnifiedProfileImageService(strategy: LocalProfileImageStrategy())
@@ -18,6 +19,8 @@ struct ProfileImageView: View {
                 profileImageContent
             }
             .buttonStyle(PlainButtonStyle())
+            .accessibilityLabel("Change profile photo")
+            .accessibilityHint("Choose a photo from your device")
             .disabled(profileImageService.isUploading)
             .sheet(isPresented: $showImagePicker) {
                 ImagePicker(image: $profileImage)
@@ -35,29 +38,28 @@ struct ProfileImageView: View {
             if profileImageService.isUploading {
                 VStack(spacing: 8) {
                     ProgressView(value: profileImageService.uploadProgress)
-                        .progressViewStyle(CircularProgressViewStyle(tint: ColorTheme.accent))
+                        .progressViewStyle(CircularProgressViewStyle(tint: GutCheckBrand.link(scheme)))
                         .scaleEffect(0.8)
                     
-                    Text("Uploading...")
+                    Text("Saving photo…")
                         .typography(Typography.caption)
-                        .foregroundStyle(ColorTheme.accent)
+                        .foregroundStyle(GutCheckBrand.link(scheme))
                 }
                 .padding(12)
                 .background(
                     RoundedRectangle(cornerRadius: 8)
-                        .fill(ColorTheme.surface.opacity(0.9))
+                        .fill(GutCheckBrand.card(scheme).opacity(0.95))
                 )
                 .offset(y: -20)
             }
             
 
         }
-        .padding(.top, 32)
-        .padding(.bottom, 12)
-        .alert("Upload Error", isPresented: $showingUploadError) {
+        .padding(.vertical, 8)
+        .alert("Could not save photo", isPresented: $showingUploadError) {
             Button("OK") { }
         } message: {
-            Text(profileImageService.errorMessage ?? "Failed to upload profile image")
+            Text(profileImageService.errorMessage ?? "Could not save your local profile photo")
         }
     }
     
@@ -70,25 +72,25 @@ struct ProfileImageView: View {
                     .scaledToFill()
                     .frame(width: 110, height: 110)
                     .clipShape(Circle())
-                    .overlay { Circle().stroke(ColorTheme.accent, lineWidth: 5) }
+                    .overlay { Circle().stroke(GutCheckBrand.link(scheme), lineWidth: 5) }
             } else {
                 Circle()
-                    .strokeBorder(ColorTheme.accent, lineWidth: 5)
+                    .strokeBorder(GutCheckBrand.link(scheme), lineWidth: 5)
                     .frame(width: 110, height: 110)
                     .background(
                         Circle()
-                            .fill(ColorTheme.cardBackground)
+                            .fill(GutCheckBrand.card(scheme))
                             .frame(width: 110, height: 110)
                     )
                     .overlay(
                         Group {
                             if isLoadingImage {
                                 ProgressView()
-                                    .progressViewStyle(CircularProgressViewStyle(tint: ColorTheme.accent))
+                                    .progressViewStyle(CircularProgressViewStyle(tint: GutCheckBrand.link(scheme)))
                             } else {
                                 Text(user.initials)
                                     .font(.system(size: 36, weight: .bold))
-                                    .foregroundStyle(ColorTheme.accent)
+                                    .foregroundStyle(GutCheckBrand.link(scheme))
                             }
                         }
                     )
@@ -104,7 +106,7 @@ struct ProfileImageView: View {
                             .font(.system(size: 16, weight: .semibold))
                             .foregroundStyle(.white)
                             .padding(8)
-                            .background(Circle().fill(ColorTheme.accent))
+                            .background(Circle().fill(GutCheckBrand.link(scheme)))
                             .offset(x: -8, y: -8)
                     }
                 }
@@ -184,27 +186,28 @@ struct ImagePicker: UIViewControllerRepresentable {
 struct ProfileInfoSection: View {
     let user: User
     @Environment(SettingsViewModel.self) var settingsVM
-    
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
-        VStack(spacing: 24) {
-            HStack(spacing: 20) {
+        GutCheckWellnessCard {
+            Text("Personal details")
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12),
+                                     count: dynamicTypeSize.isAccessibilitySize ? 1 : 2), spacing: 12) {
                 ProfileInfoCard(title: "Gender", value: user.genderString, icon: "person.fill")
                 ProfileInfoCard(title: "Age", value: ageString, icon: "calendar")
-            }
-            HStack(spacing: 20) {
                 ProfileInfoCard(title: "Weight", value: user.formattedWeight(using: settingsVM.unitOfMeasure), icon: "scalemass")
                 ProfileInfoCard(title: "Height", value: user.formattedHeight(using: settingsVM.unitOfMeasure), icon: "ruler")
             }
         }
-        .padding(.top, 8)
     }
-    
+
     private var ageString: String {
         if let age = user.age {
-            return "\(age) Years"
-        } else {
-            return "Not Set"
+            return "\(age) years"
         }
+        return "Not set"
     }
 }
 
@@ -212,21 +215,45 @@ struct ProfileActionSection: View {
     @Binding var showSettings: Bool
 
     var body: some View {
-        VStack(spacing: 12) {
-            Button(action: { showSettings = true }) {
+        GutCheckWellnessCard {
+            Text("Health & preferences")
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+            NavigationLink {
+                DigestiveConditionProfileView()
+            } label: {
+                ProfileActionRow(icon: "heart.text.square", title: "Digestive health profile")
+            }
+            .buttonStyle(.plain)
+            Divider()
+            NavigationLink {
+                DietaryProfileView()
+            } label: {
+                ProfileActionRow(icon: "fork.knife", title: "Dietary restrictions")
+            }
+            .buttonStyle(.plain)
+            Divider()
+            NavigationLink {
+                MedicationListView()
+            } label: {
+                ProfileActionRow(icon: "pills", title: "My medications")
+            }
+            .buttonStyle(.plain)
+            Divider()
+            Button { showSettings = true } label: {
                 ProfileActionRow(icon: "gearshape", title: "Settings")
             }
+            .buttonStyle(.plain)
         }
     }
 }
 
-import PhotosUI
-
 struct UserProfileView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
     @Environment(LocalUserService.self) var userService
     let user: User
-    
+
     @State private var profileImage: UIImage? = nil
     @State private var showImagePicker = false
     @State private var showSettings = false
@@ -235,26 +262,29 @@ struct UserProfileView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 32) {
+                VStack(spacing: 16) {
                     profileHeaderSection
-                    
                     ProfileInfoSection(user: user)
                         .environment(settingsVM)
-                    
                     ProfileActionSection(showSettings: $showSettings)
-                    
-                    Spacer()
+                    GutCheckWellnessCard {
+                        Label("Your journal, on this device", systemImage: "lock.shield")
+                            .font(.headline)
+                        Text("Journal records are stored locally. You choose whether to enable external lookups or share exports.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
                 }
-                .padding()
+                .padding(GutCheckBrand.inset)
             }
-            .background(ColorTheme.background)
+            .background(GutCheckBrand.background(scheme))
+            .tint(GutCheckBrand.link(scheme))
             .navigationTitle("Profile")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Close") {
-                        dismiss()
-                    }
+                    Button("Close") { dismiss() }
+                        .accessibilityHint("Close your profile")
                 }
             }
             .sheet(isPresented: $showSettings) {
@@ -262,31 +292,35 @@ struct UserProfileView: View {
                     SettingsView()
                         .environment(settingsVM)
                         .environment(userService)
-                        .navigationDestination(for: SettingsRoute.self) { route in
-                            SettingsRoute.destinationView(for: route)
-                        }
                 }
             }
         }
     }
-    
+
     private var profileHeaderSection: some View {
-        VStack(spacing: 16) {
-            ProfileImageView(
-                user: user,
-                profileImage: $profileImage,
-                showImagePicker: $showImagePicker
-            )
-            
-            Text(user.fullName)
-                .font(.title2.bold())
-                .foregroundStyle(ColorTheme.primaryText)
-                .padding(.top, 4)
-            
-            Text(user.email)
-                .typography(Typography.subheadline)
-                .foregroundStyle(ColorTheme.secondaryText)
-                .padding(.bottom, 8)
+        GutCheckWellnessCard {
+            VStack(spacing: 12) {
+                ProfileImageView(
+                    user: user,
+                    profileImage: $profileImage,
+                    showImagePicker: $showImagePicker
+                )
+                Text(user.fullName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Your profile" : user.fullName)
+                    .font(.title2.weight(.semibold))
+                    .multilineTextAlignment(.center)
+                    .accessibilityAddTraits(.isHeader)
+                if !user.email.isEmpty {
+                    Text(user.email)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
+                Text("Your personal digestive health journal")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+            .frame(maxWidth: .infinity)
         }
     }
 }
@@ -295,25 +329,22 @@ struct ProfileInfoCard: View {
     let title: String
     let value: String
     let icon: String
+    @Environment(\.colorScheme) private var scheme
+
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: 6) {
             Image(systemName: icon)
-                .typography(Typography.title2)
-                .foregroundStyle(ColorTheme.accent)
-                .padding(8)
-                .background(Circle().fill(ColorTheme.accent.opacity(0.08)))
-            Text(title)
-                .typography(Typography.caption)
-                .foregroundStyle(ColorTheme.secondaryText)
-            Text(value)
-                .typography(Typography.headline)
-                .foregroundStyle(ColorTheme.primaryText)
+                .foregroundStyle(GutCheckBrand.link(scheme))
+                .accessibilityHidden(true)
+            Text(title).font(.caption).foregroundStyle(.secondary)
+            Text(value).font(.body.weight(.semibold))
+                .foregroundStyle(GutCheckBrand.text(scheme))
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: .infinity)
-        .padding()
-        .background(ColorTheme.cardBackground)
-        .clipShape(.rect(cornerRadius: 16))
-        .shadow(color: ColorTheme.shadowColor.opacity(0.08), radius: 4, x: 0, y: 2)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(GutCheckBrand.lavender.opacity(0.10), in: RoundedRectangle(cornerRadius: 12))
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -321,25 +352,28 @@ struct ProfileActionRow: View {
     let icon: String
     let title: String
     var textColor: Color = ColorTheme.primaryText
-    
+    @Environment(\.colorScheme) private var scheme
+
     var body: some View {
-        HStack {
+        HStack(spacing: 12) {
             Image(systemName: icon)
-                .typography(Typography.title3)
-                .foregroundStyle(ColorTheme.accent)
+                .font(.body.weight(.medium))
+                .foregroundStyle(GutCheckBrand.link(scheme))
                 .frame(width: 36, height: 36)
-                .background(Circle().fill(ColorTheme.accent.opacity(0.08)))
+                .background(GutCheckBrand.lavender.opacity(0.14), in: RoundedRectangle(cornerRadius: 10))
+                .accessibilityHidden(true)
             Text(title)
-                .typography(Typography.body)
+                .font(.body.weight(.medium))
                 .foregroundStyle(textColor)
-            Spacer()
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
             Image(systemName: "chevron.right")
-                .foregroundStyle(ColorTheme.secondaryText)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
         }
-        .padding()
-        .background(ColorTheme.cardBackground)
-        .clipShape(.rect(cornerRadius: 16))
-        .shadow(color: ColorTheme.shadowColor.opacity(0.08), radius: 4, x: 0, y: 2)
+        .frame(minHeight: 44, alignment: .leading)
+        .contentShape(Rectangle())
     }
 }
 
