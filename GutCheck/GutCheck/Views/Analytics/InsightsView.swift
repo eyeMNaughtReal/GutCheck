@@ -17,8 +17,13 @@ struct InsightsView: View {
             // Leading alignment so any section narrower than the screen lines up
             // with the rest rather than being centred.
             VStack(alignment: .leading, spacing: 24) {
+                GutCheckFirstUseTip(id: "insights", title: "Look for patterns, not diagnoses",
+                    message: "Compare recorded observations and review possible explanations. A missing symptom report is not proof of tolerance.")
                 // Weekly Stats Row
                 weeklyStatsRow
+                MedicationEvidenceCard(evidence: viewModel.medicationEvidence,
+                    mealContext: viewModel.medicationMealContext, isLoading: viewModel.isLoading,
+                    unavailable: viewModel.error != nil || viewModel.medicationEvidenceUnavailable)
 
                 // Weekly Trigger Report Card
                 if let report = viewModel.weeklyTriggerReport {
