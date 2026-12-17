@@ -38,7 +38,7 @@ import Foundation
         let query = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
         cancelSearch()
         guard !query.isEmpty else { return }
-        guard ExternalLookupProvider.usda.isAllowed() || ExternalLookupProvider.openFoodFacts.isAllowed() else {
+        guard ExternalLookupProvider.usda.canLookup || ExternalLookupProvider.openFoodFacts.canLookup else {
             searchError = ExternalLookupConsentError.disabled.localizedDescription
             return
         }
