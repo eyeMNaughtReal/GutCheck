@@ -16,3 +16,15 @@ precondition(ExternalLookupProvider.dailyMed.isAllowed(in: defaults))
 ExternalLookupProvider.revokeAll(in: defaults)
 precondition(ExternalLookupProvider.allCases.allSatisfy { !$0.isAllowed(in: defaults) })
 print("PASS: default denial, independent choices, individual revocation, revoke-all")
+
+for provider in ExternalLookupProvider.allCases {
+    precondition(!ExternalLookupProvider.isApprovedForDistribution(provider, approved: []))
+    precondition(ExternalLookupProvider.isApprovedForDistribution(provider, approved: [provider.rawValue]))
+    precondition(!ExternalLookupProvider.isApprovedForDistribution(provider, approved: ["unknown"]))
+    #if DEBUG
+    precondition(provider.isAvailableInBuild)
+    #else
+    precondition(!provider.isAvailableInBuild) // standalone executable has no approval Info.plist
+    #endif
+}
+print("PASS: explicit per-provider release approval; no default release approval")
