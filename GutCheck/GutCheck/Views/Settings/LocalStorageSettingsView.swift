@@ -15,6 +15,8 @@ struct LocalStorageSettingsView: View {
 
     @State private var showingClearDataAlert = false
     @State private var showingEraseError = false
+    @State private var isErasing = false
+    @State private var countsUnavailable = false
     @State private var storeSize: String = "Calculating…"
     @State private var recordCounts: RecordCounts?
 
@@ -43,7 +45,7 @@ struct LocalStorageSettingsView: View {
                         .foregroundStyle(.green)
                     Text("Data Protection")
                     Spacer()
-                    Text("Enabled")
+                    Text("Configured")
                         .foregroundStyle(.green)
                         .typography(Typography.caption)
                 }
@@ -68,6 +70,10 @@ struct LocalStorageSettingsView: View {
                 }
             }
 
+            if countsUnavailable {
+                Section { Text("Record counts could not be read. This does not mean your journal is empty.").font(.footnote) }
+            }
+
             Section("Storage Information") {
                 HStack {
                     Image(systemName: "info.circle")
@@ -89,6 +95,7 @@ struct LocalStorageSettingsView: View {
                         Text("Erase All Data")
                     }
                 }
+                .disabled(isErasing)
             }
         }
         .navigationTitle("Local Storage")
@@ -99,7 +106,10 @@ struct LocalStorageSettingsView: View {
         .alert("Erase All Data", isPresented: $showingClearDataAlert) {
             Button("Cancel", role: .cancel) { }
             Button("Erase", role: .destructive) {
+                guard !isErasing else { return }
+                isErasing = true
                 Task {
+                    defer { isErasing = false }
                     do {
                         try await LocalUserService.shared.deleteAllLocalData()
                     } catch {
@@ -121,12 +131,18 @@ struct LocalStorageSettingsView: View {
     }
 
     private func refreshStats() async {
-        recordCounts = RecordCounts(
-            meals: (try? stack.context.fetchCount(FetchDescriptor<StoredMeal>())) ?? 0,
-            symptoms: (try? stack.context.fetchCount(FetchDescriptor<StoredSymptom>())) ?? 0,
-            medications: (try? stack.context.fetchCount(FetchDescriptor<StoredMedication>())) ?? 0,
-            doses: (try? stack.context.fetchCount(FetchDescriptor<StoredMedicationDose>())) ?? 0
-        )
+        do {
+            recordCounts = try RecordCounts(
+                meals: stack.context.fetchCount(FetchDescriptor<StoredMeal>()),
+                symptoms: stack.context.fetchCount(FetchDescriptor<StoredSymptom>()),
+                medications: stack.context.fetchCount(FetchDescriptor<StoredMedication>()),
+                doses: stack.context.fetchCount(FetchDescriptor<StoredMedicationDose>())
+            )
+            countsUnavailable = false
+        } catch {
+            recordCounts = nil
+            countsUnavailable = true
+        }
         storeSize = Self.formattedStoreSize()
     }
 
