@@ -26,9 +26,7 @@ class LocalProfileImageStrategy: ProfileImageStrategy {
         }
         
         let profileImagesDirectory = documentsDirectory.appendingPathComponent("ProfileImages")
-        if !FileManager.default.fileExists(atPath: profileImagesDirectory.path) {
-            try FileManager.default.createDirectory(at: profileImagesDirectory, withIntermediateDirectories: true)
-        }
+        try HealthDataFileProtection.prepareDirectory(profileImagesDirectory)
         
         await MainActor.run {
             delegate?.strategyDidUpdateProgress(0.5)
@@ -37,7 +35,8 @@ class LocalProfileImageStrategy: ProfileImageStrategy {
         let fileName = "profile_\(userId).jpg"
         let fileURL = profileImagesDirectory.appendingPathComponent(fileName)
         
-        try imageData.write(to: fileURL)
+        try imageData.write(to: fileURL, options: [.atomic, .completeFileProtection])
+        try HealthDataFileProtection.excludeFromBackup(fileURL)
         
         let localImagePath = "local://\(fileName)"
         
@@ -55,17 +54,9 @@ class LocalProfileImageStrategy: ProfileImageStrategy {
             return try loadLocalImage(fileName: fileName)
         }
         
-        guard let url = URL(string: urlString) else {
-            throw NSError(domain: "ProfileImage", code: 3, userInfo: [NSLocalizedDescriptionKey: "Invalid URL"])
-        }
-        
-        let (data, _) = try await URLSession.shared.data(from: url)
-        
-        guard let image = UIImage(data: data) else {
-            throw NSError(domain: "ProfileImage", code: 4, userInfo: [NSLocalizedDescriptionKey: "Failed to decode image"])
-        }
-        
-        return image
+        // Do not contact old remote profile-image hosts or transmit an
+        // identifier embedded in a migrated URL.
+        throw NSError(domain: "ProfileImage", code: 3, userInfo: [NSLocalizedDescriptionKey: "Only local profile images are supported."])
     }
     
     func deleteProfileImage(for userId: String) async throws {
