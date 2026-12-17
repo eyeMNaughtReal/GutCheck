@@ -21,6 +21,7 @@ struct IngredientSubstitutionGroup: Identifiable, Equatable {
 enum IngredientSubstitutionService {
     private static let dairySource = "https://www.fda.gov/consumers/consumer-updates/milk-and-plant-based-milk-alternatives-know-nutrient-difference"
     private static let glutenSource = "https://www.niddk.nih.gov/health-information/digestive-diseases/celiac-disease/eating-diet-nutrition"
+    private static let allergySource = "https://www.fda.gov/consumers/consumer-updates/have-food-allergies-read-label"
     private static let alphaGalSource = "https://www.cdc.gov/alpha-gal-syndrome/data-research/products-containing-alpha-gal/index.html"
 
     private static let beverages: [IngredientAlternative] = [
@@ -36,16 +37,28 @@ enum IngredientSubstitutionService {
               culinaryUse: "A grain base or side dish; not a direct replacement for wheat in baking.",
               nutritionNote: "Compare fiber and enrichment; verify additives and cross-contact."),
         .init(id: "corn", name: "Plain cornmeal", recordedIngredients: ["corn", "cornmeal"],
-              culinaryUse: "For polenta, coating or recipes designed for cornmeal.",
+              culinaryUse: "A grain or coating alternative, with different texture from wheat.",
               nutritionNote: "Compare fiber and enrichment. Use products appropriate for your medical restrictions.")
     ]
     private static let poultry: [IngredientAlternative] = [
         .init(id: "chicken", name: "Plain chicken", recordedIngredients: ["chicken", "poultry"],
-              culinaryUse: "A protein option for stews, bowls or grilled dishes.",
+              culinaryUse: "A different protein ingredient.",
               nutritionNote: "Compare iron, vitamin B12 and fat. Check marinades, stocks and cooking fats."),
         .init(id: "turkey", name: "Plain turkey", recordedIngredients: ["turkey", "poultry"],
-              culinaryUse: "A protein option for ground-meat recipes or roasted dishes.",
+              culinaryUse: "A different protein ingredient.",
               nutritionNote: "Compare iron, vitamin B12 and fat. Check seasonings, fillers and cooking fats.")
+    ]
+
+    private static let seedSpread: [IngredientAlternative] = [
+        .init(id: "sunflower-spread", name: "Plain sunflower seed spread",
+              recordedIngredients: ["sunflower seed", "sunflower seeds", "sunflower"],
+              culinaryUse: "A spread alternative to nut or sesame paste, if seeds are appropriate for you.",
+              nutritionNote: "Compare protein, fat and added ingredients. Verify shared equipment and allergy restrictions.")
+    ]
+    private static let plainProtein: [IngredientAlternative] = poultry + [
+        .init(id: "plain-tofu", name: "Plain tofu", recordedIngredients: ["soy", "soybean", "tofu"],
+              culinaryUse: "A different protein ingredient, not a like-for-like substitute in every use.",
+              nutritionNote: "Compare protein, iron, calcium and fortification; verify soy restrictions.")
     ]
 
     private static func key(_ text: String) -> String {
@@ -73,6 +86,18 @@ enum IngredientSubstitutionService {
                 candidates = poultry; compounds = ["alpha-gal"]; source = alphaGalSource
             case "red meat", "mammalian meat", "beef", "pork", "venison", "lamb":
                 candidates = poultry; compounds = []; source = alphaGalSource
+            case "peanut", "peanuts":
+                candidates = seedSpread; compounds = ["ara-h-2"]; source = allergySource
+            case "sesame", "sesame seeds", "tahini":
+                candidates = seedSpread; compounds = ["sesame-albumin"]; source = allergySource
+            case "egg", "eggs", "egg white":
+                candidates = plainProtein; compounds = ["ovomucoid", "ovalbumin"]; source = allergySource
+            case "fish":
+                candidates = plainProtein; compounds = ["parvalbumin"]; source = allergySource
+            case "shellfish", "crustacean", "crustacean shellfish", "shrimp", "crab", "lobster":
+                candidates = plainProtein; compounds = ["tropomyosin"]; source = allergySource
+            case "soy", "soybean", "soybeans", "soya":
+                candidates = poultry; compounds = ["beta-conglycinin"]; source = allergySource
             default:
                 return nil
             }
