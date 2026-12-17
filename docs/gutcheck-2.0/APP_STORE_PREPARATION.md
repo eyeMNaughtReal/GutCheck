@@ -64,3 +64,9 @@ See [release compliance supporting material](RELEASE_COMPLIANCE.md). Public [ter
 
 - Independently revocable external lookup consent, default-off, is committed; see PRIVACY_COMPLIANCE.md. Verify actual network traffic and opt-out paths on iOS. Final privacy label remains pending provider-specific retention and usage evidence.
 - Preliminary US App Store name search on December 17, 2026 identified two relevant existing listings: [GutCheck - Food/Symptom Diary](https://apps.apple.com/us/app/gutcheck-food-symptom-diary/id6758055843) and [Gut Check: Easy IBS Tracking](https://apps.apple.com/us/app/gut-check-easy-ibs-tracking/id6741740683). The product name is not cleared; no conclusion about infringement or registration priority. Perform a comprehensive [USPTO clearance search](https://www.uspto.gov/trademarks/search/comprehensive-clearance-search-similar-trademarks), common-law and intended storefront checks; consider qualified trademark advice. Owner decision required before renaming, registering marks or investing in branding. Repository and app name unchanged.
+
+## Owner decision and release preparation
+
+Owner confirmed that GutCheck remains the development name and will be replaced before submission. See [name-neutral store metadata and rebrand checklist](STORE_METADATA.md). Apple's current Regulated Medical Devices declaration requirements must be assessed for intended categories, medical content and storefronts. Do not assume that a personal journal is exempt or that it is a regulated medical device.
+
+Portable checks: `bash scripts/test-core-models.sh` now includes separate provider-consent assertions. `python3 scripts/check-privacy-source.py` checks initial manifest structure, matching policy versions and local website links; it is not an archive or compliance validator. Do not treat success as clearance to submit. Verify all actual data flows, final name, published pages, provider rights/retention and required declarations first.
