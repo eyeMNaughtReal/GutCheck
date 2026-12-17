@@ -14,7 +14,7 @@ import Foundation
     static let shared = PrivacyPolicyManager()
 
     // Update to reflect local journals, explicit reference lookups and report controls.
-    var currentVersion = "2.4"
+    var currentVersion = "2.5"
     var lastUpdated = "December 17, 2026"
     var isPrivacyPolicyAccepted = false
     var privacyPolicyAcceptedDate: Date?
@@ -101,6 +101,9 @@ import Foundation
 
         5. Your choices and contact
         Review your records, export selected information, or delete the local journal in Settings. Local records are kept until you edit or delete them or remove the app, subject to existing backups and external copies. For privacy requests or questions about information held by the developer, contact gutcheckapp@protonmail.com. Support email is used to handle your request; do not send medical records, journal exports or credentials. Applicable privacy rights may include access, correction, deletion, withdrawal of consent and appeal. The published policy should be reviewed whenever features or data handling change.
+
+        6. Planned advertising
+        Advertising is not enabled in this development build. Any future sponsored cards in the Free plan will be clearly labeled and will not use health or journal information for advertising or targeting. Plus is intended to be ad-free. Review this policy again before advertising is activated.
         """
     }
 }
