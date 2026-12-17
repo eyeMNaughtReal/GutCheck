@@ -209,6 +209,16 @@ private struct GutCheckNutritionHub: View {
                 }
                 GutCheckWellnessCard {
                     NavigationLink {
+                        DigestiveConditionProfileView()
+                    } label: {
+                        Label("My digestive conditions", systemImage: "heart.text.square")
+                            .frame(minHeight: 44)
+                    }
+                    Text("Optional condition context, tracking prompts and educational references.")
+                        .font(.subheadline)
+                }
+                GutCheckWellnessCard {
+                    NavigationLink {
                         IngredientAlternativesView()
                     } label: {
                         Label("Explore ingredient alternatives", systemImage: "arrow.triangle.swap")
