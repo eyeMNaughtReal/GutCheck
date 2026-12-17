@@ -64,4 +64,4 @@ All features above are candidates, not approved marketing claims. Remove any unv
 
 No metadata has been submitted, app name reserved, or developer account created.
 
-See [seasonal pricing](SEASONAL_PRICING.md) for the owner-selected $39.99 seasonal annual offer, proposed first-year duration, renewal terms and pending tests. No live offer configured.
+See [referral pricing](REFERRAL_PRICING.md) for the owner-selected $39.99 first-year referral offer and one-time referrer reward. Seasonal sales canceled; no live offer configured.
