@@ -53,6 +53,20 @@ jobs:
       if: github.ref == 'refs/heads/gutcheck-2.0'
       run: python3 scripts/check-privacy-source.py
 
+    - name: Inventory Swift symbols for cleanup review
+      if: github.ref == 'refs/heads/gutcheck-2.0'
+      run: |
+        python3 scripts/audit-swift-symbols.py --self-test
+        python3 scripts/audit-swift-symbols.py --json "$RUNNER_TEMP/swift-symbol-audit.json"
+
+    - name: Upload Swift cleanup inventory
+      if: github.ref == 'refs/heads/gutcheck-2.0'
+      uses: actions/upload-artifact@v7
+      with:
+        name: swift-symbol-audit
+        path: ${{ runner.temp }}/swift-symbol-audit.json
+        retention-days: 5
+
     - name: Run portable core model smoke checks
       if: github.ref == 'refs/heads/gutcheck-2.0'
       run: bash scripts/test-core-models.sh
