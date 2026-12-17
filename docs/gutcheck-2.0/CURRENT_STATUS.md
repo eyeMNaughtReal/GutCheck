@@ -14,7 +14,7 @@ Documentation reconciliation: December 17, 2026. This is the current entry point
 | Optional integrations | Apple Health, Reminders and local notifications; supported on-device photo/voice-assisted entry and manual fallback. Verify device capabilities and actual permissions. |
 | External lookups | USDA, Open Food Facts and DailyMed; independent user consent defaults off and unconfigured Release builds additionally deny providers. No provider approved for distribution. Licensing, retention and terms pending. openFDA is not an approved additional integration. |
 | Purchases | StoreKit source exists; products and subscription activation are not configured. All development features remain unlocked. No live payments or website checkout. |
-| Business model | Owner-approved direction: Free with limited non-personalized sponsored cards, Plus ad-free with advanced features. Proposed US $4.99/month or $39.99/year; prices and final feature allocation pending. |
+| Business model | Owner-approved direction: Free with limited non-personalized sponsored cards, Plus ad-free with advanced features. Proposed US $4.99/month or $49.99/year; owner-selected US prices; final feature allocation and configuration pending. |
 | Ads | Direct sponsorship preferred as initial approach; no live ads, sponsor agreements, advertising SDK or tracking. One card per session and one monetized impression per device per local day initially; protected screens remain ad-free. No health-based advertising. |
 | Public site | Static home/story/features/plans, partnership inquiry, privacy, support, terms and methodology source pages. Pre-release drafts, not verified deployed. No website payments, analytics or ad scripts. Commercial hosting/domain and final name pending. |
 | Privacy and security | Public and in-app policy v2.5; initial privacy manifest; local erase, provider consent and data protection source work. Final collection declarations, support mailbox verification, legal/clinical review and device tests pending. |
@@ -43,6 +43,7 @@ Next milestone: complete the first full Xcode build, resolve compile errors, run
 | [App Store preparation](APP_STORE_PREPARATION.md) | Website, publication and submission checklist |
 | [Advertising plan](ADVERTISING_PLAN.md) | Approved direction, safeguards and activation requirements |
 | [Sponsorship architecture](SPONSORSHIP_ARCHITECTURE.md) | Proposed bundled campaigns, privacy-first rotation and future management |
+| [Seasonal pricing](SEASONAL_PRICING.md) | Standard and seasonal annual pricing, eligibility and offer tests |
 | [Feature entitlements](FEATURE_ENTITLEMENTS.md) | Proposed Free/Plus allocation, lifecycle and offline entitlement rules |
 | [API and offline audit](API_OFFLINE_AUDIT.md) | Source findings, request budgets, caching and offline design |
 | [Commercial QA](COMMERCIAL_QA.md) | Pending subscription, API, offline, sponsor and release acceptance cases |
@@ -70,3 +71,5 @@ Final name and legal operator, geographic distribution/age rating, enrollment an
 Source review identified an unresolved-vs-Free entitlement ambiguity, nonpersistent recent foods, hidden provider errors, assisted-search fan-out, rate-limit gaps and potential OFF non-mass serving scaling. These are pending remediation after the first baseline build and ownership decision, not completed fixes. No production entitlement, cache or sponsor code added. Detailed tier allocation remains proposed. See the three new specifications above.
 
 Further source diagnostics reproduced fractional calorie truncation (three of seven synthetic cases failed); legacy deletion route and consent generation need verification. See [remediation backlog](REMEDIATION_BACKLOG.md). No production fix or full iOS test yet.
+
+See [seasonal pricing](SEASONAL_PRICING.md) for the owner-selected $39.99 seasonal annual offer, proposed first-year duration, renewal terms and pending tests. No live offer configured.
