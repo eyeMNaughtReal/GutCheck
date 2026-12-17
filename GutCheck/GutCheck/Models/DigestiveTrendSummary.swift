@@ -23,10 +23,13 @@ struct DigestiveTrendSummary: Equatable {
         let events = journal.symptoms.filter { $0.isValid && $0.date >= start && $0.date <= end }
         var seen = Set<UUID>()
         let unique = events.filter { seen.insert($0.id).inserted }
-        let counts = Dictionary(grouping: unique, by: \.kind).map { kind, values in
-            SymptomCount(kind: kind, count: values.count)
-        }.sorted {
-            $0.count == $1.count ? $0.kind.rawValue < $1.kind.rawValue : $0.count > $1.count
+        let grouped: [DigestiveSymptomKind: [GeneralSymptomEntry]] = Dictionary(grouping: unique, by: \.kind)
+        let unsorted: [SymptomCount] = grouped.map { pair in
+            SymptomCount(kind: pair.key, count: pair.value.count)
+        }
+        let counts = unsorted.sorted { lhs, rhs in
+            if lhs.count == rhs.count { return lhs.kind.rawValue < rhs.kind.rawValue }
+            return lhs.count > rhs.count
         }
         return Self(checkInCount: latest.count,
                     zeroDays: latest.filter { $0.discomfort == 0 }.count,
