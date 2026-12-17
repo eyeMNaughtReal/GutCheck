@@ -44,7 +44,8 @@ struct InsightsViewModelTests {
             mealRepository: mealRepo,
             symptomRepository: symptomRepo,
             healthKitManager: healthKit,
-            medicationDoseRepository: MockMedicationDoseRepository()
+            medicationDoseRepository: MockMedicationDoseRepository(),
+            wellnessLoader: { WellnessJournal() }, enableLegacyAnalysis: true
         )
         return (vm, mealRepo, symptomRepo)
     }
@@ -251,7 +252,8 @@ struct InsightsViewModelTests {
             mealRepository: mealRepo,
             symptomRepository: symptomRepo,
             healthKitManager: healthKit,
-            medicationDoseRepository: MockMedicationDoseRepository()
+            medicationDoseRepository: MockMedicationDoseRepository(),
+            wellnessLoader: { WellnessJournal() }, enableLegacyAnalysis: true
         )
         await vm.loadInsights()
 
@@ -268,7 +270,7 @@ struct InsightsViewModelTests {
         doseRepo.errorToThrow = NSError(domain: "test", code: 1)
         let vm = InsightsViewModel(mealRepository: mealRepo,
             symptomRepository: MockSymptomRepository(), healthKitManager: MockHealthKitManager(),
-            medicationDoseRepository: doseRepo)
+            medicationDoseRepository: doseRepo, wellnessLoader: { WellnessJournal() })
         await vm.loadInsights()
         #expect(vm.medicationEvidenceUnavailable)
         #expect(vm.error == nil)
