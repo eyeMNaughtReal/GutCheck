@@ -63,7 +63,7 @@ xcodebuild test -project GutCheck/GutCheck.xcodeproj -scheme GutCheck \
 
 ## Not yet verified or completed
 
-Full iOS compilation, UI/physical-device testing, encrypted storage and upgrade testing, comprehensive regression suite, end-to-end independent symptom logging and incorporation of general symptoms/check-ins into analysis and exports, configurable reaction windows, drug-specific context and verified interaction information, export coverage, complete clinical safety review of legacy scoring, and commercial release readiness. The compact molecular icons are schematic, not validated atomic coordinates; no separate molecular viewer is planned.
+Full iOS compilation, UI/physical-device testing, encrypted storage and upgrade testing, comprehensive regression suite, end-to-end verification of independent symptom logging, symptom analysis, reaction-window selection, descriptive medication context, report category coverage and privacy, legacy route review, clinical safety review, and commercial release readiness. Comprehensive verified drug-interaction screening is not implemented or claimed. The compact molecular icons are schematic, not validated atomic coordinates; no separate molecular viewer is planned.
 
 ## Additional compound and condition checks
 - Read back catalog and icon switch: 18 unique catalog IDs, 18 corresponding icon cases, no missing or extra IDs. New regression cases cover separate protein families, multiple carbohydrate candidates, exact matching and unique catalog identities. Verify rendering, contrast and accessibility on iOS; review scientific references and schematic fidelity before release.
@@ -73,3 +73,10 @@ Full iOS compilation, UI/physical-device testing, encrypted storage and upgrade 
 ## Nutrient intake validation
 - Exact committed NutrientIntakeEvidence.swift blob `4d8b2e1d941c83a2c6dc5c4431047f9b0448ed08` verified using git hash-object and compiled with Swift 6.2.1 in Swift 5 mode using fixture FoodItem, NutritionInfo and Meal models. Standalone assertions passed for explicit zero vs missing, gram/milligram/microgram conversion, ambiguous text rejection, conflicting sodium, duplicate meal IDs and item/day coverage. New Xcode tests are written, not executed.
 - Verify Nutrition → Recorded nutrient intake 7/30-day period switching, excluding today, missing records, genuine zeroes, partial nutrient coverage and all-nutrients toggle. Verify meal and calendar totals, selenium and vitamin microgram labels, legacy sodium and comma-formatted values; do not silently rewrite historical data. Confirm recorded averages are not represented as complete dietary intake or deficiency diagnosis. No recipes, meal plans, shopping lists or lifestyle tracking.
+
+## Consolidation verification
+
+- Exact committed Foundation-only WellnessJournal, DigestiveTrendSummary and HealthcareReport sources compiled together using Swift 6.2.1 in Swift 5 mode. Verified Git blobs: `db3dfb2b7c17ac60e7789cb89c708e3f9e4fef8e`, `a9be07e2b98daac998b37df379104ef4adcba4f5`, `1ffaec5d810291848c928dfbdf90adaf5d9ff8f3`. Assertions passed for daily deduplication, explicit zero versus missing, future exclusion, duplicate symptom events, CSV formula-prefix and quote handling, JSON round trip and omission of nil notes. Fixed an initial trend type-checker failure in `65e9b1b`.
+- Repeat with `bash scripts/test-core-models.sh`. CI runs the portable checks before the mandatory SDK gate. These checks do not establish complete app correctness.
+- New report tests and updated dashboard/insights expectations await Xcode execution. Verify actual data selection and privacy independently from CSV serialization; test UIKit PDF pagination and all output formats on iOS.
+- Subscription infrastructure is disabled; no paid restrictions or live product IDs configured. Review [pre-test handoff](PRE_TEST_HANDOFF.md) for first-build and release gates.
