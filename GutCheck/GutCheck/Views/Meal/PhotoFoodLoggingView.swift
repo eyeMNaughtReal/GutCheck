@@ -102,6 +102,8 @@ struct PhotoFoodLoggingView: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 28)
 
+            NavigationLink("Manage online lookup permissions") { ExternalLookupSettingsView() }
+                .font(.subheadline)
             if !viewModel.isIdentificationAvailable {
                 Label(
                     "Photo identification isn't available on this device. You can still add foods yourself.",
