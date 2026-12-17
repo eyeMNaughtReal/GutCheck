@@ -40,6 +40,8 @@ import Foundation
         userDefaults.set(isPrivacyPolicyAccepted, forKey: "privacyPolicyAccepted")
         if let date = privacyPolicyAcceptedDate {
             userDefaults.set(date, forKey: "privacyPolicyAcceptedDate")
+        } else {
+            userDefaults.removeObject(forKey: "privacyPolicyAcceptedDate")
         }
     }
 
