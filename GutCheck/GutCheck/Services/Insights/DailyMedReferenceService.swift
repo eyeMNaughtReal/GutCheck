@@ -65,7 +65,8 @@ private final class RejectRedirects: NSObject, URLSessionTaskDelegate {
 }
 
 enum DailyMedReferenceService {
-    /// Only a user-submitted drug name and pagination parameters leave the device.
+    /// A user-submitted drug name and pagination parameters leave the device on search.
+    /// Section retrieval sends the explicitly selected public product set ID.
     /// No profile identifiers, history, symptom records or dose details are sent.
     static func searchURL(name: String, page: Int = 1) throws -> URL {
         let query = name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -90,7 +91,8 @@ enum DailyMedReferenceService {
 
     static func search(name: String, page: Int = 1) async throws -> DailyMedSearchPage {
         let url = try searchURL(name: name, page: page)
-        return try JSONDecoder().decode(DailyMedSearchPage.self, from: await fetch(url, maximumBytes: 2_000_000))
+        let data = try await fetch(url, maximumBytes: 2_000_000)
+        return try JSONDecoder().decode(DailyMedSearchPage.self, from: data)
     }
 
     static func labelSections(for label: DailyMedLabel) async throws -> DailyMedSectionDocument {
