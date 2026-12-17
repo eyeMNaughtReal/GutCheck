@@ -91,6 +91,10 @@ struct FoodSearchView: View {
                     .foregroundStyle(.secondary)
                     .padding(.horizontal)
                     .padding(.bottom, 8)
+                NavigationLink("Manage online lookup permissions") { ExternalLookupSettingsView() }
+                    .font(.subheadline)
+                    .padding(.horizontal)
+                    .padding(.bottom, 8)
                 // Results or suggestions
                 if !networkMonitor.isConnected {
                     offlineView
