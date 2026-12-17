@@ -879,14 +879,6 @@ struct MealCalendarRow: View {
                             .multilineTextAlignment(.leading)
                     }
 
-                    // Risk level as it stood when the meal was logged, so the
-                    // history is scannable without opening each entry. Absent —
-                    // not shown as "low" — for meals with no assessment on
-                    // file, which is not the same as one that found nothing.
-                    if let riskLevel = meal.riskSnapshot?.overallRiskLevel {
-                        riskBadge(riskLevel)
-                    }
-
                     // Per-meal macro breakdown, shown only when there's data.
                     if meal.nutrition.protein != nil || meal.nutrition.carbs != nil || meal.nutrition.fat != nil {
                         HStack(spacing: 14) {
