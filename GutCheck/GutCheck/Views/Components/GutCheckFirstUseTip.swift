@@ -7,6 +7,12 @@ struct GutCheckFirstUseTip: View {
     let icon: String
     @AppStorage private var dismissed: Bool
 
+    static func resetAll() {
+        for id in ["today", "journal", "log", "insights", "nutrition", "dose"] {
+            UserDefaults.standard.removeObject(forKey: "gutcheck.tip." + id)
+        }
+    }
+
     init(id: String, title: String, message: String, icon: String = "lightbulb") {
         self.title = title
         self.message = message
