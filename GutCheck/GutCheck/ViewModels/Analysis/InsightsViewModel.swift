@@ -29,6 +29,7 @@ struct RankedItem: Identifiable {
     var foodExposureEvidence: [FoodExposureEvidence] = []
     var compoundExposureEvidence: [FoodExposureEvidence] = []
     var compoundContextEvidence: [String: CompoundContextEvidence] = [:]
+    var portionEvidence: [PortionEvidence] = []
     var dietaryScreeningUnavailable = false
 
     private let insightsService = InsightsService.shared
@@ -50,6 +51,7 @@ struct RankedItem: Identifiable {
         foodExposureEvidence = []
         compoundExposureEvidence = []
         compoundContextEvidence = [:]
+        portionEvidence = []
         dietaryScreeningUnavailable = false
         mealSuggestions = []
 
@@ -86,6 +88,7 @@ struct RankedItem: Identifiable {
             foodExposureEvidence = FoodExposureCalculator.calculate(meals: meals, symptoms: symptoms, observationEnd: endDate)
             compoundExposureEvidence = CompoundExposureCatalog.evidence(meals: meals, symptoms: symptoms, observationEnd: endDate)
             compoundContextEvidence = CompoundContextCalculator.calculate(meals: meals, symptoms: symptoms, observationEnd: endDate)
+            portionEvidence = PortionEvidenceCalculator.calculate(meals: meals, symptoms: symptoms, observationEnd: endDate)
 
             // Fetch health data if available
             let healthData = await fetchHealthData(for: timeRange)
