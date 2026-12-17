@@ -46,6 +46,7 @@ Next milestone: complete the first full Xcode build, resolve compile errors, run
 | [Feature entitlements](FEATURE_ENTITLEMENTS.md) | Proposed Free/Plus allocation, lifecycle and offline entitlement rules |
 | [API and offline audit](API_OFFLINE_AUDIT.md) | Source findings, request budgets, caching and offline design |
 | [Commercial QA](COMMERCIAL_QA.md) | Pending subscription, API, offline, sponsor and release acceptance cases |
+| [Remediation backlog](REMEDIATION_BACKLOG.md) | Prioritized source defects, portable diagnostics and release blockers |
 | [Persistence](../persistence.md) / [Repositories](../repository-pattern.md) | Core local architecture and migration notes; validate examples against source |
 | [Contributing](../contributing.md) / [Working instructions](../../CLAUDE.md) / [Copilot instructions](../../.github/copilot-instructions.md) | Development conventions |
 | [Security](../../SECURITY.md) | Private reporting and proposed response targets |
@@ -67,3 +68,5 @@ Final name and legal operator, geographic distribution/age rating, enrollment an
 ## Commercial and offline review
 
 Source review identified an unresolved-vs-Free entitlement ambiguity, nonpersistent recent foods, hidden provider errors, assisted-search fan-out, rate-limit gaps and potential OFF non-mass serving scaling. These are pending remediation after the first baseline build and ownership decision, not completed fixes. No production entitlement, cache or sponsor code added. Detailed tier allocation remains proposed. See the three new specifications above.
+
+Further source diagnostics reproduced fractional calorie truncation (three of seven synthetic cases failed); legacy deletion route and consent generation need verification. See [remediation backlog](REMEDIATION_BACKLOG.md). No production fix or full iOS test yet.
