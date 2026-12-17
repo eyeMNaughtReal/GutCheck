@@ -12,6 +12,9 @@ import Foundation
     var searchQuery: String = ""
     var isSearching: Bool = false
     var hasSearched: Bool = false
+    var searchError: String?
+    private var searchTask: Task<Void, Never>?
+    private var searchGeneration = UUID()
     var searchResults: [FoodItem] = []
     var selectedFoodItem: FoodItem?
     var recentSearches: [String] = []
@@ -32,18 +35,20 @@ import Foundation
     }
 
     func search() {
-        guard !searchQuery.isEmpty else {
-            searchResults = []
-            hasSearched = false
-            isSearching = false
+        let query = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+        cancelSearch()
+        guard !query.isEmpty else { return }
+        guard ExternalLookupProvider.usda.isAllowed() || ExternalLookupProvider.openFoodFacts.isAllowed() else {
+            searchError = ExternalLookupConsentError.disabled.localizedDescription
             return
         }
-        
         isSearching = true
         hasSearched = true
-        
-        Task {
-            await foodSearchService.searchFoods(query: searchQuery)
+        let generation = searchGeneration
+        searchTask = Task {
+            await foodSearchService.searchFoods(query: query)
+            guard !Task.isCancelled, generation == searchGeneration else { return }
+            searchError = foodSearchService.loadingState.errorMessage
             
             let foods = foodSearchService.results.map { nfood in
                 return createEnhancedFoodItem(from: nfood)
@@ -53,8 +58,8 @@ import Foundation
             self.isSearching = false
             
             // Add to recent searches
-            if !self.recentSearches.contains(self.searchQuery) {
-                self.recentSearches.insert(self.searchQuery, at: 0)
+            if searchError == nil && !self.recentSearches.contains(query) {
+                self.recentSearches.insert(query, at: 0)
                 if self.recentSearches.count > 5 {
                     self.recentSearches.removeLast()
                 }
@@ -157,10 +162,19 @@ import Foundation
         return allergens
     }
 
-    func clearSearch() {
-        searchQuery = ""
+    func cancelSearch() {
+        searchTask?.cancel()
+        searchTask = nil
+        searchGeneration = UUID()
         searchResults = []
         hasSearched = false
+        isSearching = false
+        searchError = nil
+    }
+
+    func clearSearch() {
+        cancelSearch()
+        searchQuery = ""
     }
 
     func selectFoodItem(_ item: FoodItem) {
