@@ -122,6 +122,7 @@ struct ExportOptions {
                 for meal in meals {
                     let items = meal.foodItems.map { item in
                         var detail = "\(item.name) — \(item.quantity)"
+                        if let provider = item.dataProvider { detail += " · Food data: " + provider.rawValue }
                         if let preparation = item.preparation { detail += " · " + preparation.rawValue }
                         if !item.ingredients.isEmpty { detail += " · Recorded ingredients: " + item.ingredients.joined(separator: ", ") }
                         return detail
