@@ -66,6 +66,10 @@ struct LogMedicationDoseView: View {
 
     private var logForm: some View {
         Form {
+            Section {
+                GutCheckFirstUseTip(id: "dose", title: "Record the dose you took",
+                    message: "Your listed instructions are a reference. Enter the actual amount, or mark it unknown. Logging never changes your prescribed schedule.", icon: "pills")
+            }
             // ── Medication picker ─────────────────────────────────────
             Section(header: Text("Which medication?")) {
                 Picker("Medication", selection: $viewModel.selectedMedication) {
