@@ -230,12 +230,7 @@ private struct MedicationRowView: View {
     // MARK: - Helpers
 
     private var formattedDosage: String {
-        let amt = medication.dosage.amount
-        if amt == amt.rounded() {
-            return "\(Int(amt)) \(medication.dosage.unit)"
-        } else {
-            return "\(amt.formatted(.number.precision(.fractionLength(1)))) \(medication.dosage.unit)"
-        }
+        medication.dosage.formatted
     }
 
     private var sourceIcon: String {
