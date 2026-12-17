@@ -76,7 +76,8 @@ struct DietaryAdjustmentPlan: Codable, Equatable, Identifiable {
     mutating func record(severity: Int, on date: Date) {
         guard !ended, (0...10).contains(severity), phase(for: date) != nil else { return }
         let day = calendar.startOfDay(for: date)
-        checkIns.removeAll { dayIndex(for: $0.day) == dayIndex(for: day) }
+        let calendar = self.calendar
+        checkIns.removeAll { calendar.isDate($0.day, inSameDayAs: day) }
         checkIns.append(AdjustmentCheckIn(day: day, severity: severity))
     }
 
