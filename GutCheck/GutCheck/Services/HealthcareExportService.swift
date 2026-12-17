@@ -34,6 +34,8 @@ struct ExportOptions {
     var includeMealData: Bool
     var format: ExportFormat
     var anonymizeData: Bool
+    var includeProfileContext: Bool = false
+    var includeDietaryAdjustments: Bool = false
     
     static let `default` = ExportOptions(
         dateRange: Calendar.current.date(byAdding: .month, value: -3, to: Date.now)!...Date.now,
@@ -185,6 +187,46 @@ struct ExportOptions {
             for row in NutrientIntakeCalculator.totals(meals: meals) {
                 let total = row.total.map { $0.formatted(.number.precision(.significantDigits(1...6))) + " " + row.nutrient.unit } ?? "unavailable"
                 append(nil, "Nutrient observation", "\(row.nutrient.rawValue): \(total); \(row.itemsWithValues)/\(row.itemCount) food items with usable values; \(row.daysWithValues)/\(row.loggedDays) logged days.")
+            }
+        }
+
+        if options.includeProfileContext {
+            scope.append("Current user-reported conditions and restrictions")
+            let conditions = try LocalStorageService.shared.readPrivateData(type: "digestiveConditions",
+                id: owner, as: DigestiveConditionProfile.self) ?? DigestiveConditionProfile()
+            let restrictions = try LocalStorageService.shared.readPrivateData(type: "dietaryProfile",
+                id: owner, as: [DietaryRestriction].self) ?? []
+            append(nil, "Profile context", "Current profile, not a dated clinical diagnosis: \(conditions.entries.count) reported conditions; \(restrictions.count) recorded restrictions.")
+            if !isSummary {
+                for condition in conditions.entries {
+                    append(nil, "Reported condition", "\(condition.condition.rawValue); \(condition.status.rawValue)")
+                }
+                for restriction in restrictions {
+                    append(nil, "Recorded restriction", "\(restriction.food); \(restriction.kind.rawValue)")
+                }
+            }
+        }
+
+        if options.includeDietaryAdjustments {
+            scope.append("User-chosen dietary adjustments")
+            let plans = try LocalStorageService.shared.readPrivateData(type: "dietaryAdjustments",
+                id: owner, as: [DietaryAdjustmentPlan].self) ?? []
+            let included = plans.filter { plan in
+                plan.startDay <= range.upperBound &&
+                (plan.stoppedAt ?? .distantFuture) >= range.lowerBound &&
+                (plan.startDay >= range.lowerBound || plan.isActive(on: range.lowerBound) ||
+                    plan.checkIns.contains { range.contains($0.day) })
+            }
+            append(nil, "Adjustment summary", "\(included.count) recorded dietary adjustments overlapping the period.")
+            if !isSummary {
+                for plan in included {
+                    let ratings = plan.checkIns.filter { range.contains($0.day) && (0...10).contains($0.severity) }
+                    append(plan.startDay, "Dietary adjustment", "User-chosen observation. \(ratings.count) ratings within selected period. Description is included only with private notes.", plan.description)
+                    for rating in ratings {
+                        let phase = plan.phase(for: rating.day)?.rawValue ?? "Unspecified phase"
+                        append(rating.day, "Adjustment check-in", "\(phase); recorded discomfort \(rating.severity)/10")
+                    }
+                }
             }
         }
 
