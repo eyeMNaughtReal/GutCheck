@@ -38,7 +38,21 @@ enum DietaryScreeningService {
         case "egg", "eggs":
             return [restriction.food, "egg", "eggs"]
         case "soy", "soybean", "soybeans", "soya":
-            return [restriction.food, "soy", "soybean", "soybeans", "soya"]
+            return [restriction.food, "soy", "soybean", "soybeans", "soya", "tofu", "edamame"]
+        case "gluten":
+            return [restriction.food, "wheat", "barley", "rye", "spelt", "durum", "semolina", "triticale"]
+        case "wheat":
+            return [restriction.food, "spelt", "durum", "semolina"]
+        case "alpha gal", "alpha gal syndrome":
+            return [restriction.food, "beef", "pork", "venison", "lamb", "mutton", "bison", "rabbit", "goat meat", "gelatin", "lard", "tallow", "suet", "milk", "whey", "casein"]
+        case "red meat", "mammalian meat":
+            return [restriction.food, "beef", "pork", "venison", "lamb", "mutton", "bison", "rabbit", "goat meat"]
+        case "fish", "seafood":
+            return key == "seafood" ? [restriction.food, "fish", "cod", "salmon", "tuna", "tilapia", "shrimp", "crab", "lobster", "scallop", "clam", "mussel", "oyster"] : [restriction.food, "cod", "salmon", "tuna", "tilapia", "trout", "carp", "mackerel"]
+        case "shellfish", "crustacean", "crustacean shellfish":
+            return [restriction.food, "shrimp", "prawn", "prawns", "crab", "lobster", "crayfish"]
+        case "sesame", "sesame seed", "sesame seeds":
+            return [restriction.food, "sesame", "tahini"]
         default:
             return [restriction.food]
         }
