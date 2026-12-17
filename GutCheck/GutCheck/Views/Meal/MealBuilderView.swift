@@ -206,6 +206,21 @@ struct MealBuilderView: View {
                             )
                             .padding(.horizontal)
                             .accessibilityIdentifier(AccessibilityIdentifiers.MealBuilder.foodItem(index))
+                            Picker("Preparation for \(item.name)", selection: Binding<FoodPreparation?>(
+                                get: { mealService.currentMeal.first(where: { $0.id == item.id })?.preparation },
+                                set: { preparation in
+                                    guard var updated = mealService.currentMeal.first(where: { $0.id == item.id }) else { return }
+                                    updated.preparation = preparation
+                                    mealService.updateFoodItem(updated)
+                                }
+                            )) {
+                                Text("Not specified").tag(nil as FoodPreparation?)
+                                ForEach(FoodPreparation.allCases) { preparation in
+                                    Text(preparation.rawValue).tag(Optional(preparation))
+                                }
+                            }
+                            .font(.subheadline)
+                            .padding(.horizontal)
                         }
                     }
                     
