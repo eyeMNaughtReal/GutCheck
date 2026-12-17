@@ -33,6 +33,7 @@ struct RankedItem: Identifiable {
     var preparationEvidence: [PreparationEvidence] = []
     var medicationEvidence: [MedicationExposureEvidence] = []
     var medicationMealContext: [MedicationMealContext] = []
+    var compoundMedicationContext: [String: [MedicationMealContext]] = [:]
     var medicationEvidenceUnavailable = false
     var dietaryScreeningUnavailable = false
 
@@ -62,6 +63,7 @@ struct RankedItem: Identifiable {
         preparationEvidence = []
         medicationEvidence = []
         medicationMealContext = []
+        compoundMedicationContext = [:]
         medicationEvidenceUnavailable = false
         dietaryScreeningUnavailable = false
         mealSuggestions = []
@@ -112,6 +114,8 @@ struct RankedItem: Identifiable {
                     doses: doses.filter { $0.dateTaken >= startDate }, meals: meals,
                     symptoms: symptoms, observationEnd: endDate)
                 medicationMealContext = MedicationExposureCalculator.mealContext(
+                    doses: doses, meals: meals, symptoms: symptoms, observationEnd: endDate)
+                compoundMedicationContext = MedicationExposureCalculator.compoundContext(
                     doses: doses, meals: meals, symptoms: symptoms, observationEnd: endDate)
             } catch {
                 medicationEvidenceUnavailable = true
