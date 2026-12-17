@@ -18,9 +18,11 @@ enum FoodExposureCalculator {
         symptoms: [Symptom],
         observationEnd: Date,
         window: ClosedRange<TimeInterval> = 7200...28800,
+        generalSymptoms: [GeneralSymptomEntry] = [],
         labels: (Meal) -> [String] = { $0.foodItems.map(\.name) }
     ) -> [FoodExposureEvidence] {
-        guard window.lowerBound >= 0 else { return [] }
+        guard window.lowerBound >= 0, window.upperBound.isFinite else { return [] }
+        let reportDates = SymptomObservation.dates(bowel: symptoms, general: generalSymptoms)
         struct Counts {
             var name: String
             var exposures = 0
@@ -28,17 +30,14 @@ enum FoodExposureCalculator {
             var overlaps = 0
         }
         var counts: [String: Counts] = [:]
-        let uniqueMeals = Dictionary(grouping: meals, by: \.id).compactMap { $0.value.first }
+        let uniqueMeals = meals.deduplicatedKeepingNewest()
         let eligible = uniqueMeals.filter {
             $0.date.addingTimeInterval(window.upperBound) <= observationEnd
         }
         for meal in eligible {
             let start = meal.date.addingTimeInterval(window.lowerBound)
             let end = meal.date.addingTimeInterval(window.upperBound)
-            let reported = symptoms.contains {
-                $0.date >= start && $0.date <= end &&
-                ($0.painLevel != .none || $0.urgencyLevel != .none)
-            }
+            let reported = SymptomObservation.hasReport(in: reportDates, from: start, through: end)
             let overlaps = uniqueMeals.contains { other in
                 other.id != meal.id &&
                 other.date.addingTimeInterval(window.lowerBound) <= end &&
