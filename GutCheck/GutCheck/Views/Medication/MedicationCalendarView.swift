@@ -258,7 +258,7 @@ struct DoseCalendarRow: View {
     private var dosageText: String {
         if dose.dosageAmount > 0 {
             // Do not round fractional medication doses to one decimal place.
-            let amtStr = Int(exactly: dose.dosageAmount).map(String.init) ?? String(dose.dosageAmount)
+            let amtStr = MedicationAmount.format(dose.dosageAmount)
             return "\(amtStr) \(dose.dosageUnit)"
         }
         return "Amount not recorded"
