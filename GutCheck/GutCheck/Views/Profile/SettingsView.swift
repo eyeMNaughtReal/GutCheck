@@ -181,6 +181,10 @@ struct SettingsView: View {
                     }
                 }
 
+                Section("About GutCheck") {
+                    NavigationLink("Methodology, sources and terms") { GutCheckMethodologyView() }
+                }
+
                 Section("Data & Storage") {
                     NavigationLink(value: SettingsRoute.localStorage) {
                         HStack {
