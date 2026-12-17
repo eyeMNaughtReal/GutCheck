@@ -17,6 +17,7 @@ if [[ ! -f GutCheck/GutCheck/Secrets.swift ]]; then
   echo "Local Secrets.swift is missing. Configure it as described in README.md; never commit it." >&2
   exit 1
 fi
+python3 scripts/check-privacy-source.py
 bash scripts/test-core-models.sh
 
 if [[ $# -eq 1 ]]; then
