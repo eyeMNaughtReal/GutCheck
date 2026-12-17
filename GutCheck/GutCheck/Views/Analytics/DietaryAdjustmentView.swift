@@ -67,7 +67,7 @@ struct DietaryAdjustmentView: View {
             Button("Stop tracking", role: .destructive) {
                 guard let plan = active, let index = plans.firstIndex(where: { $0.id == plan.id }) else { return }
                 var updated = plans
-                updated[index].ended = true
+                updated[index].stop(on: Date.now)
                 Task { _ = await save(updated) }
             }
             Button("Cancel", role: .cancel) {}
