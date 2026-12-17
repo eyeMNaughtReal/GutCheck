@@ -49,1057 +49,265 @@ struct ExportOptions {
 
 // MARK: - Healthcare Export Service
 
+/// Exported fields are deliberately allowlisted. No raw persisted records,
+/// profile identifiers, HealthKit UUIDs, tags or legacy risk snapshots leave
+/// through this report. Dates and food/medicine names can still identify a person.
+struct HealthcareReportRow: Codable, Equatable {
+    let date: Date?
+    let category: String
+    let details: String
+    let notes: String?
+}
+
+struct HealthcareReport: Codable, Equatable {
+    let periodStart: Date
+    let periodEnd: Date
+    let scope: [String]
+    let limitations: [String]
+    let rows: [HealthcareReportRow]
+
+    static func csvField(_ value: String) -> String {
+        // Quoting alone does not stop spreadsheet formula execution.
+        let leading = value.trimmingCharacters(in: .whitespacesAndNewlines).first
+        let protected = leading.map { "=+-@".contains($0) } == true ||
+            value.hasPrefix("\t") || value.hasPrefix("\r") || value.hasPrefix("\n")
+            ? "'" + value : value
+        return "\"" + protected.replacingOccurrences(of: "\"", with: "\"\"") + "\""
+    }
+
+    func csv() -> Data {
+        let date = ISO8601DateFormatter()
+        var lines = ["Date,Category,Details,Notes"]
+        for limitation in limitations {
+            lines.append(["", "Report limitation", limitation, ""].map(Self.csvField).joined(separator: ","))
+        }
+        for row in rows {
+            lines.append([row.date.map { date.string(from: $0) } ?? "", row.category,
+                row.details, row.notes ?? ""].map(Self.csvField).joined(separator: ","))
+        }
+        return Data((lines.joined(separator: "\r\n") + "\r\n").utf8)
+    }
+}
+
 @MainActor
 @Observable class HealthcareExportService {
     static let shared = HealthcareExportService()
-    
     private let mealRepository = MealRepository.shared
     private let symptomRepository = SymptomRepository.shared
     var isExporting = false
-    var exportProgress: Double = 0.0
-    
+    var exportProgress = 0.0
+
     private init() {}
-    
-    // MARK: - Re-authentication for Export
-    
-    /// Verifies user identity before allowing data export using biometric/passcode authentication.
-    /// Falls back to device passcode when Face ID / Touch ID is unavailable.
-    ///
-    /// This is the one gate left on the export path. There is no account to
-    /// re-authenticate against, but an export is the only way health data
-    /// leaves the device, so it still requires the device owner to be present.
+
     private func verifyUserIdentity() async throws {
         let context = LAContext()
         var policyError: NSError?
-
         guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &policyError) else {
             throw ExportError.biometricAuthUnavailable
         }
-
-        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-            context.evaluatePolicy(
-                .deviceOwnerAuthentication,
-                localizedReason: "Authenticate to export your health data"
-            ) { success, error in
-                if success {
-                    continuation.resume()
-                } else {
-                    continuation.resume(throwing: ExportError.biometricAuthFailed)
-                }
-            }
-        }
+        let accepted = try await context.evaluatePolicy(.deviceOwnerAuthentication,
+            localizedReason: "Authenticate to export your health data")
+        guard accepted else { throw ExportError.biometricAuthFailed }
     }
-    
-    // MARK: - Main Export Function
-    
+
     func exportHealthData(options: ExportOptions = .default) async throws -> Data {
-        await MainActor.run { 
-            isExporting = true
-            exportProgress = 0.0
-        }
-        
-        defer {
-            Task { @MainActor in
-                isExporting = false
-                exportProgress = 0.0
-            }
-        }
-        
-        // Step 1: Verify user identity before export
+        guard !isExporting else { throw ExportError.dataCollectionFailed }
+        isExporting = true
+        exportProgress = 0
+        defer { isExporting = false; exportProgress = 0 }
         try await verifyUserIdentity()
-        
-        // Step 2: Collect data based on options
-        let exportData = try await collectExportData(options: options)
-        
-        // Update progress
-        await MainActor.run { exportProgress = 0.5 }
-        
-        // Step 3: Generate export based on format
-        let exportResult: Data
+        let report = try await collect(options: options)
+        try Task.checkCancellation()
+        exportProgress = 0.5
+        let result: Data
         switch options.format {
-        case .pdf:
-            exportResult = try await generatePDFReport(data: exportData, options: options)
-        case .csv:
-            exportResult = try await generateCSVReport(data: exportData, options: options)
-        case .json:
-            exportResult = try await generateJSONReport(data: exportData, options: options)
-        case .summary:
-            exportResult = try await generateSummaryReport(data: exportData, options: options)
+        case .csv: result = report.csv()
+        case .json, .summary:
+            let encoder = JSONEncoder()
+            encoder.dateEncodingStrategy = .iso8601
+            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+            result = try encoder.encode(report)
+        case .pdf: result = renderPDF(report)
         }
-        
-        await MainActor.run { exportProgress = 1.0 }
-        
-        return exportResult
+        exportProgress = 1
+        return result
     }
-    
-    // MARK: - Data Collection
-    
-    private func collectExportData(options: ExportOptions) async throws -> HealthcareExportData {
-        let userId = LocalUserService.currentProfileId
-        
-        var exportData = HealthcareExportData()
-        
-        // Collect meals
+
+    private func collect(options: ExportOptions) async throws -> HealthcareReport {
+        let owner = LocalUserService.currentProfileId
+        let range = options.dateRange
+        var rows: [HealthcareReportRow] = []
+        var scope: [String] = []
+        let isSummary = options.format == .summary
+        // Anonymization always suppresses free text, even if private details
+        // were requested. Structured journal fields remain potentially identifying.
+        let notesAllowed = options.includePrivateData && !options.anonymizeData && !isSummary
+        func append(_ date: Date?, _ category: String, _ details: String, _ notes: String? = nil) {
+            rows.append(.init(date: date, category: category, details: details,
+                              notes: notesAllowed ? notes : nil))
+        }
+        let meals: [Meal]
+        if options.includeMealData || options.includeNutritionData {
+            meals = try await mealRepository.fetchMealsForDateRange(startDate: range.lowerBound,
+                endDate: range.upperBound, userId: owner).deduplicatedKeepingNewest()
+                .filter { range.contains($0.date) }
+        } else { meals = [] }
+
         if options.includeMealData {
-            let meals = try await mealRepository.fetchMealsForDateRange(
-                startDate: options.dateRange.lowerBound,
-                endDate: options.dateRange.upperBound,
-                userId: userId
-            )
-            exportData.meals = meals
+            scope.append("Meals")
+            append(nil, "Meal summary", "\(meals.count) recorded meals")
+            if !isSummary {
+                for meal in meals {
+                    let items = meal.foodItems.map { item in
+                        var detail = "\(item.name) — \(item.quantity)"
+                        if let preparation = item.preparation { detail += " · " + preparation.rawValue }
+                        if !item.ingredients.isEmpty { detail += " · Recorded ingredients: " + item.ingredients.joined(separator: ", ") }
+                        return detail
+                    }
+                    append(meal.date, "Meal", ([meal.type.rawValue.capitalized] + items).joined(separator: "\n"), meal.notes)
+                }
+            }
         }
-        
-        // Collect symptoms
+
+        var bowel: [Symptom] = []
+        var general: [GeneralSymptomEntry] = []
         if options.includeSymptomData {
-            let symptoms = try await symptomRepository.fetchSymptomsForDateRange(
-                startDate: options.dateRange.lowerBound,
-                endDate: options.dateRange.upperBound,
-                userId: userId
-            )
-            exportData.symptoms = symptoms
+            scope.append("Bowel records, digestive symptoms, daily discomfort")
+            bowel = try await symptomRepository.fetchSymptomsForDateRange(startDate: range.lowerBound,
+                endDate: range.upperBound, userId: owner).deduplicatedKeepingNewest()
+                .filter { range.contains($0.date) }
+            let wellness = try WellnessJournalStore.shared.load()
+            general = wellness.symptoms.filter { $0.isValid && range.contains($0.date) }
+            let ratings = wellness.checkIns.filter { $0.isValid && range.contains($0.date) }
+            append(nil, "Symptom summary", "\(bowel.count) bowel records; \(general.count) independent symptom records; \(ratings.count) daily check-ins")
+            if !ratings.isEmpty {
+                let mean = Double(ratings.map(\.discomfort).reduce(0, +)) / Double(ratings.count)
+                append(nil, "Daily discomfort summary", "Mean recorded rating \(mean.formatted(.number.precision(.fractionLength(1))))/10 across \(ratings.count) check-ins; missing days are not zero.")
+            }
+            if !isSummary {
+                for entry in bowel {
+                    append(entry.date, "Bowel record", "Bristol type \(entry.stoolType.rawValue); pain \(entry.painLevel.rawValue)/3; urgency \(entry.urgencyLevel.rawValue)/3", entry.notes)
+                }
+                for entry in general {
+                    append(entry.date, "Digestive symptom", "\(entry.kind.rawValue); severity \(entry.severity)/10", entry.notes)
+                }
+                for entry in ratings {
+                    append(entry.date, "Daily discomfort", "\(entry.discomfort)/10", entry.notes)
+                }
+            }
         }
-        
-        // Collect medication data
+
         if options.includeMedicationData {
-            exportData.medications = try await MedicationRepository.shared
-                .fetchAllMedications(userId: userId)
+            scope.append("Listed medications and recorded doses")
+            let medications = try await MedicationRepository.shared.fetchAllMedications(userId: owner)
+                .filter { $0.startDate <= range.upperBound && ($0.endDate ?? .distantFuture) >= range.lowerBound }
+            let doses = try await MedicationDoseRepository.shared.fetchDosesForDateRange(startDate: range.lowerBound,
+                endDate: range.upperBound, userId: owner).filter { range.contains($0.dateTaken) }
+            append(nil, "Medication summary", "\(medications.count) listed medications overlapping period; \(Set(doses.map(\.id)).count) recorded dose entries")
+            if !isSummary {
+                for record in medications {
+                    let amount = record.dosage.amount > 0 && record.dosage.amount.isFinite
+                        ? record.dosage.formatted : "amount not recorded"
+                    append(record.startDate, "Listed medication (not a dose)",
+                        "\(record.name); \(amount); \(record.dosage.frequency.displayName)", record.notes)
+                }
+                var seen = Set<String>()
+                for dose in doses where seen.insert(dose.id).inserted {
+                    let amount = dose.dosageAmount.isFinite && dose.dosageAmount > 0
+                        ? MedicationAmount.format(dose.dosageAmount) + " " + dose.dosageUnit : "amount not recorded"
+                    append(dose.dateTaken, "Recorded medication dose", "\(dose.medicationName); \(amount)", dose.notes)
+                }
+            }
         }
-        
-        // Collect nutrition insights
+
         if options.includeNutritionData {
-            exportData.nutritionInsights = try await generateNutritionInsights(meals: exportData.meals)
+            scope.append("Recorded nutrient totals")
+            for row in NutrientIntakeCalculator.totals(meals: meals) {
+                let total = row.total.map { $0.formatted(.number.precision(.significantDigits(1...6))) + " " + row.nutrient.unit } ?? "unavailable"
+                append(nil, "Nutrient observation", "\(row.nutrient.rawValue): \(total); \(row.itemsWithValues)/\(row.itemCount) food items with usable values; \(row.daysWithValues)/\(row.loggedDays) logged days.")
+            }
         }
-        
-        // Generate health patterns
-        exportData.healthPatterns = try await generateHealthPatterns(
-            meals: exportData.meals,
-            symptoms: exportData.symptoms
-        )
-        
-        return exportData
+
+        if options.includeMealData && options.includeSymptomData {
+            scope.append("Descriptive meal and compound observations")
+            let cutoff = min(range.upperBound, Date.now)
+            let window = MealObservationWindow.delayed.seconds
+            for row in FoodExposureCalculator.calculate(meals: meals, symptoms: bowel,
+                observationEnd: cutoff, window: window, generalSymptoms: general) {
+                append(nil, "Food observation (2–8 h)", "\(row.foodName): \(row.mealsWithReportedSymptoms)/\(row.observedMealCount) completed meal windows with a report; \(row.overlappingMealCount) overlapping windows.")
+            }
+            for row in CompoundExposureCatalog.evidence(meals: meals, symptoms: bowel,
+                observationEnd: cutoff, window: window, generalSymptoms: general) {
+                append(nil, "Possible compound observation (2–8 h)", "\(row.foodName): \(row.mealsWithReportedSymptoms)/\(row.observedMealCount) completed meal windows with a report; \(row.overlappingMealCount) overlapping windows.")
+            }
+        }
+
+        guard owner == LocalUserService.currentProfileId, !LocalUserService.shared.isLoading else {
+            throw ExportError.dataCollectionFailed
+        }
+        return HealthcareReport(periodStart: range.lowerBound, periodEnd: range.upperBound,
+            scope: scope,
+            limitations: [
+                "Patient-entered records, not verified clinical findings. Missing entries do not establish absence, tolerance or complete nutrient intake.",
+                "Listed medication instructions are distinct from recorded doses. Earlier dose records may reflect listed rather than independently confirmed amounts.",
+                "Meal and compound observations are descriptive associations using completed 2–8 hour windows; they do not establish causation, allergy, or medication interactions.",
+                "No diagnosis, nutrient deficiency determination, treatment change or food safety clearance is provided.",
+                notesAllowed ? "Private notes included as requested." : "Private notes omitted.",
+                "Direct profile identifiers are omitted. Dates, food and medication names may still identify a person; this report is not guaranteed anonymous."
+            ],
+            rows: rows)
     }
-    
-    // MARK: - Report Generation
-    
-    private func generatePDFReport(data: HealthcareExportData, options: ExportOptions) async throws -> Data {
-        // Create PDF data using UIGraphicsPDFRenderer instead of PDFDocument
-        let pageRect = CGRect(x: 0, y: 0, width: 612, height: 792) // US Letter size
-        
-        let renderer = UIGraphicsPDFRenderer(bounds: pageRect)
-        let pdfData = renderer.pdfData { context in
-            // Create title page
-            createTitlePageContent(context: context, data: data, options: options)
-            
-            // Create summary page
-            context.beginPage()
-            createSummaryPageContent(context: context, data: data, options: options)
-            
-            // Create detailed data pages
-            if options.includeMealData {
+
+    /// Paginate all selected rows, including long notes, rather than silently
+    /// limiting the export to the first few records.
+    private func renderPDF(_ report: HealthcareReport) -> Data {
+        let bounds = CGRect(x: 0, y: 0, width: 612, height: 792)
+        let margin: CGFloat = 42
+        let width = bounds.width - margin * 2
+        let bottom = bounds.height - margin
+        let font = UIFont.systemFont(ofSize: 11)
+        let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: UIColor.black]
+        let renderer = UIGraphicsPDFRenderer(bounds: bounds)
+        return renderer.pdfData { context in
+            var y = margin
+            var page = 0
+            func newPage() {
                 context.beginPage()
-                createMealDataPageContent(context: context, data: data, options: options)
+                page += 1
+                ("GutCheck | Digestive health report — page \(page)" as NSString)
+                    .draw(at: CGPoint(x: margin, y: margin), withAttributes: [
+                        .font: UIFont.boldSystemFont(ofSize: 14), .foregroundColor: UIColor.black
+                    ])
+                y = margin + 32
             }
-            
-            if options.includeSymptomData {
-                context.beginPage()
-                createSymptomDataPageContent(context: context, data: data, options: options)
-            }
-            
-            if options.includeMedicationData {
-                context.beginPage()
-                createMedicationDataPageContent(context: context, data: data, options: options)
-            }
-            
-            // Create insights page
-            context.beginPage()
-            createInsightsPageContent(context: context, data: data, options: options)
-        }
-        
-        return pdfData
-    }
-    
-    /// Escapes a single CSV field per RFC 4180:
-    /// wraps the value in double-quotes and escapes any embedded double-quotes by doubling them.
-    /// This prevents CSV injection and handles values that contain commas, quotes, or newlines.
-    private func csvEscape(_ field: String) -> String {
-        let escaped = field.replacingOccurrences(of: "\"", with: "\"\"")
-        return "\"\(escaped)\""
-    }
-
-    private func generateCSVReport(data: HealthcareExportData, options: ExportOptions) async throws -> Data {
-        var csvContent = "Date,Type,Details,Notes\n"
-
-        // Add meals
-        if options.includeMealData {
-            for meal in data.meals {
-                let date = meal.date.formatted(.export)
-                let details = meal.foodItems.map { $0.name }.joined(separator: "; ")
-                let notes = meal.notes ?? ""
-                csvContent += "\(csvEscape(date)),Meal,\(csvEscape(details)),\(csvEscape(notes))\n"
-            }
-        }
-
-        // Add symptoms
-        if options.includeSymptomData {
-            for symptom in data.symptoms {
-                let date = symptom.date.formatted(.export)
-                let details = "\(symptom.stoolType.rawValue) - Pain: \(symptom.painLevel.rawValue)"
-                let notes = symptom.notes ?? ""
-                csvContent += "\(csvEscape(date)),Symptom,\(csvEscape(details)),\(csvEscape(notes))\n"
-            }
-        }
-
-        // Add medications
-        if options.includeMedicationData {
-            for medication in data.medications {
-                let date = medication.startDate.formatted(.export)
-                let details = "\(medication.name) - \(medication.dosage)"
-                let notes = medication.notes ?? ""
-                csvContent += "\(csvEscape(date)),Medication,\(csvEscape(details)),\(csvEscape(notes))\n"
-            }
-        }
-
-        return csvContent.data(using: .utf8) ?? Data()
-    }
-    
-    private func generateJSONReport(data: HealthcareExportData, options: ExportOptions) async throws -> Data {
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
-        encoder.outputFormatting = .prettyPrinted
-        
-        let exportData = HealthcareExportData(
-            meals: options.includeMealData ? data.meals : [],
-            symptoms: options.includeSymptomData ? data.symptoms : [],
-            medications: options.includeMedicationData ? data.medications : [],
-            nutritionInsights: options.includeNutritionData ? data.nutritionInsights : [],
-            healthPatterns: data.healthPatterns
-        )
-        
-        return try encoder.encode(exportData)
-    }
-    
-    private func generateSummaryReport(data: HealthcareExportData, options: ExportOptions) async throws -> Data {
-        let summary = HealthcareSummary(
-            totalMeals: data.meals.count,
-            totalSymptoms: data.symptoms.count,
-            totalMedications: data.medications.count,
-            dateRange: options.dateRange,
-            keyInsights: data.healthPatterns.map { $0.description },
-            recommendations: generateRecommendations(from: data)
-        )
-        
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
-        encoder.outputFormatting = .prettyPrinted
-        
-        return try encoder.encode(summary)
-    }
-    
-    // MARK: - Helper Methods
-    
-    private func generateNutritionInsights(meals: [Meal]) async throws -> [NutritionInsight] {
-        var insights: [NutritionInsight] = []
-        
-        // Calculate average daily calories
-        let dailyCalories = Dictionary(grouping: meals) { meal in
-            Calendar.current.startOfDay(for: meal.date)
-        }
-        
-        var dailyCaloriesMap: [Date: Int] = [:]
-        for (date, mealsForDate) in dailyCalories {
-            var totalCalories = 0
-            for meal in mealsForDate {
-                for foodItem in meal.foodItems {
-                    totalCalories += foodItem.nutrition.calories ?? 0
+            func write(_ text: String) {
+                let storage = NSTextStorage(string: text + "\n", attributes: attrs)
+                let manager = NSLayoutManager()
+                let container = NSTextContainer(size: CGSize(width: width, height: .greatestFiniteMagnitude))
+                container.lineFragmentPadding = 0
+                manager.addTextContainer(container)
+                storage.addLayoutManager(manager)
+                manager.ensureLayout(for: container)
+                let glyphs = manager.glyphRange(for: container)
+                manager.enumerateLineFragments(forGlyphRange: glyphs) { _, used, _, glyphRange, _ in
+                    let lineHeight = max(font.lineHeight, used.height)
+                    if y + lineHeight > bottom { newPage() }
+                    let offset = CGPoint(x: margin, y: y - used.minY)
+                    manager.drawBackground(forGlyphRange: glyphRange, at: offset)
+                    manager.drawGlyphs(forGlyphRange: glyphRange, at: offset)
+                    y += lineHeight
                 }
+                y += 8
             }
-            dailyCaloriesMap[date] = totalCalories
-        }
-        
-        let totalCalories = dailyCaloriesMap.values.reduce(0, +)
-        let avgCalories = totalCalories / max(dailyCaloriesMap.count, 1)
-        insights.append(NutritionInsight(
-            type: .dailyCalories,
-            value: Double(avgCalories),
-            description: "Average daily calorie intake: \(Int(avgCalories)) calories"
-        ))
-        
-        // Identify common food triggers
-        let foodSymptomCorrelations = try await analyzeFoodSymptomCorrelations(meals: meals)
-        insights.append(contentsOf: foodSymptomCorrelations)
-        
-        return insights
-    }
-    
-    private func generateHealthPatterns(meals: [Meal], symptoms: [Symptom]) async throws -> [HealthcarePattern] {
-        var patterns: [HealthcarePattern] = []
-        
-        // Time-based patterns
-        let mealTimes = meals.map { Calendar.current.component(.hour, from: $0.date) }
-        let commonMealHours = Dictionary(grouping: mealTimes, by: { $0 })
-            .mapValues { $0.count }
-            .sorted { $0.value > $1.value }
-            .prefix(3)
-        
-        if let mostCommonHour = commonMealHours.first {
-            patterns.append(HealthcarePattern(
-                type: .mealTiming,
-                description: "Most common meal time: \(mostCommonHour.key):00",
-                frequency: mostCommonHour.value,
-                severity: .moderate
-            ))
-        }
-        
-        // Symptom patterns
-        let symptomTypes = symptoms.map { $0.stoolType }
-        let mostCommonSymptom = Dictionary(grouping: symptomTypes, by: { $0 })
-            .mapValues { $0.count }
-            .max { $0.value < $1.value }
-        
-        if let commonSymptom = mostCommonSymptom {
-            patterns.append(HealthcarePattern(
-                type: .symptomFrequency,
-                description: "Most common symptom: \(commonSymptom.key.rawValue)",
-                frequency: commonSymptom.value,
-                severity: .moderate
-            ))
-        }
-        
-        return patterns
-    }
-    
-    private func analyzeFoodSymptomCorrelations(meals: [Meal]) async throws -> [NutritionInsight] {
-        // This would implement correlation analysis between food intake and symptoms
-        // For now, return basic insights
-        return [
-            NutritionInsight(
-                type: .foodTrigger,
-                value: 0,
-                description: "Food-symptom correlation analysis available in detailed report"
-            )
-        ]
-    }
-    
-    private func generateRecommendations(from data: HealthcareExportData) -> [String] {
-        var recommendations: [String] = []
-        
-        // Meal timing recommendations
-        if data.meals.count > 0 {
-            let mealTimes = data.meals.map { $0.date }
-            let intervals = zip(mealTimes, mealTimes.dropFirst()).map { 
-                $0.1.timeIntervalSince($0.0) / 3600 
-            }
-            
-            if let avgInterval = intervals.isEmpty ? nil : intervals.reduce(0, +) / Double(intervals.count) {
-                if avgInterval < 2 {
-                    recommendations.append("Consider spacing meals further apart (current average: \(avgInterval.formatted(.number.precision(.fractionLength(1)))) hours)")
-                }
-            }
-        }
-        
-        // Symptom-based recommendations
-        let severeSymptoms = data.symptoms.filter { $0.painLevel == .severe || $0.urgencyLevel == .urgent }
-        if severeSymptoms.count > 0 {
-            recommendations.append("Monitor severe symptoms closely - consider consulting healthcare provider")
-        }
-        
-        // Medication recommendations
-        if data.medications.count > 0 {
-            recommendations.append("Review medication timing and potential food interactions")
-        }
-        
-        return recommendations
-    }
-    
-    // MARK: - PDF Page Creation
-    
-    private func createTitlePageContent(context: UIGraphicsPDFRendererContext, data: HealthcareExportData, options: ExportOptions) {
-        let pageRect = context.pdfContextBounds
-        
-        // Draw background gradient effect
-        let gradientRect = CGRect(x: 0, y: 0, width: pageRect.width, height: pageRect.height)
-        let context = context.cgContext
-        
-        // Create subtle background pattern
-        context.setFillColor(UIColor(red: 0.98, green: 0.98, blue: 1.0, alpha: 1.0).cgColor)
-        context.fill(gradientRect)
-        
-        // Draw decorative header bar
-        let headerRect = CGRect(x: 0, y: 0, width: pageRect.width, height: 80)
-        context.setFillColor(UIColor(red: 0.2, green: 0.6, blue: 0.9, alpha: 1.0).cgColor)
-        context.fill(headerRect)
-        
-        // App logo/icon placeholder (you can replace this with actual logo)
-        let logoRect = CGRect(x: 50, y: 20, width: 40, height: 40)
-        context.setFillColor(UIColor.white.cgColor)
-        context.fillEllipse(in: logoRect)
-        
-        // Main title with better typography
-        let titleFont = UIFont.boldSystemFont(ofSize: 32)
-        let titleAttributes: [NSAttributedString.Key: Any] = [
-            .font: titleFont,
-            .foregroundColor: UIColor.white
-        ]
-        let titleString = "GutCheck"
-        titleString.draw(at: CGPoint(x: 110, y: 25), withAttributes: titleAttributes)
-        
-        // Subtitle in header
-        let subtitleFont = UIFont.systemFont(ofSize: 18)
-        let subtitleAttributes: [NSAttributedString.Key: Any] = [
-            .font: subtitleFont,
-            .foregroundColor: UIColor.white.withAlphaComponent(0.9)
-        ]
-        let subtitleString = "Health Report"
-        subtitleString.draw(at: CGPoint(x: 110, y: 50), withAttributes: subtitleAttributes)
-        
-        // Main content area
-        let contentY: CGFloat = 120
-        
-        // Report title
-        let reportTitleFont = UIFont.boldSystemFont(ofSize: 28)
-        let reportTitleAttributes: [NSAttributedString.Key: Any] = [
-            .font: reportTitleFont,
-            .foregroundColor: UIColor(red: 0.2, green: 0.2, blue: 0.2, alpha: 1.0)
-        ]
-        let reportTitleString = "Comprehensive Health Data Export"
-        let reportTitleSize = reportTitleString.size(withAttributes: reportTitleAttributes)
-        let reportTitleRect = CGRect(x: (pageRect.width - reportTitleSize.width) / 2, y: contentY, width: reportTitleSize.width, height: reportTitleSize.height)
-        reportTitleString.draw(in: reportTitleRect, withAttributes: reportTitleAttributes)
-        
-        // Decorative line under title
-        let lineY = contentY + reportTitleSize.height + 20
-        context.setStrokeColor(UIColor(red: 0.2, green: 0.6, blue: 0.9, alpha: 1.0).cgColor)
-        context.setLineWidth(3.0)
-        context.move(to: CGPoint(x: 100, y: lineY))
-        context.addLine(to: CGPoint(x: pageRect.width - 100, y: lineY))
-        context.strokePath()
-        
-        // Date range in a styled box
-        let longDate = Date.FormatStyle(date: .long, time: .omitted)
-        let startDate = options.dateRange.lowerBound.formatted(longDate)
-        let endDate = options.dateRange.upperBound.formatted(longDate)
-        
-        let dateBoxY = lineY + 40
-        let dateBoxRect = CGRect(x: 100, y: dateBoxY, width: pageRect.width - 200, height: 60)
-        
-        // Draw date box background
-        context.setFillColor(UIColor(red: 0.95, green: 0.95, blue: 0.95, alpha: 1.0).cgColor)
-        context.fill(dateBoxRect)
-        
-        // Draw date box border
-        context.setStrokeColor(UIColor(red: 0.2, green: 0.6, blue: 0.9, alpha: 1.0).cgColor)
-        context.setLineWidth(1.0)
-        context.stroke(dateBoxRect)
-        
-        // Date text
-        let dateFont = UIFont.systemFont(ofSize: 16)
-        let dateAttributes: [NSAttributedString.Key: Any] = [
-            .font: dateFont,
-            .foregroundColor: UIColor(red: 0.3, green: 0.3, blue: 0.3, alpha: 1.0)
-        ]
-        
-        let dateLabelString = "Report Period"
-        dateLabelString.draw(at: CGPoint(x: 120, y: dateBoxY + 10), withAttributes: dateAttributes)
-        
-        let dateString = "\(startDate) - \(endDate)"
-        dateString.draw(at: CGPoint(x: 120, y: dateBoxY + 30), withAttributes: dateAttributes)
-        
-        // Generated timestamp
-        let generatedY = dateBoxY + 80
-        // An unconfigured DateFormatter returns "", so this printed
-        // "Generated: " with no date on every exported report.
-        let generatedString = "Generated: \(Date.now.formatted(date: .long, time: .shortened))"
-        let generatedSize = generatedString.size(withAttributes: dateAttributes)
-        generatedString.draw(at: CGPoint(x: (pageRect.width - generatedSize.width) / 2, y: generatedY), withAttributes: dateAttributes)
-        
-        // Footer with additional info
-        let footerY = pageRect.height - 100
-        let footerFont = UIFont.systemFont(ofSize: 12)
-        let footerAttributes: [NSAttributedString.Key: Any] = [
-            .font: footerFont,
-            .foregroundColor: UIColor(red: 0.5, green: 0.5, blue: 0.5, alpha: 1.0)
-        ]
-        
-        let footerString = "This report contains sensitive health information. Please handle with care."
-        let footerSize = footerString.size(withAttributes: footerAttributes)
-        footerString.draw(at: CGPoint(x: (pageRect.width - footerSize.width) / 2, y: footerY), withAttributes: footerAttributes)
-    }
-    
-    private func createSummaryPageContent(context: UIGraphicsPDFRendererContext, data: HealthcareExportData, options: ExportOptions) {
-        let pageRect = context.pdfContextBounds
-        let context = context.cgContext
-        
-        // Page header with accent color
-        let headerRect = CGRect(x: 0, y: 0, width: pageRect.width, height: 60)
-        context.setFillColor(UIColor(red: 0.2, green: 0.6, blue: 0.9, alpha: 1.0).cgColor)
-        context.fill(headerRect)
-        
-        // Page title
-        let titleFont = UIFont.boldSystemFont(ofSize: 24)
-        let titleAttributes: [NSAttributedString.Key: Any] = [
-            .font: titleFont,
-            .foregroundColor: UIColor.white
-        ]
-        let titleString = "Executive Summary"
-        titleString.draw(at: CGPoint(x: 50, y: 20), withAttributes: titleAttributes)
-        
-        // Content area
-        var yPosition: CGFloat = 80
-        
-        // Summary statistics in styled boxes
-        let stats = [
-            ("Total Meals", "\(data.meals.count)", "🍽️"),
-            ("Total Symptoms", "\(data.symptoms.count)", "🏥"),
-            ("Total Medications", "\(data.medications.count)", "💊"),
-            ("Report Period", "\(options.dateRange.lowerBound.formatted(.export)) - \(options.dateRange.upperBound.formatted(.export))", "📅")
-        ]
-        
-        let boxWidth: CGFloat = (pageRect.width - 120) / 2
-        let boxHeight: CGFloat = 80
-        
-        for (index, stat) in stats.enumerated() {
-            let row = index / 2
-            let col = index % 2
-            let x = 50 + CGFloat(col) * (boxWidth + 20)
-            let y = yPosition + CGFloat(row) * (boxHeight + 20)
-            
-            let boxRect = CGRect(x: x, y: y, width: boxWidth, height: boxHeight)
-            
-            // Box background with subtle shadow effect
-            context.setFillColor(UIColor(red: 0.98, green: 0.98, blue: 1.0, alpha: 1.0).cgColor)
-            context.fill(boxRect)
-            
-            // Box border
-            context.setStrokeColor(UIColor(red: 0.2, green: 0.6, blue: 0.9, alpha: 0.3).cgColor)
-            context.setLineWidth(1.0)
-            context.stroke(boxRect)
-            
-            // Icon
-            let iconFont = UIFont.systemFont(ofSize: 24)
-            let iconAttributes: [NSAttributedString.Key: Any] = [
-                .font: iconFont,
-                .foregroundColor: UIColor(red: 0.2, green: 0.6, blue: 0.9, alpha: 1.0)
-            ]
-            stat.2.draw(at: CGPoint(x: x + 10, y: y + 10), withAttributes: iconAttributes)
-            
-            // Label
-            let labelFont = UIFont.systemFont(ofSize: 12)
-            let labelAttributes: [NSAttributedString.Key: Any] = [
-                .font: labelFont,
-                .foregroundColor: UIColor(red: 0.4, green: 0.4, blue: 0.4, alpha: 1.0)
-            ]
-            stat.0.draw(at: CGPoint(x: x + 40, y: y + 15), withAttributes: labelAttributes)
-            
-            // Value
-            let valueFont = UIFont.boldSystemFont(ofSize: 18)
-            let valueAttributes: [NSAttributedString.Key: Any] = [
-                .font: valueFont,
-                .foregroundColor: UIColor(red: 0.2, green: 0.2, blue: 0.2, alpha: 1.0)
-            ]
-            stat.1.draw(at: CGPoint(x: x + 40, y: y + 35), withAttributes: valueAttributes)
-        }
-        
-        yPosition += CGFloat((stats.count + 1) / 2) * (boxHeight + 20) + 40
-        
-        // Key insights section
-        let insightsTitleFont = UIFont.boldSystemFont(ofSize: 20)
-        let insightsTitleAttributes: [NSAttributedString.Key: Any] = [
-            .font: insightsTitleFont,
-            .foregroundColor: UIColor(red: 0.2, green: 0.2, blue: 0.2, alpha: 1.0)
-        ]
-        "Key Insights".draw(at: CGPoint(x: 50, y: yPosition), withAttributes: insightsTitleAttributes)
-        
-        // Decorative line
-        yPosition += 30
-        context.setStrokeColor(UIColor(red: 0.2, green: 0.6, blue: 0.9, alpha: 1.0).cgColor)
-        context.setLineWidth(2.0)
-        context.move(to: CGPoint(x: 50, y: yPosition))
-        context.addLine(to: CGPoint(x: 200, y: yPosition))
-        context.strokePath()
-        
-        yPosition += 20
-        
-        // Insights content
-        let insightsFont = UIFont.systemFont(ofSize: 14)
-        let insightsAttributes: [NSAttributedString.Key: Any] = [
-            .font: insightsFont,
-            .foregroundColor: UIColor(red: 0.3, green: 0.3, blue: 0.3, alpha: 1.0)
-        ]
-        
-        if data.nutritionInsights.isEmpty {
-            "No nutrition insights available for this period.".draw(at: CGPoint(x: 70, y: yPosition), withAttributes: insightsAttributes)
-            yPosition += 25
-        } else {
-            for insight in data.nutritionInsights.prefix(5) {
-                let insightText = "• \(insight.description)"
-                insightText.draw(at: CGPoint(x: 70, y: yPosition), withAttributes: insightsAttributes)
-                yPosition += 20
-            }
-        }
-        
-        // Health patterns section
-        yPosition += 20
-        "Health Patterns".draw(at: CGPoint(x: 50, y: yPosition), withAttributes: insightsTitleAttributes)
-        
-        // Decorative line
-        yPosition += 30
-        context.setStrokeColor(UIColor(red: 0.2, green: 0.6, blue: 0.9, alpha: 1.0).cgColor)
-        context.setLineWidth(2.0)
-        context.move(to: CGPoint(x: 50, y: yPosition))
-        context.addLine(to: CGPoint(x: 200, y: yPosition))
-        context.strokePath()
-        
-        yPosition += 20
-        
-        if data.healthPatterns.isEmpty {
-            "No health patterns identified for this period.".draw(at: CGPoint(x: 70, y: yPosition), withAttributes: insightsAttributes)
-        } else {
-            for pattern in data.healthPatterns.prefix(5) {
-                let patternText = "• \(pattern.type.rawValue): \(pattern.description)"
-                patternText.draw(at: CGPoint(x: 70, y: yPosition), withAttributes: insightsAttributes)
-                yPosition += 20
+            newPage()
+            write("Period: \(report.periodStart.formatted(.export)) – \(report.periodEnd.formatted(.export))")
+            write("Included: " + report.scope.joined(separator: "; "))
+            for limitation in report.limitations { write(limitation) }
+            for row in report.rows {
+                write([row.date?.formatted(.export), row.category, row.details, row.notes].compactMap { $0 }.joined(separator: "\n"))
             }
         }
     }
-    
-    private func createMealDataPageContent(context: UIGraphicsPDFRendererContext, data: HealthcareExportData, options: ExportOptions) {
-        let pageRect = context.pdfContextBounds
-        let context = context.cgContext
-        
-        // Page header with accent color
-        let headerRect = CGRect(x: 0, y: 0, width: pageRect.width, height: 60)
-        context.setFillColor(UIColor(red: 0.2, green: 0.6, blue: 0.9, alpha: 1.0).cgColor)
-        context.fill(headerRect)
-        
-        // Page title with icon
-        let titleFont = UIFont.boldSystemFont(ofSize: 24)
-        let titleAttributes: [NSAttributedString.Key: Any] = [
-            .font: titleFont,
-            .foregroundColor: UIColor.white
-        ]
-        let titleString = "🍽️ Meal Data"
-        titleString.draw(at: CGPoint(x: 50, y: 20), withAttributes: titleAttributes)
-        
-        // Content area
-        var yPosition: CGFloat = 80
-        
-        // Summary box at top
-        let summaryBoxRect = CGRect(x: 50, y: yPosition, width: pageRect.width - 100, height: 60)
-        context.setFillColor(UIColor(red: 0.98, green: 0.98, blue: 1.0, alpha: 1.0).cgColor)
-        context.fill(summaryBoxRect)
-        context.setStrokeColor(UIColor(red: 0.2, green: 0.6, blue: 0.9, alpha: 0.3).cgColor)
-        context.setLineWidth(1.0)
-        context.stroke(summaryBoxRect)
-        
-        let summaryFont = UIFont.systemFont(ofSize: 14)
-        let summaryAttributes: [NSAttributedString.Key: Any] = [
-            .font: summaryFont,
-            .foregroundColor: UIColor(red: 0.3, green: 0.3, blue: 0.3, alpha: 1.0)
-        ]
-        
-        let summaryText = "Total Meals: \(data.meals.count) • Showing first 20 meals with detailed nutrition information"
-        summaryText.draw(at: CGPoint(x: 70, y: yPosition + 20), withAttributes: summaryAttributes)
-        
-        yPosition += 80
-        
-        // Meal data in styled cards
-        let dataFont = UIFont.systemFont(ofSize: 12)
-        let dataAttributes: [NSAttributedString.Key: Any] = [
-            .font: dataFont,
-            .foregroundColor: UIColor(red: 0.2, green: 0.2, blue: 0.2, alpha: 1.0)
-        ]
-        
-        let mealTitleFont = UIFont.boldSystemFont(ofSize: 14)
-        let mealTitleAttributes: [NSAttributedString.Key: Any] = [
-            .font: mealTitleFont,
-            .foregroundColor: UIColor(red: 0.2, green: 0.6, blue: 0.9, alpha: 1.0)
-        ]
-        
-        let nutritionFont = UIFont.systemFont(ofSize: 11)
-        let nutritionAttributes: [NSAttributedString.Key: Any] = [
-            .font: nutritionFont,
-            .foregroundColor: UIColor(red: 0.4, green: 0.4, blue: 0.4, alpha: 1.0)
-        ]
-        
-        for meal in data.meals.prefix(20) { // Limit to first 20 meals to fit on page
-            let dateString = meal.date.formatted(.export)
-            
-            // Meal card background
-            let cardHeight: CGFloat = 40 + CGFloat(min(meal.foodItems.count, 3)) * 30
-            let cardRect = CGRect(x: 50, y: yPosition, width: pageRect.width - 100, height: cardHeight)
-            
-            // Card background with subtle border
-            context.setFillColor(UIColor(red: 0.99, green: 0.99, blue: 0.99, alpha: 1.0).cgColor)
-            context.fill(cardRect)
-            context.setStrokeColor(UIColor(red: 0.9, green: 0.9, blue: 0.9, alpha: 1.0).cgColor)
-            context.setLineWidth(0.5)
-            context.stroke(cardRect)
-            
-            // Meal header
-            let mealInfo = "\(dateString) - \(meal.type.rawValue.capitalized)"
-            mealInfo.draw(at: CGPoint(x: 70, y: yPosition + 15), withAttributes: mealTitleAttributes)
-            
-            yPosition += 40
-            
-            // Food items
-            for foodItem in meal.foodItems.prefix(3) { // Limit food items per meal
-                let foodText = "• \(foodItem.name) (\(foodItem.quantity))"
-                foodText.draw(at: CGPoint(x: 70, y: yPosition), withAttributes: dataAttributes)
-                yPosition += 20
-                
-                if let calories = foodItem.nutrition.calories {
-                    let nutritionText = "  Calories: \(calories) | Protein: \(foodItem.nutrition.protein ?? 0)g | Carbs: \(foodItem.nutrition.carbs ?? 0)g | Fat: \(foodItem.nutrition.fat ?? 0)g"
-                    nutritionText.draw(at: CGPoint(x: 90, y: yPosition), withAttributes: nutritionAttributes)
-                    yPosition += 15
-                }
-            }
-            yPosition += 15 // Spacing between meals
-        }
-        
-        if data.meals.count > 20 {
-            let moreText = "... and \(data.meals.count - 20) more meals"
-            let moreAttributes: [NSAttributedString.Key: Any] = [
-                .font: UIFont.italicSystemFont(ofSize: 12),
-                .foregroundColor: UIColor(red: 0.6, green: 0.6, blue: 0.6, alpha: 1.0)
-            ]
-            moreText.draw(at: CGPoint(x: 50, y: yPosition), withAttributes: moreAttributes)
-        }
-    }
-    
-    private func createSymptomDataPageContent(context: UIGraphicsPDFRendererContext, data: HealthcareExportData, options: ExportOptions) {
-        let pageRect = context.pdfContextBounds
-        let context = context.cgContext
-        
-        // Page header with accent color
-        let headerRect = CGRect(x: 0, y: 0, width: pageRect.width, height: 60)
-        context.setFillColor(UIColor(red: 0.2, green: 0.6, blue: 0.9, alpha: 1.0).cgColor)
-        context.fill(headerRect)
-        
-        // Page title with icon
-        let titleFont = UIFont.boldSystemFont(ofSize: 24)
-        let titleAttributes: [NSAttributedString.Key: Any] = [
-            .font: titleFont,
-            .foregroundColor: UIColor.white
-        ]
-        let titleString = "🏥 Symptom Data"
-        titleString.draw(at: CGPoint(x: 50, y: 20), withAttributes: titleAttributes)
-        
-        // Content area
-        var yPosition: CGFloat = 80
-        
-        // Summary box at top
-        let summaryBoxRect = CGRect(x: 50, y: yPosition, width: pageRect.width - 100, height: 60)
-        context.setFillColor(UIColor(red: 0.98, green: 0.98, blue: 1.0, alpha: 1.0).cgColor)
-        context.fill(summaryBoxRect)
-        context.setStrokeColor(UIColor(red: 0.2, green: 0.6, blue: 0.9, alpha: 0.3).cgColor)
-        context.setLineWidth(1.0)
-        context.stroke(summaryBoxRect)
-        
-        let summaryFont = UIFont.systemFont(ofSize: 14)
-        let summaryAttributes: [NSAttributedString.Key: Any] = [
-            .font: summaryFont,
-            .foregroundColor: UIColor(red: 0.3, green: 0.3, blue: 0.3, alpha: 1.0)
-        ]
-        
-        let summaryText = "Total Symptoms: \(data.symptoms.count) • Showing first 25 symptoms with severity and notes"
-        summaryText.draw(at: CGPoint(x: 70, y: yPosition + 20), withAttributes: summaryAttributes)
-        
-        yPosition += 80
-        
-        // Symptom data in styled cards
-        
-        let symptomTitleFont = UIFont.boldSystemFont(ofSize: 14)
-        let symptomTitleAttributes: [NSAttributedString.Key: Any] = [
-            .font: symptomTitleFont,
-            .foregroundColor: UIColor(red: 0.2, green: 0.6, blue: 0.9, alpha: 1.0)
-        ]
-        
-        let detailFont = UIFont.systemFont(ofSize: 11)
-        let detailAttributes: [NSAttributedString.Key: Any] = [
-            .font: detailFont,
-            .foregroundColor: UIColor(red: 0.4, green: 0.4, blue: 0.4, alpha: 1.0)
-        ]
-        
-        for symptom in data.symptoms.prefix(25) { // Limit to first 25 symptoms
-            let dateString = symptom.date.formatted(.export)
-            
-            // Calculate card height based on content
-            var cardHeight: CGFloat = 40 // Base height for symptom header
-            cardHeight += 20 // Pain level
-            if let notes = symptom.notes, !notes.isEmpty { cardHeight += 20 }
-            
-            let cardRect = CGRect(x: 50, y: yPosition, width: pageRect.width - 100, height: cardHeight)
-            
-            // Card background with subtle border
-            context.setFillColor(UIColor(red: 0.99, green: 0.99, blue: 0.99, alpha: 1.0).cgColor)
-            context.fill(cardRect)
-            context.setStrokeColor(UIColor(red: 0.9, green: 0.9, blue: 0.9, alpha: 1.0).cgColor)
-            context.setLineWidth(0.5)
-            context.stroke(cardRect)
-            
-            // Symptom header
-            let symptomInfo = "\(dateString) - \(symptom.stoolType.rawValue)"
-            symptomInfo.draw(at: CGPoint(x: 70, y: yPosition + 15), withAttributes: symptomTitleAttributes)
-            
-            yPosition += 40
-            
-            // Pain level
-            let severityText = "Pain Level: \(symptom.painLevel.rawValue)"
-            severityText.draw(at: CGPoint(x: 70, y: yPosition), withAttributes: detailAttributes)
-            yPosition += 20
-            
-            // Notes
-            if let notes = symptom.notes, !notes.isEmpty {
-                let notesText = "Notes: \(notes)"
-                notesText.draw(at: CGPoint(x: 70, y: yPosition), withAttributes: detailAttributes)
-                yPosition += 20
-            }
-            
-            yPosition += 15 // Spacing between symptoms
-        }
-        
-        if data.symptoms.count > 25 {
-            let moreText = "... and \(data.symptoms.count - 25) more symptoms"
-            let moreAttributes: [NSAttributedString.Key: Any] = [
-                .font: UIFont.italicSystemFont(ofSize: 12),
-                .foregroundColor: UIColor(red: 0.6, green: 0.6, blue: 0.6, alpha: 1.0)
-            ]
-            moreText.draw(at: CGPoint(x: 50, y: yPosition), withAttributes: moreAttributes)
-        }
-    }
-    
-    private func createMedicationDataPageContent(context: UIGraphicsPDFRendererContext, data: HealthcareExportData, options: ExportOptions) {
-        let pageRect = context.pdfContextBounds
-        let context = context.cgContext
-        let mediumDate = Date.FormatStyle(date: .abbreviated, time: .omitted)
-
-        // Page header with accent color
-        let headerRect = CGRect(x: 0, y: 0, width: pageRect.width, height: 60)
-        context.setFillColor(UIColor(red: 0.2, green: 0.6, blue: 0.9, alpha: 1.0).cgColor)
-        context.fill(headerRect)
-        
-        // Page title with icon
-        let titleFont = UIFont.boldSystemFont(ofSize: 24)
-        let titleAttributes: [NSAttributedString.Key: Any] = [
-            .font: titleFont,
-            .foregroundColor: UIColor.white
-        ]
-        let titleString = "💊 Medication Data"
-        titleString.draw(at: CGPoint(x: 50, y: 20), withAttributes: titleAttributes)
-        
-        // Content area
-        var yPosition: CGFloat = 80
-        
-        // Summary box at top
-        let summaryBoxRect = CGRect(x: 50, y: yPosition, width: pageRect.width - 100, height: 60)
-        context.setFillColor(UIColor(red: 0.98, green: 0.98, blue: 1.0, alpha: 1.0).cgColor)
-        context.fill(summaryBoxRect)
-        context.setStrokeColor(UIColor(red: 0.2, green: 0.6, blue: 0.9, alpha: 0.3).cgColor)
-        context.setLineWidth(1.0)
-        context.stroke(summaryBoxRect)
-        
-        let summaryFont = UIFont.systemFont(ofSize: 14)
-        let summaryAttributes: [NSAttributedString.Key: Any] = [
-            .font: summaryFont,
-            .foregroundColor: UIColor(red: 0.3, green: 0.3, blue: 0.3, alpha: 1.0)
-        ]
-        
-        let summaryText = "Total Medications: \(data.medications.count) • Showing first 30 medications with dosage and notes"
-        summaryText.draw(at: CGPoint(x: 70, y: yPosition + 20), withAttributes: summaryAttributes)
-        
-        yPosition += 80
-        
-        // Medication data in styled cards
-        
-        let medicationTitleFont = UIFont.boldSystemFont(ofSize: 14)
-        let medicationTitleAttributes: [NSAttributedString.Key: Any] = [
-            .font: medicationTitleFont,
-            .foregroundColor: UIColor(red: 0.2, green: 0.6, blue: 0.9, alpha: 1.0)
-        ]
-        
-        let detailFont = UIFont.systemFont(ofSize: 11)
-        let detailAttributes: [NSAttributedString.Key: Any] = [
-            .font: detailFont,
-            .foregroundColor: UIColor(red: 0.4, green: 0.4, blue: 0.4, alpha: 1.0)
-        ]
-        
-        for medication in data.medications.prefix(30) { // Limit to first 30 medications
-            let startDateString = medication.startDate.formatted(mediumDate)
-            
-            // Calculate card height based on content
-            var cardHeight: CGFloat = 40 // Base height for medication header
-            cardHeight += 20 // Start date
-            if let notes = medication.notes, !notes.isEmpty { cardHeight += 20 }
-            
-            let cardRect = CGRect(x: 50, y: yPosition, width: pageRect.width - 100, height: cardHeight)
-            
-            // Card background with subtle border
-            context.setFillColor(UIColor(red: 0.99, green: 0.99, blue: 0.99, alpha: 1.0).cgColor)
-            context.fill(cardRect)
-            context.setStrokeColor(UIColor(red: 0.9, green: 0.9, blue: 0.9, alpha: 1.0).cgColor)
-            context.setLineWidth(0.5)
-            context.stroke(cardRect)
-            
-            // Medication header
-            let medInfo = "\(medication.name) - \(medication.dosage)"
-            medInfo.draw(at: CGPoint(x: 70, y: yPosition + 15), withAttributes: medicationTitleAttributes)
-            
-            yPosition += 40
-            
-            // Start date
-            let dateText = "Started: \(startDateString)"
-            dateText.draw(at: CGPoint(x: 70, y: yPosition), withAttributes: detailAttributes)
-            yPosition += 20
-            
-            // Notes
-            if let notes = medication.notes, !notes.isEmpty {
-                let notesText = "Notes: \(notes)"
-                notesText.draw(at: CGPoint(x: 70, y: yPosition), withAttributes: detailAttributes)
-                yPosition += 20
-            }
-            
-            yPosition += 15 // Spacing between medications
-        }
-        
-        if data.medications.count > 30 {
-            let moreText = "... and \(data.medications.count - 30) more medications"
-            let moreAttributes: [NSAttributedString.Key: Any] = [
-                .font: UIFont.italicSystemFont(ofSize: 12),
-                .foregroundColor: UIColor(red: 0.6, green: 0.6, blue: 0.6, alpha: 1.0)
-            ]
-            moreText.draw(at: CGPoint(x: 50, y: yPosition), withAttributes: moreAttributes)
-        }
-    }
-    
-    private func createInsightsPageContent(context: UIGraphicsPDFRendererContext, data: HealthcareExportData, options: ExportOptions) {
-        let pageRect = context.pdfContextBounds
-        let context = context.cgContext
-        
-        // Page header with accent color
-        let headerRect = CGRect(x: 0, y: 0, width: pageRect.width, height: 60)
-        context.setFillColor(UIColor(red: 0.2, green: 0.6, blue: 0.9, alpha: 1.0).cgColor)
-        context.fill(headerRect)
-        
-        // Page title with icon
-        let titleFont = UIFont.boldSystemFont(ofSize: 24)
-        let titleAttributes: [NSAttributedString.Key: Any] = [
-            .font: titleFont,
-            .foregroundColor: UIColor.white
-        ]
-        let titleString = "🔍 Health Insights & Patterns"
-        titleString.draw(at: CGPoint(x: 50, y: 20), withAttributes: titleAttributes)
-        
-        // Content area
-        var yPosition: CGFloat = 80
-        
-        // Nutrition insights section
-        let sectionTitleFont = UIFont.boldSystemFont(ofSize: 20)
-        let sectionTitleAttributes: [NSAttributedString.Key: Any] = [
-            .font: sectionTitleFont,
-            .foregroundColor: UIColor(red: 0.2, green: 0.2, blue: 0.2, alpha: 1.0)
-        ]
-        
-        "Nutrition Insights".draw(at: CGPoint(x: 50, y: yPosition), withAttributes: sectionTitleAttributes)
-        
-        // Decorative line
-        yPosition += 30
-        context.setStrokeColor(UIColor(red: 0.2, green: 0.6, blue: 0.9, alpha: 1.0).cgColor)
-        context.setLineWidth(2.0)
-        context.move(to: CGPoint(x: 50, y: yPosition))
-        context.addLine(to: CGPoint(x: 250, y: yPosition))
-        context.strokePath()
-        
-        yPosition += 20
-        
-        // Insights content
-        let dataFont = UIFont.systemFont(ofSize: 12)
-        let dataAttributes: [NSAttributedString.Key: Any] = [
-            .font: dataFont,
-            .foregroundColor: UIColor(red: 0.3, green: 0.3, blue: 0.3, alpha: 1.0)
-        ]
-        
-        if data.nutritionInsights.isEmpty {
-            "No nutrition insights available for this period.".draw(at: CGPoint(x: 70, y: yPosition), withAttributes: dataAttributes)
-            yPosition += 25
-        } else {
-            for insight in data.nutritionInsights.prefix(10) {
-                let insightText = "• \(insight.description)"
-                insightText.draw(at: CGPoint(x: 70, y: yPosition), withAttributes: dataAttributes)
-                yPosition += 20
-            }
-        }
-        
-        yPosition += 30
-        
-        // Health patterns section
-        "Health Patterns".draw(at: CGPoint(x: 50, y: yPosition), withAttributes: sectionTitleAttributes)
-        
-        // Decorative line
-        yPosition += 30
-        context.setStrokeColor(UIColor(red: 0.2, green: 0.6, blue: 0.9, alpha: 1.0).cgColor)
-        context.setLineWidth(2.0)
-        context.move(to: CGPoint(x: 50, y: yPosition))
-        context.addLine(to: CGPoint(x: 250, y: yPosition))
-        context.strokePath()
-        
-        yPosition += 20
-        
-        if data.healthPatterns.isEmpty {
-            "No health patterns identified for this period.".draw(at: CGPoint(x: 70, y: yPosition), withAttributes: dataAttributes)
-        } else {
-            for pattern in data.healthPatterns.prefix(10) {
-                let patternText = "• \(pattern.type.rawValue): \(pattern.description)"
-                patternText.draw(at: CGPoint(x: 70, y: yPosition), withAttributes: dataAttributes)
-                yPosition += 20
-            }
-        }
-    }
-}
-
-// MARK: - Data Models
-
-struct HealthcareExportData: Encodable {
-    var meals: [Meal] = []
-    var symptoms: [Symptom] = []
-    var medications: [MedicationRecord] = []
-    var nutritionInsights: [NutritionInsight] = []
-    var healthPatterns: [HealthcarePattern] = []
-}
-
-struct HealthcareSummary: Encodable {
-    let totalMeals: Int
-    let totalSymptoms: Int
-    let totalMedications: Int
-    let dateRange: ClosedRange<Date>
-    let keyInsights: [String]
-    let recommendations: [String]
-}
-
-struct NutritionInsight: Encodable {
-    enum InsightType: String, Encodable {
-        case dailyCalories
-        case foodTrigger
-        case nutrientDeficiency
-        case foodIntolerance
-    }
-    
-    let type: InsightType
-    let value: Double
-    let description: String
-}
-
-struct HealthcarePattern: Encodable {
-    enum PatternType: String, Encodable {
-        case mealTiming
-        case symptomFrequency
-        case foodTrigger
-        case medicationInteraction
-    }
-    
-    let type: PatternType
-    let description: String
-    let frequency: Int
-    let severity: PainLevel
 }
 
 // MARK: - Errors
