@@ -229,67 +229,15 @@ enum AIInsightSeverity {
     
     /// Generate insights based on current data
     private func generateInsights() {
-        // Generate focus message based on current data
-        if todaysSymptoms.isEmpty && todaysMeals.count >= 2 {
-            todaysFocus = "Great day! You're eating regularly and feeling well. Keep up the healthy habits."
-        } else if todaysSymptoms.isEmpty {
-            todaysFocus = "You're feeling good today. Consider adding a meal if you haven't eaten recently."
-        } else {
-            todaysFocus = "Focus on gentle foods and staying hydrated. Listen to your body's signals."
-        }
-        
-        // Generate avoidance tip based on symptoms
-        if !todaysSymptoms.isEmpty {
-            let highPainSymptoms = todaysSymptoms.filter { $0.painLevel >= .moderate }
-            if !highPainSymptoms.isEmpty {
-                avoidanceTip = "You're experiencing high pain levels. Avoid spicy, fatty, or hard-to-digest foods today."
-            } else {
-                avoidanceTip = "Monitor your symptoms and avoid any foods that seem to make them worse."
-            }
-        } else {
-            avoidanceTip = "No specific triggers detected today. Continue with your usual diet."
-        }
-        
-        // Generate trigger alerts if needed
+        todaysFocus = "Record food, medication doses and digestive symptoms when they occur."
+        avoidanceTip = "Follow your known restrictions. Journal associations do not establish food safety."
         triggerAlerts = []
-        if todaysSymptoms.count >= 3 {
-            triggerAlerts.append("Multiple symptoms today - consider reviewing recent meals")
-        }
         if todaysSymptoms.contains(where: { $0.painLevel == .severe }) {
-            triggerAlerts.append("High pain level detected - consider consulting healthcare provider")
+            triggerAlerts.append("Severe pain recorded. Seek medical advice; seek urgent care if severe or persistent.")
         }
-        
-        // Generate AI insight summary
-        generateAIInsight()
-    }
-    
-    /// Generate AI insight based on current meal and symptom data
-    /// Uses placeholder logic; future versions will integrate with AIAnalysisService
-    private func generateAIInsight() {
-        if todaysSymptoms.isEmpty && todaysMeals.count >= 2 {
-            aiInsightSummary = "No triggers detected today. Your digestion looks healthy!"
-            aiInsightSeverity = .positive
-        } else if todaysSymptoms.isEmpty && todaysMeals.isEmpty {
-            aiInsightSummary = "Start logging meals to get personalized insights about your gut health."
-            aiInsightSeverity = .neutral
-        } else if todaysSymptoms.isEmpty {
-            aiInsightSummary = "Looking good so far. Keep logging meals for better insights."
-            aiInsightSeverity = .neutral
-        } else if todaysSymptoms.contains(where: { $0.painLevel >= .moderate }) {
-            aiInsightSummary = "Elevated symptoms detected. Consider gentle, easy-to-digest foods."
-            aiInsightSeverity = .warning
-        } else if !todaysSymptoms.isEmpty && !todaysMeals.isEmpty {
-            let recentMealName = todaysMeals.last?.name ?? "your recent meal"
-            aiInsightSummary = "Possible trigger: \(recentMealName). Symptoms appeared after eating."
-            aiInsightSeverity = .warning
-        } else {
-            aiInsightSummary = "Keep logging to help identify patterns."
-            aiInsightSeverity = .neutral
-        }
-
-        // The deterministic summary above is now set and displayable. Narration
-        // only rewrites its wording, so severity stays as computed here.
-        narrateAIInsight(fallback: aiInsightSummary)
+        narrationTask?.cancel()
+        aiInsightSummary = "\(todaysMeals.count) meal entries and \(todaysSymptoms.count) bowel entries recorded for this day. Review independent digestive symptoms in Journal. Missing reports do not establish a symptom-free day."
+        aiInsightSeverity = .neutral
     }
 
     /// Rewrites `aiInsightSummary` in natural prose using the on-device model.
