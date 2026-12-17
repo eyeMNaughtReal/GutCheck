@@ -32,6 +32,8 @@ xcodebuild test -project GutCheck/GutCheck.xcodeproj -scheme GutCheck \
 
 ## Manual regression checklist
 
+- DailyMed reference: confirm no network requests on opening the screen; submit a fictional/public generic drug name; verify candidate titles, dates, pagination, error/offline states, no automatic product selection, and official label links. Verify request parameters contain only the user-entered query and pagination, redirects are rejected, and no personal journal data is included. Search results are not interaction screening. Retain original label tables and warnings by linking the full source rather than displaying incomplete extracted claims. Run DailyMedReferenceTests and test the real endpoint on a supported device.
+
 - First-use tour: fresh and upgrading installation, Skip, Back, Continue, final completion, replay from Settings, deferred presentation after a launch sheet, dark mode, Dynamic Type and Reduce Motion. Confirm that declining the tour never blocks access or requests permissions.
 - Contextual tips: Today, Journal, Log, Insights, Nutrition and dose form; verify dismissal persists across app launches and that no blank row is left behind.
 - Medication: confirm listed versus actual dose separation, unknown amount, decimal precision, selection changes, reminder routing, dose history and journal refresh. Verify past dose records are not changed.
