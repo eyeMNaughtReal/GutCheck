@@ -30,3 +30,7 @@ See [CURRENT_STATUS.md](CURRENT_STATUS.md) for current project state and [APP_ST
 ## Partnership inquiry page
 
 A pre-release [partnership page](../partners.html) and founder story on the homepage are prepared. Direct sponsorships with multiple compatible companies and future strategic collaboration are invitations to discuss, not active offers or agreements. No company names/logos, pricing promises, user counts, endorsements or acquisition negotiations are published. No outreach sent. Owner review of founder wording, final brand, mailbox, hosting, privacy disclosures and actual sponsorship terms remains required before site launch. Keep private prospect lists and acquisition strategy out of this repository. Partnership correspondence uses the existing email contact; do not request health information or journal records.
+
+## Technical design
+
+See [SPONSORSHIP_ARCHITECTURE.md](SPONSORSHIP_ARCHITECTURE.md) for the proposed bundled multi-campaign catalog, local rotation, resolved-entitlement and display-cap rules, and a separately gated remote management option. No advertising code or infrastructure added. Four concurrent campaigns is an initial design proposal, not a commercial promise.
