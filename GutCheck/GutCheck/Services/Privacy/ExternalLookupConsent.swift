@@ -15,6 +15,24 @@ enum ExternalLookupProvider: String, CaseIterable {
         }
     }
 
+    /// Release builds fail closed until the owner has reviewed each provider's
+    /// privacy, licensing and data-use obligations and explicitly configured it.
+    /// This allowlist is separate from the user's revocable consent.
+    var isAvailableInBuild: Bool {
+        #if DEBUG
+        return true
+        #else
+        let approved = Bundle.main.object(forInfoDictionaryKey: "GutCheckApprovedLookupProviders") as? [String] ?? []
+        return Self.isApprovedForDistribution(self, approved: approved)
+        #endif
+    }
+
+    static func isApprovedForDistribution(_ provider: Self, approved: [String]) -> Bool {
+        approved.contains(provider.rawValue)
+    }
+
+    var canLookup: Bool { isAvailableInBuild && isAllowed() }
+
     func isAllowed(in defaults: UserDefaults = .standard) -> Bool {
         defaults.bool(forKey: preferenceKey)
     }
