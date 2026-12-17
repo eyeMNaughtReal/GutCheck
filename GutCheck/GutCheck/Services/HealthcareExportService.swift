@@ -73,13 +73,18 @@ struct ExportOptions {
     }
 
     func exportHealthData(options: ExportOptions = .default) async throws -> Data {
-        guard !isExporting else { throw ExportError.dataCollectionFailed }
+        let local = LocalUserService.shared
+        guard !isExporting, !local.isLoading else { throw ExportError.dataCollectionFailed }
+        let generation = local.eraseGeneration
         isExporting = true
         exportProgress = 0
         defer { isExporting = false; exportProgress = 0 }
         try await verifyUserIdentity()
+        try Task.checkCancellation()
+        guard generation == local.eraseGeneration, !local.isLoading else { throw ExportError.dataCollectionFailed }
         let report = try await collect(options: options)
         try Task.checkCancellation()
+        guard generation == local.eraseGeneration, !local.isLoading else { throw ExportError.dataCollectionFailed }
         exportProgress = 0.5
         let result: Data
         switch options.format {
