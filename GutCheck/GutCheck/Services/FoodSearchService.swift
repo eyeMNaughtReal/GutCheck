@@ -42,7 +42,7 @@ import Foundation
         #if DEBUG
         #endif
 
-        guard ExternalLookupProvider.usda.isAllowed() || ExternalLookupProvider.openFoodFacts.isAllowed() else {
+        guard ExternalLookupProvider.usda.canLookup || ExternalLookupProvider.openFoodFacts.canLookup else {
             throw ExternalLookupConsentError.disabled
         }
         // Launch enabled searches concurrently
@@ -57,7 +57,7 @@ import Foundation
         // Keep provider records distinct. Equal product names do not prove
         // identical formulation or justify mixing ingredient/nutrient fields.
         try Task.checkCancellation()
-        let combined = (ExternalLookupProvider.usda.isAllowed() ? usda : []) + (ExternalLookupProvider.openFoodFacts.isAllowed() ? off : [])
+        let combined = (ExternalLookupProvider.usda.canLookup ? usda : []) + (ExternalLookupProvider.openFoodFacts.canLookup ? off : [])
 
         guard !combined.isEmpty else {
             throw FoodSearchError.noResults
@@ -82,7 +82,7 @@ import Foundation
     // MARK: - Per-source fetch helpers (soft-fail)
 
     private func fetchUSDAResults(query: String) async -> [FoodSearchResult] {
-        guard ExternalLookupProvider.usda.isAllowed() else { return [] }
+        guard ExternalLookupProvider.usda.canLookup else { return [] }
         do {
             let foods = try await usdaFoodService.searchFoods(query: query)
             return foods.map { usdaFoodService.convertToFoodSearchResult($0) }
@@ -94,7 +94,7 @@ import Foundation
     }
 
     private func fetchOpenFoodFactsResults(query: String) async -> [FoodSearchResult] {
-        guard ExternalLookupProvider.openFoodFacts.isAllowed() else { return [] }
+        guard ExternalLookupProvider.openFoodFacts.canLookup else { return [] }
         do {
             let products = try await openFoodFactsService.searchFoods(query: query, pageSize: 30)
             return products.map { openFoodFactsService.convertToFoodSearchResult($0) }
