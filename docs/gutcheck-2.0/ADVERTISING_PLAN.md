@@ -34,3 +34,5 @@ A pre-release [partnership page](../partners.html) and founder story on the home
 ## Technical design
 
 See [SPONSORSHIP_ARCHITECTURE.md](SPONSORSHIP_ARCHITECTURE.md) for the proposed bundled multi-campaign catalog, local rotation, resolved-entitlement and display-cap rules, and a separately gated remote management option. No advertising code or infrastructure added. Four concurrent campaigns is an initial design proposal, not a commercial promise.
+
+Before implementing, use [FEATURE_ENTITLEMENTS.md](FEATURE_ENTITLEMENTS.md) for the resolved-Free decision and [COMMERCIAL_QA.md](COMMERCIAL_QA.md) for AD-01 through AD-12. Provide in-app explanation of why the ad is shown (confirmed Free, rotation independent of user data) and report inappropriate or age-inappropriate ads, with accessible controls and no required health details. Do not activate ads based on an empty entitlement set alone.
