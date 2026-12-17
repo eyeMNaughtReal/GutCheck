@@ -32,6 +32,13 @@ enum FoodPreparation: String, Codable, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
+// MARK: - External food data provenance
+/// Separate from the input method (manual, barcode, camera, etc.).
+enum FoodDataProvider: String, Codable, Hashable {
+    case usda = "USDA FoodData Central"
+    case openFoodFacts = "Open Food Facts"
+}
+
 // MARK: - Food Item
 struct FoodItem: Identifiable, Codable, Hashable, Equatable {
     var nutritionDetails: [String: String] = [:]
@@ -68,6 +75,10 @@ struct FoodItem: Identifiable, Codable, Hashable, Equatable {
     /// User-recorded preparation. Nil for existing or unspecified items.
     var preparation: FoodPreparation? = nil
 
+    // Optional for backward-compatible decoding. Never infer a provider for old records.
+    var dataProvider: FoodDataProvider? = nil
+    var providerRecordID: String? = nil
+
     init(
         id: String = UUID().uuidString,
         name: String,
@@ -83,7 +94,9 @@ struct FoodItem: Identifiable, Codable, Hashable, Equatable {
         servingOptions: [ServingOption]? = nil,
         selectedServing: ServingOption? = nil,
         servingCount: Double? = nil,
-        preparation: FoodPreparation? = nil
+        preparation: FoodPreparation? = nil,
+        dataProvider: FoodDataProvider? = nil,
+        providerRecordID: String? = nil
     ) {
         self.id = id
         self.name = name
@@ -100,6 +113,8 @@ struct FoodItem: Identifiable, Codable, Hashable, Equatable {
         self.selectedServing = selectedServing
         self.servingCount = servingCount
         self.preparation = preparation
+        self.dataProvider = dataProvider
+        self.providerRecordID = providerRecordID
     }
 
     /// The weight `nutrition` currently describes, when it is known.
