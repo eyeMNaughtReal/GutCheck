@@ -110,42 +110,13 @@ import Foundation
 
     // MARK: - Ingredient Enhancement
 
-    /// Fetches ingredient data from OpenFoodFacts and returns a copy of the item with ingredients populated.
-    /// Returns the original item unchanged if it already has ingredients or the lookup fails.
+    /// A food name is not a product identifier. Do not attach the first
+    /// search result's ingredients to an existing journal item. Select a
+    /// matching database record explicitly or enter verified ingredients.
     func enhanceFoodItemWithIngredients(_ foodItem: FoodItem) async -> FoodItem {
-        guard foodItem.ingredients.isEmpty else {
-            return foodItem
-        }
-
-        do {
-            let products = try await openFoodFactsService.searchFoods(query: foodItem.name, pageSize: 1)
-            guard let firstProduct = products.first,
-                  let ingredientsText = firstProduct.ingredientsText,
-                  !ingredientsText.isEmpty else {
-                return foodItem
-            }
-
-            var enhancedItem = foodItem
-            enhancedItem.ingredients = parseIngredients(from: ingredientsText)
-            return enhancedItem
-        } catch {
-            #if DEBUG
-            #endif
-            return foodItem
-        }
+        foodItem
     }
 
-    // MARK: - Ingredient Parsing
-
-    private func parseIngredients(from ingredientsString: String) -> [String] {
-        // Normalise the word separators, then let the parser handle commas so
-        // that brackets are respected rather than split through.
-        let normalized = ingredientsString
-            .replacingOccurrences(of: " and ", with: ", ")
-            .replacingOccurrences(of: " & ", with: ", ")
-
-        return IngredientTextParser.split(normalized).map { $0.lowercased() }
-    }
 }
 
 // MARK: - Errors
