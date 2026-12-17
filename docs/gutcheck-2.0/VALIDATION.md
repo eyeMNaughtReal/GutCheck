@@ -32,6 +32,11 @@ xcodebuild test -project GutCheck/GutCheck.xcodeproj -scheme GutCheck \
 
 ## Manual regression checklist
 
+- First-use tour: fresh and upgrading installation, Skip, Back, Continue, final completion, replay from Settings, deferred presentation after a launch sheet, dark mode, Dynamic Type and Reduce Motion. Confirm that declining the tour never blocks access or requests permissions.
+- Contextual tips: Today, Journal, Log, Insights, Nutrition and dose form; verify dismissal persists across app launches and that no blank row is left behind.
+- Medication: confirm listed versus actual dose separation, unknown amount, decimal precision, selection changes, reminder routing, dose history and journal refresh. Verify past dose records are not changed.
+- Medication observations: completed eight-hour post-dose windows, duplicate IDs, overlapping meal and dose windows, prior-24-hour meal comparison, missing dose records, minimum three meals in each comparison group and isolated dose-repository errors. No drug interaction or treatment recommendation claims.
+
 - Today: greeting, Gus visibility, Reduce Motion, Dynamic Type, dark mode, day selection, quick logging.
 - Journal: chronological meals, symptom entries and recorded doses; filters, date changes, editing/deletion and refresh.
 - Log: manual, photo, voice and barcode pathways; meal and symptom forms; medication access.
@@ -45,4 +50,4 @@ xcodebuild test -project GutCheck/GutCheck.xcodeproj -scheme GutCheck \
 
 ## Not yet verified or completed
 
-Full iOS compilation, UI/physical-device testing, encrypted storage and upgrade testing, comprehensive regression suite, independent general symptom logging, richer reaction-window and medication context, export coverage, complete clinical safety review of legacy scoring, and commercial release readiness. The compact molecular icons are schematic, not validated atomic coordinates; no separate molecular viewer is planned.
+Full iOS compilation, UI/physical-device testing, encrypted storage and upgrade testing, comprehensive regression suite, independent general symptom logging, configurable reaction windows, drug-specific context and verified interaction information, export coverage, complete clinical safety review of legacy scoring, and commercial release readiness. The compact molecular icons are schematic, not validated atomic coordinates; no separate molecular viewer is planned.
