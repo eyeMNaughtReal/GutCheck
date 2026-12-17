@@ -24,3 +24,7 @@ Abstract mint stomach silhouette, rounded limbs, dark eyes, restrained blush, fr
 
 ## Rollout
 Coordinate #430 #422 #423 #420 #455. First build baseline (#454); audit color consumers and contrast pairs, then migrate asset tokens and reusable components, then Today and navigation (#456). No data-model changes in visual foundation. Verify on physical device and supported Xcode; screenshots at standard and accessibility text sizes, light/dark and Reduce Motion.
+
+## Sponsored content (approved direction, not implemented)
+
+Only a small clearly labeled card below Today activity initially; visually secondary to journal actions, distinct from clinical guidance. Respect contrast, Dynamic Type, VoiceOver and touch targets. No layout gap when absent; no ads for Plus or unresolved entitlements. See ADVERTISING_PLAN.md. Existing design tokens and mascot artwork still require iOS verification.
