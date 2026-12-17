@@ -36,6 +36,13 @@ struct MedicationEvidenceCard: View {
                         } else {
                             Text("Not enough meals in both dose-recording groups to compare.")
                         }
+                        NavigationLink {
+                            MedicationReferenceView(journalEvidence: item,
+                                journalMealContext: mealContext.first { $0.id == item.id })
+                        } label: {
+                            Label("Review label alongside these observations", systemImage: "text.book.closed")
+                                .frame(minHeight: 44)
+                        }
                     }
                     .font(.caption)
                     .accessibilityElement(children: .combine)
