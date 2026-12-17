@@ -1,0 +1,55 @@
+# GutCheck 2.0 — pre-test handoff
+
+## Status
+
+Feature consolidation on `gutcheck-2.0`; not a certified build or release candidate. Freeze major features until Xcode compilation and the first complete test cycle. Keep main unchanged.
+
+## Intended scope
+
+- Local food/ingredient and medication journal, independent digestive symptoms, bowel records, explicit daily discomfort and trends.
+- Descriptive food, compound, portion, preparation and medication observations, condition context and nutrient-data coverage. Missing data never means tolerance, zero intake or a diagnosis.
+- Known restriction review, ingredient alternatives and user-chosen dietary adjustments; no meal planning, recipes, shopping lists, sleep/stress/fitness tracking or weight coaching.
+- Selectable healthcare report categories, date range, optional notes, authentication, PDF/CSV/JSON/summary exports.
+- Optional Gus encouragement, accessibility and appearance support.
+- StoreKit infrastructure, disabled until product configuration is approved. No paid gate at this stage.
+
+## First build
+
+1. Fetch and check out `gutcheck-2.0` on the Mac. Preserve any uncommitted local work.
+2. Confirm Xcode 27 and iOS 27 SDK/simulator availability with `xcodebuild -version` and `xcodebuild -showsdks`.
+3. Open `GutCheck/GutCheck.xcodeproj`. Set up local credentials if needed; keep API keys/signing credentials out of Git.
+4. Select GutCheck and an iOS 27 simulator, compile and correct actual compiler/linker errors before additional feature work.
+5. Run the full unit test target, then UI tests. Update old expectations that intentionally described removed risk predictions; investigate failures rather than suppressing them.
+6. Use synthetic data on a fresh install and test migration separately with a disposable copy. Do not experiment on irreplaceable health records.
+7. Exercise camera, barcode, microphone, Health permissions and device-specific authentication on supported physical hardware.
+
+Portable command: `bash scripts/test-core-models.sh`.
+
+## Essential manual checks
+
+- Create, edit, delete and reopen entries; verify time zones, dates, explicit zeros, unknown quantities and missing check-ins.
+- Log several foods and medication doses; ensure prescriptions are not displayed as recorded doses. Test unknown amounts and incomplete nutrient values.
+- Verify food/compound associations include only eligible recorded meal windows and show denominators and overlapping windows. No predicted safety, causality or tolerance claims.
+- Check known restrictions, alternative ingredient caveats and dairy/wheat-related nutrient context. No new menu planning.
+- Verify older risk records remain readable without presenting their scores as clinically validated; check legacy routes, notifications and debug paths for conflicting language.
+- Verify report category toggles, dates, optional current profile context and adjustment observations, authentication/cancel/share, privacy defaults, long multipage PDFs, CSV formula protection, JSON and summary. Confirm omitted categories and notes are actually absent in every format. User-supplied food/medication names may still identify a person.
+- Review local deletion, cached data, system search, Health/Reminders, notification contents and device backup behavior. External copies cannot be erased by local deletion.
+- Exercise offline/error/empty states, actual USDA/Open Food Facts/DailyMed responses and permission denial. DailyMed references are not exhaustive interaction screening.
+- Check light/dark mode, Dynamic Type, VoiceOver, Reduce Motion, Gus optionality, navigation, launch and persistence.
+- Verify purchase UI is hidden and core features are not locked while subscription configuration is disabled.
+
+## Verified standalone checks
+
+Exact committed WellnessJournal, DigestiveTrendSummary and HealthcareReport model sources were compiled together with Swift 6.2.1 in Swift 5 language mode. The smoke assertions passed for daily deduplication, explicit zero vs missing ratings, future exclusion, duplicate symptom events, CSV formula-prefix/quote handling, report JSON round trip and omission of nil notes. An initial type-checker failure in the trend calculation was fixed. This is not validation of SwiftUI, UIKit PDF pagination, actual export data collection, encryption, persistence, StoreKit or the app as a whole.
+
+## Release gates (not prerequisites to the initial simulator build)
+
+- Complete iOS compile, unit/UI regression, device validation and migration testing.
+- Review medical interpretation, reference coverage and privacy/data handling before public distribution. No claim of clinical validation.
+- Verify external service configuration, support contact, privacy policy and App Store disclosures.
+- Configure approved subscription product identifiers, benefits, pricing and terms; then exercise StoreKit sandbox/restore/expiration/refund and entitlement paths. Leave subscriptions disabled until these checks pass.
+- Finalize screenshots, accessibility review, signing and TestFlight/App Store submission only after verification.
+
+## Draft store description (not published)
+
+GutCheck helps you keep a record of meals, ingredients, digestive symptoms, bowel movements and medications in one journal. Explore patterns in your recorded history, review nutritional information and possible ingredient associations, and prepare selected observations to discuss with a healthcare professional. GutCheck is designed around local journal storage and optional sharing. It does not diagnose digestive conditions or determine whether a food or medication is safe for you.
