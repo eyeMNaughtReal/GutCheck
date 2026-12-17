@@ -174,6 +174,7 @@ import SwiftData
             WellnessJournalStore.shared.didEraseLocalData()
         }
 
+        ExternalLookupProvider.revokeAll()
         let profileId = currentProfileId
 
         do {
