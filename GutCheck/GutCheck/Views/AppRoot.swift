@@ -207,6 +207,33 @@ private struct GutCheckNutritionHub: View {
                                     Text("\(evidence.overlappingMealCount) overlapping meal windows")
                                         .font(.caption)
                                     Text(definition.explanation).font(.caption)
+                                    if let context = viewModel.compoundContextEvidence[definition.id] {
+                                        Text("Matched journal ingredients").font(.subheadline.weight(.semibold))
+                                        Text(context.sourceIngredients.joined(separator: ", "))
+                                            .font(.subheadline)
+                                        if !context.otherCompounds.isEmpty {
+                                            Text("Other compounds in the same meals").font(.subheadline.weight(.semibold))
+                                            ForEach(context.otherCompounds) { other in
+                                                HStack(alignment: .top, spacing: 8) {
+                                                    CompoundIcon(compoundID: other.id)
+                                                        .frame(width: 32, height: 32)
+                                                    VStack(alignment: .leading, spacing: 4) {
+                                                        Text(other.name).font(.subheadline.weight(.medium))
+                                                        Text("Both matched: \(other.sharedMealsWithReports) of \(other.sharedMealCount) meals followed by a report.")
+                                                        if other.independentlyMatchedMealCount > 0 {
+                                                            Text("Only \(definition.name) matched in this pair: \(other.independentlyMatchedMealsWithReports) of \(other.independentlyMatchedMealCount) meals followed by a report.")
+                                                        } else {
+                                                            Text("No separately matched meals to compare these compounds.")
+                                                        }
+                                                    }
+                                                    .font(.caption)
+                                                }
+                                                .accessibilityElement(children: .combine)
+                                            }
+                                            Text("A missing catalog match does not prove a compound was absent. These descriptive comparisons cannot isolate the cause.")
+                                                .font(.caption)
+                                        }
+                                    }
                                     if let url = URL(string: definition.sourceURL) {
                                         Link("About this compound", destination: url)
                                             .frame(minHeight: 44)
