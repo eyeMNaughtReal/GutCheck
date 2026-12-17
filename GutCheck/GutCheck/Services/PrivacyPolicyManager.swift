@@ -13,11 +13,9 @@ import Foundation
 @Observable class PrivacyPolicyManager {
     static let shared = PrivacyPolicyManager()
 
-    /// Bumped to 2.0 because the policy text below changed materially: the app
-    /// no longer has accounts and no longer sends anything to a server, so the
-    /// previous version described handling that no longer happens.
-    var currentVersion = "2.0"
-    var lastUpdated = "August 1, 2026"
+    // Update to reflect local journals, explicit reference lookups and report controls.
+    var currentVersion = "2.1"
+    var lastUpdated = "December 17, 2026"
     var isPrivacyPolicyAccepted = false
     var privacyPolicyAcceptedDate: Date?
 
@@ -52,12 +50,11 @@ import Foundation
     /// Written to the local profile as well as `UserDefaults` so it travels
     /// with the profile and shows up in the healthcare export.
     func acceptPrivacyPolicy() async throws {
-        isPrivacyPolicyAccepted = true
-        privacyPolicyAcceptedDate = Date.now
-        savePrivacyPolicyStatus()
-
         do {
             try await LocalUserService.shared.acceptPrivacyPolicy(version: currentVersion)
+            isPrivacyPolicyAccepted = true
+            privacyPolicyAcceptedDate = Date.now
+            savePrivacyPolicyStatus()
         } catch {
             throw PrivacyPolicyError.updateFailed
         }
@@ -66,7 +63,7 @@ import Foundation
     /// Checks whether the user has accepted the version currently shipping.
     func needsPrivacyPolicyUpdate() -> Bool {
         guard let acceptedVersion = LocalUserService.shared.currentUser?.privacyPolicyVersion else {
-            return !isPrivacyPolicyAccepted
+            return true
         }
         return !isPrivacyPolicyAccepted || acceptedVersion != currentVersion
     }
@@ -84,64 +81,24 @@ import Foundation
     func getPrivacyPolicyContent() -> String {
         return """
         GutCheck Privacy Policy
-        Effective Date: \(lastUpdated)
+        Version \(currentVersion) · \(lastUpdated)
 
-        GutCheck ("we", "us", or "our") is committed to protecting your privacy. \
-        This Privacy Policy explains how your data is collected, used, and stored.
+        GutCheck is a local-first digestive-health journal. It does not require a GutCheck account.
 
-        1. Data We Collect
-        GutCheck records only what you enter in the app:
-        - Meals and ingredients (manually entered, scanned, or photographed)
-        - Symptoms and bowel movements
-        - Medications and doses
-        - The dates and times you logged them
+        1. Information recorded
+        The app can store meals, food ingredients, nutritional values, bowel records, digestive symptoms, daily discomfort ratings, medication lists and dose logs, dietary restrictions, reported conditions, dietary adjustments, and optional profile details. Health information is used to display your history and descriptive observations; it is not used for diagnosis.
 
-        There are no accounts. GutCheck does not ask for an email address or \
-        password, and does not collect analytics, advertising identifiers, or \
-        usage telemetry.
+        2. Storage and Apple services
+        GutCheck keeps journal records in its on-device database and protects additional private records with encrypted local storage. Device protection and backups depend on iOS and your settings; some encrypted records may not restore to a different device because their key is device-bound. With your permission, Apple Health and Apple Reminders may exchange data with their respective services. System search and notifications may display information depending on your settings. GutCheck does not operate a remote journal account or journal synchronization server.
 
-        We also read the following from Apple HealthKit, with your permission:
-        - Age, Weight, Height
-        - Additional relevant health metrics that may enhance analysis
+        3. Optional external lookups
+        Food and barcode searches can send search terms, recognized food names or barcodes to Open Food Facts or USDA FoodData Central. Optional DailyMed searches send the medication name you submit and the selected public label identifier. These requests are separate from your journal; providers may receive ordinary network information such as IP addresses and apply their own privacy policies. Opening an external link also leaves the app. Avoid including personal information in lookup terms.
 
-        2. How We Use Your Data
-        Your data is used solely to:
-        - Provide insights and pattern recognition between food and symptoms
-        - Help you track digestive health over time
-        - Power on-device suggestions and predictions tailored to your profile
+        4. Sharing and deletion
+        Healthcare reports are generated locally and require device-owner authentication. You choose the data categories, dates, format and whether to include private notes. Reports omit direct profile identifiers but may still contain identifying dates, names or health details. Once shared, a recipient or other service may retain a copy. Delete All Data removes records held by GutCheck; it cannot erase copies previously exported, backups, or information held by Apple Health or other services. You can revoke system permissions at any time.
 
-        3. Data Storage and Security
-        All of your data is stored on this device and nowhere else. There is no \
-        GutCheck server and no cloud account, so your health history is never \
-        transmitted to us or to any third party.
-
-        The on-device database is protected by iOS Data Protection, which keeps \
-        it encrypted at rest while your device is locked. Data leaves the device \
-        only when you explicitly export or share it — for example, when you \
-        generate a healthcare report and choose where to send it.
-
-        Food and nutrition lookups are the one exception: searching for a food \
-        sends only the search term you typed to third-party nutrition databases \
-        (Open Food Facts and the USDA FoodData Central API). No personal or \
-        health information is included in those requests.
-
-        4. Your Rights and Choices
-        You have the right to:
-        - View, export, or delete your data
-        - Erase everything at any time from within the app, which takes effect \
-          immediately and permanently
-        - Revoke HealthKit permissions at any time via iOS Settings
-        - Contact us with privacy-related questions or requests
-
-        Because your data lives only on this device, deleting the app also \
-        deletes your history. Export anything you want to keep first.
-
-        5. Contact Us
-        If you have any questions about this policy or your data, please contact us at:
-        Email: gutcheckapp@protonmail.com
-
-        This policy may be updated. The latest version will always be accessible \
-        from within the app's Settings.
+        5. Your choices and contact
+        Review your records, export selected information, or delete the local journal in Settings. Contact: gutcheckapp@protonmail.com. The published policy should be reviewed whenever features or data handling change.
         """
     }
 }
