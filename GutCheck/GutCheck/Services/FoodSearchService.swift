@@ -35,7 +35,10 @@ import Foundation
         #if DEBUG
         #endif
 
-        // Launch both searches concurrently
+        guard ExternalLookupProvider.usda.isAllowed() || ExternalLookupProvider.openFoodFacts.isAllowed() else {
+            throw ExternalLookupConsentError.disabled
+        }
+        // Launch enabled searches concurrently
         async let usdaResults = fetchUSDAResults(query: query)
         async let offResults = fetchOpenFoodFactsResults(query: query)
 
@@ -71,6 +74,7 @@ import Foundation
     // MARK: - Per-source fetch helpers (soft-fail)
 
     private func fetchUSDAResults(query: String) async -> [FoodSearchResult] {
+        guard ExternalLookupProvider.usda.isAllowed() else { return [] }
         do {
             let foods = try await usdaFoodService.searchFoods(query: query)
             return foods.map { usdaFoodService.convertToFoodSearchResult($0) }
@@ -82,6 +86,7 @@ import Foundation
     }
 
     private func fetchOpenFoodFactsResults(query: String) async -> [FoodSearchResult] {
+        guard ExternalLookupProvider.openFoodFacts.isAllowed() else { return [] }
         do {
             let products = try await openFoodFactsService.searchFoods(query: query, pageSize: 30)
             return products.map { openFoodFactsService.convertToFoodSearchResult($0) }
