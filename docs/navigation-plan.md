@@ -1,5 +1,9 @@
 # Native Navigation Implementation Plan
 
+> **Historical document — superseded for GutCheck 2.0 (December 17, 2026).** Current source uses Today, Journal, Log, Insights and Nutrition tabs in AppRoot.swift, with AppRouter and RefreshManager. See [MASTER_PLAN.md](gutcheck-2.0/MASTER_PLAN.md). Historical completion markers do not prove current navigation works on iOS.
+>
+> Content below is preserved as development history, not a current specification.
+
 ## Completed:
 
 1. Created core navigation components:
