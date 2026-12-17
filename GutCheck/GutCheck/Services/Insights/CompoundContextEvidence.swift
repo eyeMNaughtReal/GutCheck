@@ -19,22 +19,21 @@ enum CompoundContextCalculator {
         meals: [Meal],
         symptoms: [Symptom],
         observationEnd: Date,
-        window: ClosedRange<TimeInterval> = 7200...28800
+        window: ClosedRange<TimeInterval> = 7200...28800,
+        generalSymptoms: [GeneralSymptomEntry] = []
     ) -> [String: CompoundContextEvidence] {
         guard window.lowerBound >= 0, window.upperBound.isFinite else { return [:] }
 
         // Match the completed-window and symptom rules in FoodExposureCalculator.
-        let uniqueMeals = Dictionary(grouping: meals, by: \.id).compactMap { $0.value.first }
+        let uniqueMeals = meals.deduplicatedKeepingNewest()
+        let reportDates = SymptomObservation.dates(bowel: symptoms, general: generalSymptoms)
         let observations = uniqueMeals.filter {
             $0.date.addingTimeInterval(window.upperBound) <= observationEnd
         }.map { meal in
             let candidates = CompoundExposureCatalog.candidates(for: meal)
             let start = meal.date.addingTimeInterval(window.lowerBound)
             let end = meal.date.addingTimeInterval(window.upperBound)
-            let report = symptoms.contains {
-                $0.date >= start && $0.date <= end &&
-                ($0.painLevel != .none || $0.urgencyLevel != .none)
-            }
+            let report = SymptomObservation.hasReport(in: reportDates, from: start, through: end)
             return (meal: meal, ids: Set(candidates.map(\.id)), reported: report)
         }
 
