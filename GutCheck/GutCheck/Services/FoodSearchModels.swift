@@ -21,6 +21,7 @@ struct FoodSearchResult: Identifiable, Codable {
     let id: String
     let name: String
     let brand: String?
+    let dataProvider: FoodDataProvider?
     let calories: Double?
     let protein: Double?
     let carbs: Double?
@@ -122,6 +123,7 @@ struct FoodSearchResult: Identifiable, Codable {
         id: String = UUID().uuidString,
         name: String,
         brand: String? = nil,
+        dataProvider: FoodDataProvider? = nil,
         calories: Double? = nil,
         protein: Double? = nil,
         carbs: Double? = nil,
@@ -189,6 +191,7 @@ struct FoodSearchResult: Identifiable, Codable {
         self.id = id
         self.name = name
         self.brand = brand
+        self.dataProvider = dataProvider
         self.calories = calories
         self.protein = protein
         self.carbs = carbs
@@ -446,7 +449,9 @@ struct FoodSearchResult: Identifiable, Codable {
             nutritionDetails: nutritionDetailStrings(scaledBy: factor),
             servingOptions: servingOptions,
             selectedServing: serving,
-            servingCount: serving.map { _ in 1 }
+            servingCount: serving.map { _ in 1 },
+            dataProvider: dataProvider,
+            providerRecordID: dataProvider == nil ? nil : id
         )
     }
 }
