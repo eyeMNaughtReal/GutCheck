@@ -46,6 +46,9 @@ struct DashboardView: View {
                     // User greeting and welcome message
                     GreetingHeaderView()
                         .padding(.top, 8)
+
+                    // GutCheck 2.0 welcome scene; existing greeting retains profile access.
+                    GutCheckTodayHero()
                     
                     // Week selector with refined design
                     // Arguments are labelled rather than using a trailing
