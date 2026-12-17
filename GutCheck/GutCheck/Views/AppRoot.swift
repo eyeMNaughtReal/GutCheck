@@ -183,7 +183,9 @@ private struct GutCheckLogHub: View {
 
 private struct GutCheckNutritionHub: View {
     @Environment(\.colorScheme) private var scheme
+    @AppStorage("gutcheck.mealObservationWindow") private var observationWindow: MealObservationWindow = .delayed
     @State private var viewModel = InsightsViewModel()
+    @State private var wellnessStore = WellnessJournalStore.shared
 
     var body: some View {
         ScrollView {
@@ -226,8 +228,23 @@ private struct GutCheckNutritionHub: View {
                         .font(.subheadline)
                 }
                 GutCheckWellnessCard {
+                    Text("Meal observation window").font(.headline)
+                    Picker("Time after a meal", selection: $observationWindow) {
+                        ForEach(MealObservationWindow.allCases) { window in
+                            Text(window.title).tag(window)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    Text("Applies to food, compound, portion, preparation and medication meal comparisons below. Only completed windows count. These are exploratory time ranges, not medical reaction limits.")
+                        .font(.footnote)
+                    if viewModel.wellnessEvidenceUnavailable {
+                        Text("Independent symptom records could not be read. Observations currently include bowel-associated pain and urgency only.")
+                            .font(.subheadline)
+                    }
+                }
+                GutCheckWellnessCard {
                     Text("Food associations").font(.headline)
-                    Text("Last 30 days · Pain or urgency reported 2–8 hours after a meal")
+                    Text("Last 30 days · Symptom reports \(viewModel.mealObservationWindow.title) after a meal")
                         .font(.subheadline)
                     if viewModel.isLoading {
                         ProgressView()
@@ -256,7 +273,7 @@ private struct GutCheckNutritionHub: View {
                 }
                 GutCheckWellnessCard {
                     Text("Molecular and protein associations").font(.headline)
-                    Text("Possible compounds inferred from recorded ingredient names · 2–8 hour observation window")
+                    Text("Possible compounds inferred from recorded ingredient names · \(viewModel.mealObservationWindow.title) after a meal")
                         .font(.subheadline)
                     if viewModel.isLoading {
                         ProgressView()
@@ -277,7 +294,7 @@ private struct GutCheckNutritionHub: View {
                                         }
                                     }
                                     .accessibilityElement(children: .combine)
-                                    Text("\(evidence.mealsWithReportedSymptoms) of \(evidence.observedMealCount) meals with possible exposure followed by a pain or urgency report.")
+                                    Text("\(evidence.mealsWithReportedSymptoms) of \(evidence.observedMealCount) meals with possible exposure followed by a timed symptom report.")
                                         .font(.subheadline)
                                     Text("\(evidence.overlappingMealCount) overlapping meal windows")
                                         .font(.caption)
@@ -380,7 +397,7 @@ private struct GutCheckNutritionHub: View {
                                 ForEach(evidence.methods) { method in
                                     VStack(alignment: .leading, spacing: 4) {
                                         Text(method.preparation.rawValue).font(.subheadline.weight(.medium))
-                                        Text("\(method.mealsWithReports) of \(method.mealCount) meals followed by a pain or urgency report")
+                                        Text("\(method.mealsWithReports) of \(method.mealCount) meals followed by a timed symptom report")
                                         ProgressView(value: Double(method.mealsWithReports), total: Double(method.mealCount))
                                             .tint(GutCheckBrand.plum)
                                         Text("\(method.overlappingMealCount) overlapping meal windows")
@@ -432,7 +449,14 @@ private struct GutCheckNutritionHub: View {
         }
         .background(GutCheckBrand.background(scheme))
         .navigationTitle("Nutrition")
-        .task { await viewModel.loadInsights() }
+        .task {
+            viewModel.setMealObservationWindow(observationWindow)
+            await viewModel.loadInsights()
+        }
+        .onChange(of: observationWindow) { _, window in viewModel.setMealObservationWindow(window) }
+        .task(id: wellnessStore.revision) {
+            if wellnessStore.revision > 0 { await viewModel.loadInsights() }
+        }
         .refreshable { await viewModel.loadInsights() }
     }
 
@@ -440,7 +464,7 @@ private struct GutCheckNutritionHub: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title).font(.subheadline.weight(.medium))
             Text("\(group.minGrams.formatted(.number.precision(.fractionLength(0...1))))–\(group.maxGrams.formatted(.number.precision(.fractionLength(0...1)))) g of food")
-            Text("\(group.mealsWithReports) of \(group.mealCount) meals followed by a pain or urgency report")
+            Text("\(group.mealsWithReports) of \(group.mealCount) meals followed by a timed symptom report")
             ProgressView(value: Double(group.mealsWithReports), total: Double(group.mealCount))
                 .tint(GutCheckBrand.plum)
             Text("\(group.overlappingMealCount) overlapping meal windows")
