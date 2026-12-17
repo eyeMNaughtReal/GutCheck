@@ -11,6 +11,8 @@ Work remains isolated on `gutcheck-2.0`. Do not merge into main, ship to TestFli
 
 - Compiled exact committed MedicationAmount (blob `24a9609c07297d51e156df042a0bace5bcb0b221`) and MedicationLabelReview (blob `78a005c716d0d3691070ecee56c8fb0d8fb892cd`) with Swift 6.2.1 on Linux in Swift 5 language mode. Assertions passed for fractional dose formatting, locale-aware decimal round trips, invalid and nonfinite input, literal phrase matching, deduplication and word boundaries. New Xcode regression tests are written but not executed.
 
+- Compiled WellnessJournal.swift (Git blob `db3dfb2b7c17ac60e7789cb89c708e3f9e4fef8e`, verified with git hash-object) using Swift 6.2.1 on Linux in Swift 5 mode. Standalone assertions passed for independent symptom entry, editing by identity, invalid ratings, missing vs explicit zero check-ins, same-day replacement, next-day separation and Codable round-trip. This does not exercise iOS encryption or UI.
+
 ## Mac validation
 
 1. Check that your working tree is clean or preserve existing work separately. Fetch the branch and switch to it only when safe. Do not discard uncommitted changes or replace an existing Secrets.swift.
@@ -34,6 +36,9 @@ xcodebuild test -project GutCheck/GutCheck.xcodeproj -scheme GutCheck \
 
 ## Manual regression checklist
 
+- Independent symptoms and Today check-in: log nausea/reflux without a bowel movement, confirm 1–10 symptom severity and 0–10 explicit daily discomfort, save, edit and delete from Journal, confirm same-day replacement, date filtering, chronological ordering, empty/error states and refresh. Test timezone changes, midnight, Dynamic Type and VoiceOver. Do not infer a symptom-free day from missing entries.
+- Private storage: verify old encrypted files still decrypt, atomic writes, handling of locked/unavailable Keychain, failed key persistence, corrupt files, and delete-all across the new journal. Do not test destructive recovery on real user data. Review encryption-key retry behavior and backup compatibility.
+
 - DailyMed reference: confirm no network requests on opening the screen; submit a fictional/public generic drug name; verify candidate titles, dates, pagination, error/offline states, no automatic product selection, and official label links. Verify request parameters contain only the user-entered query and pagination, redirects are rejected, and no personal journal data is included. Search results are not interaction screening. Verify selected-product XML retrieval checks the set ID and version against the search result. Only complete simple narrative sections are displayed inline; tables, nested sections, duplicate sections and unsupported markup must fall back to the full label. A missing section is not evidence of absence. Test DailyMedSectionTests, including malformed XML and DTD rejection. Run DailyMedReferenceTests and test the real endpoint on a supported device. Validate clinical pharmacology navigation, local phrase search (including negation, punctuation and no-match wording), and full-label fallback. No local review term is included in network requests. Verify label access before product confirmation is available for checking identity; inline sections require explicit confirmation.
 
 - First-use tour: fresh and upgrading installation, Skip, Back, Continue, final completion, replay from Settings, deferred presentation after a launch sheet, dark mode, Dynamic Type and Reduce Motion. Confirm that declining the tour never blocks access or requests permissions.
@@ -54,4 +59,4 @@ xcodebuild test -project GutCheck/GutCheck.xcodeproj -scheme GutCheck \
 
 ## Not yet verified or completed
 
-Full iOS compilation, UI/physical-device testing, encrypted storage and upgrade testing, comprehensive regression suite, independent general symptom logging, configurable reaction windows, drug-specific context and verified interaction information, export coverage, complete clinical safety review of legacy scoring, and commercial release readiness. The compact molecular icons are schematic, not validated atomic coordinates; no separate molecular viewer is planned.
+Full iOS compilation, UI/physical-device testing, encrypted storage and upgrade testing, comprehensive regression suite, end-to-end independent symptom logging and incorporation of general symptoms/check-ins into analysis and exports, configurable reaction windows, drug-specific context and verified interaction information, export coverage, complete clinical safety review of legacy scoring, and commercial release readiness. The compact molecular icons are schematic, not validated atomic coordinates; no separate molecular viewer is planned.
