@@ -264,24 +264,8 @@ import UIKit
         
         healthKitStatus = .requesting
         
-        // Define data types we want to read and write
-        let nutritionTypes: Set<HKSampleType> = [
-            HKQuantityType.quantityType(forIdentifier: .dietaryEnergyConsumed)!,
-            HKQuantityType.quantityType(forIdentifier: .dietaryCarbohydrates)!,
-            HKQuantityType.quantityType(forIdentifier: .dietaryProtein)!,
-            HKQuantityType.quantityType(forIdentifier: .dietaryFatTotal)!,
-            HKQuantityType.quantityType(forIdentifier: .dietaryFiber)!,
-            HKQuantityType.quantityType(forIdentifier: .dietarySodium)!,
-            HKQuantityType.quantityType(forIdentifier: .dietarySugar)!
-        ]
-        
-        let readTypes: Set<HKObjectType> = [
-            HKQuantityType.quantityType(forIdentifier: .bodyMass)!,
-            HKQuantityType.quantityType(forIdentifier: .height)!
-        ]
-        
         do {
-            try await healthStore.requestAuthorization(toShare: nutritionTypes, read: readTypes)
+            try await HealthKitManager.shared.requestAuthorization()
             
             await MainActor.run {
                 self.healthKitStatus = .granted
@@ -374,7 +358,6 @@ import UIKit
         
         results[.photoLibrary] = await requestPhotoLibraryPermission()
         results[.healthKit] = await requestHealthKitPermission()
-        results[.location] = await requestLocationPermission()
         
         return results
     }
