@@ -11,6 +11,7 @@ struct DietaryAdjustmentTests {
         var plan = DietaryAdjustmentPlan(description: "Test", start: start, observationDays: 14, timeZone: utc)
         plan.record(severity: 8, on: start)
         plan.record(severity: 4, on: start.addingTimeInterval(86400))
+        plan.beginObservation(on: start.addingTimeInterval(7 * 86400))
         plan.record(severity: 0, on: start.addingTimeInterval(8 * 86400))
         let through = start.addingTimeInterval(10 * 86400)
         let baseline = plan.summary(for: .baseline, through: through)
@@ -34,6 +35,9 @@ struct DietaryAdjustmentTests {
     @Test func periodBoundariesAndStop() {
         var plan = DietaryAdjustmentPlan(description: "Test", start: start, observationDays: 7, timeZone: utc)
         #expect(plan.phase(for: start.addingTimeInterval(6 * 86400)) == .baseline)
+        #expect(plan.phase(for: start.addingTimeInterval(7 * 86400)) == nil)
+        #expect(plan.isActive(on: start.addingTimeInterval(7 * 86400)))
+        plan.beginObservation(on: start.addingTimeInterval(7 * 86400))
         #expect(plan.phase(for: start.addingTimeInterval(7 * 86400)) == .observation)
         #expect(plan.phase(for: start.addingTimeInterval(14 * 86400)) == nil)
         plan.record(severity: 11, on: start)
