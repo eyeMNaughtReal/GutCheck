@@ -99,4 +99,4 @@ Owner accepted a Free tier with limited non-personalized sponsored cards and an 
 
 Detailed proposed Free/Plus allocation, entitlement lifecycle and offline behavior: [FEATURE_ENTITLEMENTS.md](FEATURE_ENTITLEMENTS.md). Provider and caching source findings: [API_OFFLINE_AUDIT.md](API_OFFLINE_AUDIT.md). Pre-release tests: [COMMERCIAL_QA.md](COMMERCIAL_QA.md). All commercial runtime work remains gated on baseline iOS validation and owner review; product website comparison is a pre-release proposal, not a feature guarantee.
 
-See [seasonal pricing](SEASONAL_PRICING.md) for the owner-selected $39.99 seasonal annual offer, proposed first-year duration, renewal terms and pending tests. No live offer configured.
+See [referral pricing](REFERRAL_PRICING.md) for the owner-selected $39.99 first-year referral offer and one-time referrer reward. Seasonal sales canceled; no live offer configured.
