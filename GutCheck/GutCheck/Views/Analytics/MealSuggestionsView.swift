@@ -19,7 +19,7 @@ struct MealSuggestionsView: View {
             }
             .padding()
         }
-        .navigationTitle("Safe Meal Ideas")
+        .navigationTitle("Meal History Ideas")
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityIdentifier(AccessibilityIdentifiers.Insights.mealSuggestionsView)
     }
@@ -33,7 +33,7 @@ struct MealSuggestionsView: View {
                     .typography(Typography.title2)
                     .foregroundStyle(ColorTheme.success)
 
-                Text("Safe Meal Ideas")
+                Text("Meal History Ideas")
                     .font(.title2.bold())
                     .foregroundStyle(ColorTheme.primaryText)
 
@@ -44,7 +44,7 @@ struct MealSuggestionsView: View {
                     .foregroundStyle(ColorTheme.success)
             }
 
-            Text("Based on your 30-day meal and symptom history")
+            Text("Based on your 30-day meal and symptom history. These ideas are not safety guarantees. Follow your known restrictions and clinician guidance.")
                 .typography(Typography.subheadline)
                 .foregroundStyle(ColorTheme.secondaryText)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -59,7 +59,7 @@ struct MealSuggestionsView: View {
 
     private var suggestionsSection: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Label("Recommended Meals", systemImage: "checkmark.seal.fill")
+            Label("Meals to review", systemImage: "list.bullet")
                 .typography(Typography.headline)
                 .foregroundStyle(ColorTheme.primaryText)
 
@@ -72,15 +72,10 @@ struct MealSuggestionsView: View {
     private func suggestionRow(_ suggestion: MealSuggestion, index: Int) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
-                // Safety score badge
-                ZStack {
-                    Circle()
-                        .fill(suggestion.safetyColor.opacity(0.15))
-                        .frame(width: 44, height: 44)
-                    Text("\(suggestion.safetyScore)")
-                        .font(.subheadline.bold().monospacedDigit())
-                        .foregroundStyle(suggestion.safetyColor)
-                }
+                Image(systemName: "fork.knife")
+                    .foregroundStyle(GutCheckBrand.plum)
+                    .frame(width: 44, height: 44)
+                    .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(suggestion.mealName)
@@ -107,7 +102,7 @@ struct MealSuggestionsView: View {
             }
 
             // Reasoning
-            Label(suggestion.reasoning, systemImage: "info.circle")
+            Label("Review ingredients and your symptom history before choosing this meal.", systemImage: "info.circle")
                 .typography(Typography.caption)
                 .foregroundStyle(ColorTheme.accent)
 
@@ -149,11 +144,11 @@ struct MealSuggestionsView: View {
 
             tipRow(
                 icon: "shield.checkered",
-                text: "Meals with known trigger foods (score 60+) are excluded"
+                text: "The ranking filters some foods with higher historical trigger scores; it is not an allergy screen."
             )
             tipRow(
                 icon: "chart.bar.fill",
-                text: "Safety scores are based on your personal symptom correlations"
+                text: "Historical associations do not establish food safety or causation."
             )
             tipRow(
                 icon: "arrow.triangle.2.circlepath",
@@ -161,7 +156,7 @@ struct MealSuggestionsView: View {
             )
             tipRow(
                 icon: "clock.fill",
-                text: "Meals eaten 3+ times without symptoms get a confidence boost"
+                text: "Missing symptom entries do not establish that a meal was tolerated."
             )
         }
         .padding()
