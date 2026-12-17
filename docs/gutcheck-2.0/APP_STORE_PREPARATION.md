@@ -54,8 +54,13 @@ This is a preparation checklist, not legal advice or an approval guarantee. Veri
 
 ## Current privacy remediation
 
-See [privacy and compliance review](PRIVACY_COMPLIANCE.md) for source-level changes, unresolved provider retention, and mandatory device/metadata checks. Public and in-app privacy policy updated to version 2.2. Publication is still pending.
+See [privacy and compliance review](PRIVACY_COMPLIANCE.md) for source-level changes, unresolved provider retention, and mandatory device/metadata checks. Public and in-app privacy policy updated to version 2.3. Publication is still pending.
 
 ## Additional release preparation
 
 See [release compliance supporting material](RELEASE_COMPLIANCE.md). Public [terms](../terms.html) and [methodology](../methodology.html) pages and in-app attribution are prepared. Owner review of legal-entity enrollment under 5.1.1(ix), OFF database licensing/API usage form, external retention, clinical and encryption classification remain submission gates. Website deployment, manifest completion and iOS validation still pending. No developer membership or external account has been created.
+
+## Name clearance and consent review
+
+- Independently revocable external lookup consent, default-off, is committed; see PRIVACY_COMPLIANCE.md. Verify actual network traffic and opt-out paths on iOS. Final privacy label remains pending provider-specific retention and usage evidence.
+- Preliminary US App Store name search on December 17, 2026 identified two relevant existing listings: [GutCheck - Food/Symptom Diary](https://apps.apple.com/us/app/gutcheck-food-symptom-diary/id6758055843) and [Gut Check: Easy IBS Tracking](https://apps.apple.com/us/app/gut-check-easy-ibs-tracking/id6741740683). The product name is not cleared; no conclusion about infringement or registration priority. Perform a comprehensive [USPTO clearance search](https://www.uspto.gov/trademarks/search/comprehensive-clearance-search-similar-trademarks), common-law and intended storefront checks; consider qualified trademark advice. Owner decision required before renaming, registering marks or investing in branding. Repository and app name unchanged.
