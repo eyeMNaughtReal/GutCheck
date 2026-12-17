@@ -86,6 +86,8 @@ struct VoiceMealLoggingView: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 32)
 
+            NavigationLink("Manage online lookup permissions") { ExternalLookupSettingsView() }
+                .font(.subheadline)
             if !viewModel.isExtractionAvailable {
                 Label(
                     "Reading a spoken meal isn't available on this device. You can still add foods yourself.",
