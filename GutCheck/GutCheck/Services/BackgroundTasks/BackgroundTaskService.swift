@@ -34,70 +34,18 @@ final class BackgroundTaskService {
     /// Register background task handlers. Must be called during app launch
     /// (in `application(_:didFinishLaunchingWithOptions:)`) before the app finishes launching.
     func registerBackgroundTasks() {
-        BGTaskScheduler.shared.register(
-            forTaskWithIdentifier: Self.insightsRefreshIdentifier,
-            using: nil
-        ) { task in
-            self.handleInsightsRefresh(task: task as! BGProcessingTask)
+        // Finish any task previously scheduled by the legacy prediction engine.
+        BGTaskScheduler.shared.register(forTaskWithIdentifier: Self.insightsRefreshIdentifier, using: nil) { task in
+            task.setTaskCompleted(success: true)
         }
-
-        logger.info("Registered background task handlers")
+        BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: Self.insightsRefreshIdentifier)
+        clearCache()
     }
 
-    // MARK: - Scheduling
-
-    /// Schedule all background tasks. Call when the app enters the background.
-    func scheduleAllTasks() {
-        scheduleInsightsRefresh()
-    }
-
-    /// Schedule the insights refresh processing task.
-    /// Requires external power; targets overnight execution at 2 AM.
-    func scheduleInsightsRefresh() {
-        let request = BGProcessingTaskRequest(identifier: Self.insightsRefreshIdentifier)
-        request.requiresExternalPower = true
-        request.requiresNetworkConnectivity = false
-        request.earliestBeginDate = nextScheduledDate(hour: 2)
-
-        do {
-            try BGTaskScheduler.shared.submit(request)
-            logger.info("Scheduled insights refresh task")
-        } catch {
-            logger.error("Failed to schedule insights refresh: \(error.localizedDescription)")
-        }
-    }
-
-    // MARK: - Task Handlers
-
-    private func handleInsightsRefresh(task: BGProcessingTask) {
-        logger.info("Starting insights refresh background task")
-
-        // Schedule the next occurrence immediately
-        scheduleInsightsRefresh()
-
-        let computeTask = Task {
-            await InsightsService.shared.generateRecentInsights()
-
-            let insights = await MainActor.run {
-                InsightsService.shared.recentInsights
-            }
-
-            cacheInsights(insights)
-            logger.info("Insights refresh completed, cached \(insights.count) insights")
-        }
-
-        // Handle expiration — cancel the in-flight computation
-        task.expirationHandler = { [weak self] in
-            self?.logger.warning("Insights refresh task expired, cancelling")
-            computeTask.cancel()
-        }
-
-        // Notify system when complete
-        Task {
-            _ = await computeTask.result
-            task.setTaskCompleted(success: !computeTask.isCancelled)
-        }
-    }
+    // Descriptive observations are recalculated when opened. Do not schedule
+    // the older unvalidated scoring engine or cache its health descriptions.
+    func scheduleAllTasks() {}
+    func scheduleInsightsRefresh() {}
 
     // MARK: - Cache Management
 
