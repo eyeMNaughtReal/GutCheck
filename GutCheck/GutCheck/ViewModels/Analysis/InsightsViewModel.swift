@@ -49,6 +49,7 @@ struct RankedItem: Identifiable {
     }
     private var observationInput: ObservationInput?
     private let wellnessLoader: @MainActor () throws -> WellnessJournal
+    private let enableLegacyAnalysis: Bool
 
     func setMealObservationWindow(_ window: MealObservationWindow) {
         mealObservationWindow = window
@@ -83,12 +84,14 @@ struct RankedItem: Identifiable {
          symptomRepository: any SymptomRepositoryProtocol = SymptomRepository.shared,
          healthKitManager: any HealthKitManagerProtocol = HealthKitManager.shared,
          medicationDoseRepository: any MedicationDoseRepositoryProtocol = MedicationDoseRepository.shared,
-         wellnessLoader: @escaping @MainActor () throws -> WellnessJournal = { try WellnessJournalStore.shared.load() }) {
+         wellnessLoader: @escaping @MainActor () throws -> WellnessJournal = { try WellnessJournalStore.shared.load() },
+         enableLegacyAnalysis: Bool = false) {
         self.mealRepository = mealRepository
         self.symptomRepository = symptomRepository
         self.healthKitManager = healthKitManager
         self.medicationDoseRepository = medicationDoseRepository
         self.wellnessLoader = wellnessLoader
+        self.enableLegacyAnalysis = enableLegacyAnalysis
     }
     
     func loadInsights() async {
@@ -111,7 +114,7 @@ struct RankedItem: Identifiable {
         mealSuggestions = []
 
         // Load cached insights for instant display on fresh launch
-        if recentInsights.isEmpty,
+        if enableLegacyAnalysis, recentInsights.isEmpty,
            let cached = BackgroundTaskService.shared.loadCachedInsights() {
             recentInsights = cached
             patterns = convertInsightsToPatterns(cached)
@@ -167,6 +170,9 @@ struct RankedItem: Identifiable {
                 medicationEvidenceUnavailable = true
             }
 
+            // Legacy scoring remains available only to explicit regression fixtures.
+            // Production uses the descriptive calculators above, not lifestyle/health metrics.
+            guard enableLegacyAnalysis else { return }
             // Fetch health data if available
             let healthData = await fetchHealthData(for: timeRange)
             
