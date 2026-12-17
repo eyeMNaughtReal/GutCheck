@@ -123,6 +123,43 @@ jobs:
           ONLY_ACTIVE_ARCH=NO
       working-directory: GutCheck
 
+    - name: Select compatible unit-test simulator
+      if: github.ref == 'refs/heads/gutcheck-2.0' && steps.sdk.outputs.available == 'true'
+      id: test-simulator
+      run: |
+        udid=$(xcrun simctl list devices available --json | python3 -c 'import json,re,sys; data=json.load(sys.stdin)["devices"]; candidates=[(int(m.group(1)),d["udid"]) for runtime,devices in data.items() if (m:=re.search(r"iOS-([0-9]+)",runtime)) and int(m.group(1))>=27 for d in devices if d.get("isAvailable",False) and d["name"].startswith("iPhone")]; print(max(candidates)[1] if candidates else "")')
+        if [ -z "$udid" ]; then
+          echo "::error::No available iOS 27 or newer iPhone simulator; unit tests cannot be verified."
+          exit 1
+        fi
+        echo "udid=$udid" >> "$GITHUB_OUTPUT"
+
+    - name: Run GutCheck unit tests
+      if: github.ref == 'refs/heads/gutcheck-2.0' && steps.sdk.outputs.available == 'true'
+      run: |
+        set -o pipefail
+        xcodebuild test \
+          -project GutCheck.xcodeproj \
+          -scheme GutCheck \
+          -destination "platform=iOS Simulator,id=${{ steps.test-simulator.outputs.udid }}" \
+          -only-testing:GutCheckTests \
+          -parallel-testing-enabled NO \
+          -derivedDataPath ~/Library/Developer/Xcode/DerivedData \
+          -resultBundlePath "$RUNNER_TEMP/GutCheck2Tests.xcresult" \
+          CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$RUNNER_TEMP/GutCheck2Tests.log"
+      working-directory: GutCheck
+
+    - name: Upload GutCheck 2.0 test results
+      if: always() && github.ref == 'refs/heads/gutcheck-2.0' && steps.sdk.outputs.available == 'true'
+      uses: actions/upload-artifact@v7
+      with:
+        name: gutcheck-2-test-results
+        path: |
+          ${{ runner.temp }}/GutCheck2Tests.xcresult
+          ${{ runner.temp }}/GutCheck2Tests.log
+        if-no-files-found: warn
+        retention-days: 5
+
     - name: Upload Build Artifacts on Failure
       if: failure()
       uses: actions/upload-artifact@v7
