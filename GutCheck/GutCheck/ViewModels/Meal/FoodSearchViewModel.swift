@@ -14,7 +14,7 @@ import Foundation
     var hasSearched: Bool = false
     var searchResults: [FoodItem] = []
     var selectedFoodItem: FoodItem?
-    var recentSearches: [String] = ["Oatmeal", "Chicken breast", "Greek yogurt"]
+    var recentSearches: [String] = []
     var recentItems: [FoodItem] = []
     
     let foodCategories = [
@@ -25,13 +25,7 @@ import Foundation
     private let foodSearchService = FoodSearchService()
 
     init() {
-        // Load sample data if empty
-        if recentSearches.isEmpty {
-            recentSearches = ["Oatmeal", "Chicken breast", "Greek yogurt"]
-        }
-        if recentItems.isEmpty {
-            loadSampleRecentItems()
-        }
+        // Start with an empty history; do not present fixture foods as user records.
         loadRecentItems()
         
         // Removed automatic debounced search - now only searches on button press
@@ -115,7 +109,7 @@ import Foundation
         let nutrition = nfood.nutritionInfo(scaledBy: servingFactor)
 
         let foodItem = FoodItem(
-            id: nfood.id,
+            id: UUID().uuidString,
             name: nfood.name,
             quantity: quantityString,
             estimatedWeightInGrams: servingWeightGrams,
@@ -127,7 +121,9 @@ import Foundation
             nutritionDetails: nutritionDict,
             servingOptions: nfood.servingOptions.isEmpty ? nil : nfood.servingOptions,
             selectedServing: serving,
-            servingCount: serving.map { _ in 1 }
+            servingCount: serving.map { _ in 1 },
+            dataProvider: nfood.dataProvider,
+            providerRecordID: nfood.dataProvider == nil ? nil : nfood.id
         )
         
         // Enrich with ingredient breakdown analysis
@@ -180,7 +176,7 @@ import Foundation
         var customItem = FoodItem(
             name: searchQuery.isEmpty ? "New Food Item" : searchQuery,
             quantity: "1 serving",
-            nutrition: NutritionInfo(calories: 0, protein: 0, carbs: 0, fat: 0)
+            nutrition: NutritionInfo()
         )
         customItem = IngredientBreakdownService.shared.enrichFoodItem(customItem)
         selectedFoodItem = customItem
@@ -217,9 +213,8 @@ import Foundation
     // MARK: - Recent Items Management
     
     func loadRecentItems() {
-        // In a real app, load from UserDefaults or Core Data
-        // For now, use sample data
-        loadSampleRecentItems()
+        // History is session-local until a verified journal-backed query is implemented.
+        recentItems = []
     }
     
     private func loadSampleRecentItems() {
