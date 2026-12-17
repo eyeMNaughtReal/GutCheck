@@ -1,0 +1,154 @@
+import SwiftUI
+
+struct MedicationReferenceView: View {
+    @Environment(\.colorScheme) private var scheme
+    @State private var query = ""
+    @State private var submittedQuery = ""
+    @State private var results: [DailyMedLabel] = []
+    @State private var currentPage = 0
+    @State private var hasMore = false
+    @State private var loading = false
+    @State private var error: String?
+    @State private var selected: DailyMedLabel?
+    @State private var confirmedProduct = false
+    @State private var request: Task<Void, Never>?
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                GutCheckWellnessCard {
+                    Label("Medication information", systemImage: "text.book.closed").font(.title2.weight(.semibold))
+                    Text("Find published product labeling from DailyMed, a service of the U.S. National Library of Medicine.")
+                    Text("Search is optional. Only the name you enter is sent to DailyMed, not your journal, profile or dose history. Do not enter personal details.")
+                        .font(.footnote)
+                    TextField("Generic or brand medication name", text: $query)
+                        .textFieldStyle(.roundedBorder)
+                        .autocorrectionDisabled()
+                        .submitLabel(.search)
+                        .onSubmit { startSearch() }
+                    Button("Search DailyMed") { startSearch() }
+                        .buttonStyle(GutCheckPrimaryButtonStyle())
+                        .disabled(query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || loading)
+                }
+                if let error {
+                    GutCheckWellnessCard {
+                        Text(error)
+                        Button("Retry search") { startSearch() }
+                    }
+                }
+                if !submittedQuery.isEmpty {
+                    GutCheckWellnessCard {
+                        Text("Product labels for \(submittedQuery)").font(.headline)
+                        Text("Different strengths, manufacturers and formulations can have different instructions. Results are candidates, not verified matches.")
+                            .font(.subheadline)
+                        if results.isEmpty && !loading && error == nil {
+                            Text("No matching labels found. Try the exact generic or brand name, or ask a pharmacist.")
+                        }
+                        ForEach(results) { label in
+                            Button {
+                                confirmedProduct = false
+                                selected = label
+                            } label: {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(label.title).font(.subheadline.weight(.medium))
+                                    Text("Published \(label.publishedDate) · version \(label.splVersion)")
+                                        .font(.caption)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.vertical, 6)
+                            }
+                            .buttonStyle(.plain)
+                            Divider()
+                        }
+                        if loading { ProgressView("Looking up labels") }
+                        if hasMore && !loading {
+                            Button("Load more product labels") { loadNextPage() }
+                                .frame(minHeight: 44)
+                        }
+                    }
+                }
+                GutCheckWellnessCard {
+                    Text("What to look for on the official label").font(.headline)
+                    Label("Adverse reactions: documented possible effects", systemImage: "list.bullet.clipboard")
+                    Label("Drug interactions: other medications or foods mentioned in the label", systemImage: "arrow.triangle.branch")
+                    Label("Warnings and precautions: important safety information", systemImage: "exclamationmark.shield")
+                    Text("Product labeling is not a comprehensive interaction check. GutCheck does not determine whether a drug caused your symptoms, recommend medication changes or guarantee that a combination is safe.")
+                        .font(.footnote)
+                }
+            }
+            .padding()
+            .foregroundStyle(GutCheckBrand.text(scheme))
+        }
+        .background(GutCheckBrand.background(scheme))
+        .navigationTitle("Medication reference")
+        .onDisappear { request?.cancel(); loading = false }
+        .sheet(item: $selected) { label in
+            NavigationStack {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        Text(label.title).font(.headline)
+                        Text("Published \(label.publishedDate) · version \(label.splVersion)").font(.caption)
+                        Text("Compare the name, strength, formulation and manufacturer with your package or pharmacy record. Ask your pharmacist if uncertain.")
+                        Toggle("I have checked the product identity", isOn: $confirmedProduct)
+                        if let url = label.sourceURL {
+                            Link(destination: url) {
+                                Label("Read full official product label", systemImage: "arrow.up.right.square")
+                                    .frame(minHeight: 44)
+                            }
+                            .disabled(!confirmedProduct)
+                        }
+                        Text("The linked label may have been updated since this search. Read the full current label, including tables and warnings. This reference is not a medication recommendation.")
+                            .font(.footnote)
+                    }
+                    .padding()
+                }
+                .navigationTitle("Verify product")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Done") { selected = nil }
+                    }
+                }
+            }
+        }
+    }
+
+    @MainActor
+    private func startSearch() {
+        request?.cancel()
+        submittedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        results = []
+        currentPage = 0
+        hasMore = false
+        error = nil
+        load(page: 1)
+    }
+
+    @MainActor
+    private func loadNextPage() {
+        guard !loading, hasMore else { return }
+        load(page: currentPage + 1)
+    }
+
+    @MainActor
+    private func load(page: Int) {
+        let name = submittedQuery
+        loading = true
+        error = nil
+        request = Task {
+            do {
+                let response = try await DailyMedReferenceService.search(name: name, page: page)
+                guard !Task.isCancelled else { return }
+                var seen = Set(results.map(\.id))
+                results.append(contentsOf: response.data.filter { seen.insert($0.id).inserted })
+                currentPage = page
+                hasMore = response.hasMore
+                loading = false
+            } catch {
+                guard !Task.isCancelled else { return }
+                self.error = "Could not retrieve medication labels. Check the name or connection and try again."
+                loading = false
+            }
+        }
+    }
+}
