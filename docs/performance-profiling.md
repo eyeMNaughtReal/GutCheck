@@ -1,5 +1,9 @@
 # Performance Profiling System for GutCheck 🚀📊
 
+> **Historical document — superseded for GutCheck 2.0 (December 17, 2026).** Earlier profiling findings and proposed optimizations are retained for reference. Repeat measurements on the actual 2.0 build before relying on them. See [VALIDATION.md](gutcheck-2.0/VALIDATION.md).
+>
+> Content below is preserved as development history, not a current specification.
+
 ## 🎯 **Overview**
 
 The Performance Profiling System is a comprehensive solution designed to monitor, analyze, and optimize the performance of the GutCheck iOS application. It addresses critical performance bottlenecks in data processing, memory management, and user experience.
