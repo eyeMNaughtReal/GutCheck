@@ -6,6 +6,7 @@ enum DailyMedSectionKind: String, CaseIterable, Identifiable {
     case warnings = "43685-7"
     case adverseReactions = "34084-4"
     case interactions = "34073-7"
+    case clinicalPharmacology = "34090-1"
 
     var id: String { rawValue }
     var title: String {
@@ -15,6 +16,7 @@ enum DailyMedSectionKind: String, CaseIterable, Identifiable {
         case .warnings: return "Warnings and precautions"
         case .adverseReactions: return "Adverse reactions"
         case .interactions: return "Drug interactions"
+        case .clinicalPharmacology: return "Clinical pharmacology and mechanism of action"
         }
     }
 }
