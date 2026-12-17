@@ -30,6 +30,9 @@ import SwiftData
     var errorMessage: String?
 
     private(set) var isLoading = false
+    // Changes on every erase attempt, even if it fails partway. Profile IDs
+    // are intentionally stable and cannot be used to detect erasure.
+    private(set) var eraseGeneration = UUID()
 
     private init() {
         loadOrCreateProfile()
@@ -170,6 +173,7 @@ import SwiftData
     /// delete happens here and is complete when this returns.
     func deleteAllLocalData() async throws {
         guard !isLoading else { throw LocalStorageError.storageFailed }
+        eraseGeneration = UUID()
         isLoading = true
         defer {
             isLoading = false
