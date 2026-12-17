@@ -50,6 +50,7 @@ struct DashboardView: View {
 
                     // GutCheck 2.0 welcome scene; existing greeting retains profile access.
                     GutCheckTodayHero()
+                    TodayWellnessCard()
 
                     GutCheckFirstUseTip(id: "today", title: "Start with one entry",
                         message: "Use Quick log to record food, digestive symptoms or a medication dose. Return here to see your day at a glance.", icon: "house")
@@ -76,7 +77,7 @@ struct DashboardView: View {
                         Button {
                             router.startSymptomLogging()
                         } label: {
-                            Label("Log symptoms or bowel movement", systemImage: "heart.text.square")
+                            Label("Log bowel movement", systemImage: "heart.text.square")
                                 .frame(minHeight: 44)
                         }
                         .foregroundStyle(GutCheckBrand.link(colorScheme))
