@@ -1,0 +1,39 @@
+import Foundation
+
+private final class FoodLookupRedirectGuard: NSObject, URLSessionTaskDelegate {
+    func urlSession(_ session: URLSession, task: URLSessionTask,
+                    willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest,
+                    completionHandler: @escaping (URLRequest?) -> Void) {
+        completionHandler(nil)
+    }
+}
+
+/// Prevent persistent URL caches/cookies and credential-bearing redirects.
+/// The provider still sees the request and may retain its own logs.
+enum FoodLookupTransport {
+    static func data(for request: URLRequest) async throws -> (Data, URLResponse) {
+        let allowedHosts: Set<String> = ["api.nal.usda.gov", "world.openfoodfacts.org"]
+        guard let url = request.url, url.scheme == "https",
+              let host = url.host, allowedHosts.contains(host),
+              url.user == nil, url.password == nil else {
+            throw URLError(.unsupportedURL)
+        }
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.urlCache = nil
+        configuration.httpCookieStorage = nil
+        configuration.httpShouldSetCookies = false
+        configuration.urlCredentialStorage = nil
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        configuration.timeoutIntervalForRequest = 20
+        configuration.timeoutIntervalForResource = 30
+        let session = URLSession(configuration: configuration,
+            delegate: FoodLookupRedirectGuard(), delegateQueue: nil)
+        defer { session.finishTasksAndInvalidate() }
+        let (data, response) = try await session.data(for: request)
+        guard response.url?.host == host, response.url?.scheme == "https" else {
+            throw URLError(.redirectToNonExistentLocation)
+        }
+        return (data, response)
+    }
+}
