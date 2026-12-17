@@ -22,7 +22,7 @@ Documentation reconciliation: December 17, 2026. This is the current entry point
 
 ## Evidence and next action
 
-Latest independently checked workflow during this reconciliation: [50131828236](https://github.com/eyeMNaughtReal/GutCheck/actions/runs/50131828236), commit 1479ecd1242e42a826380c78afa08f997b3d35a8, job 154580921085. Privacy/website preflight and portable core model checks succeeded. Required iOS 27 SDK gate failed; iOS build and unit tests skipped. This proves only those completed steps at that commit; later documentation commits require their own checks. No Xcode/device, migration, archive, accessibility, clinical or legal certification in this audit.
+Historical documentation reconciliation workflow: [50131828236](https://github.com/eyeMNaughtReal/GutCheck/actions/runs/50131828236), commit 1479ecd1242e42a826380c78afa08f997b3d35a8, job 154580921085. Privacy/website preflight and portable core model checks succeeded. Required iOS 27 SDK gate failed; iOS build and unit tests skipped. This proves only those completed steps at that commit; later documentation commits require their own checks. No Xcode/device, migration, archive, accessibility, clinical or legal certification in this audit.
 
 Next milestone: complete the first full Xcode build, resolve compile errors, run unit/UI tests and exercise synthetic records on a disposable simulator and physical device. Do not start major new features or monetize until baseline validation. See [VALIDATION.md](VALIDATION.md) and [PRE_TEST_HANDOFF.md](PRE_TEST_HANDOFF.md).
 
@@ -42,6 +42,7 @@ Next milestone: complete the first full Xcode build, resolve compile errors, run
 | [Store metadata](STORE_METADATA.md) | Working-name-neutral store metadata and rebrand checklist |
 | [App Store preparation](APP_STORE_PREPARATION.md) | Website, publication and submission checklist |
 | [Advertising plan](ADVERTISING_PLAN.md) | Approved direction, safeguards and activation requirements |
+| [Sponsorship architecture](SPONSORSHIP_ARCHITECTURE.md) | Proposed bundled campaigns, privacy-first rotation and future management |
 | [Persistence](../persistence.md) / [Repositories](../repository-pattern.md) | Core local architecture and migration notes; validate examples against source |
 | [Contributing](../contributing.md) / [Working instructions](../../CLAUDE.md) / [Copilot instructions](../../.github/copilot-instructions.md) | Development conventions |
 | [Security](../../SECURITY.md) | Private reporting and proposed response targets |
@@ -55,3 +56,7 @@ Preserve original [vision](../VISION.md), [old overview](../documentation.md), [
 ## Remaining owner decisions and review
 
 Final name and legal operator, geographic distribution/age rating, enrollment and entity structure, clinical/privacy/licensing assessments, support retention and rights process, commercial host, final prices and product IDs, paid feature allocation, sponsor arrangements and approved provider configuration. No new account or purchase required for this documentation pass. Budget and revenue estimates are scenarios, not commitments or guarantees; provider fees/terms and tax/insurance/legal costs need current quotes and review before commitments.
+
+## Subsequent verified CI evidence
+
+[Run 50137436938](https://github.com/eyeMNaughtReal/GutCheck/actions/runs/50137436938), job 154600644916, commit e7a67783ea90737d696bbec11549111043997ca4: expanded privacy/website source preflight and portable model smoke checks passed; iOS 27 SDK gate failed; full iOS build and tests skipped. Verified job steps; later design documents are not runtime validation.
