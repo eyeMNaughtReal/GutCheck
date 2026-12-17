@@ -57,7 +57,9 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
                 router.startSymptomLogging()
 
             case identifier == "medicationReminder":
-                router.selectedTab = .medications
+                // The former Meds tab now hosts Nutrition. Open Log instead.
+                router.symptomsPath = NavigationPath()
+                router.selectedTab = .symptoms
 
             case identifier == "weeklyInsight",
                  identifier == "newInsights",
