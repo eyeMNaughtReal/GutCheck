@@ -161,6 +161,16 @@ private struct GutCheckNutritionHub: View {
                         .font(.subheadline)
                 }
                 GutCheckWellnessCard {
+                    NavigationLink {
+                        DietaryAdjustmentView()
+                    } label: {
+                        Label("My dietary adjustments", systemImage: "calendar.badge.checkmark")
+                            .frame(minHeight: 44)
+                    }
+                    Text("Keep a voluntary baseline and follow-up journal for a change you have already chosen.")
+                        .font(.subheadline)
+                }
+                GutCheckWellnessCard {
                     Text("Food associations").font(.headline)
                     Text("Last 30 days · Pain or urgency reported 2–8 hours after a meal")
                         .font(.subheadline)
