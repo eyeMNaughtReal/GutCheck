@@ -6,6 +6,7 @@ struct MedicationReferenceView: View {
     let journalMealContext: MedicationMealContext?
     @State private var query: String
     @State private var submittedQuery = ""
+    @AppStorage(ExternalLookupProvider.dailyMed.preferenceKey) private var dailyMedAllowed = false
     @State private var results: [DailyMedLabel] = []
     @State private var currentPage = 0
     @State private var hasMore = false
@@ -43,14 +44,18 @@ struct MedicationReferenceView: View {
                     Text("Find published product labeling from DailyMed, a service of the U.S. National Library of Medicine.")
                     Text("Search is optional. Your entered name and any selected product label identifier are sent to DailyMed, not your journal, profile or dose history. Do not enter personal details.")
                         .font(.footnote)
+                    NavigationLink("Manage online lookup permissions") { ExternalLookupSettingsView() }
+                    if !dailyMedAllowed {
+                        Text("DailyMed lookup is off. You can still record medications manually.").font(.footnote)
+                    }
                     TextField("Generic or brand medication name", text: $query)
                         .textFieldStyle(.roundedBorder)
                         .autocorrectionDisabled()
                         .submitLabel(.search)
-                        .onSubmit { startSearch() }
+                        .onSubmit { if dailyMedAllowed { startSearch() } }
                     Button("Search DailyMed") { startSearch() }
                         .buttonStyle(GutCheckPrimaryButtonStyle())
-                        .disabled(query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || loading)
+                        .disabled(!dailyMedAllowed || query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || loading)
                 }
                 if let error {
                     GutCheckWellnessCard {
