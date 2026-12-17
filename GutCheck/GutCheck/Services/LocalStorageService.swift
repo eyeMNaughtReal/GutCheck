@@ -124,6 +124,11 @@ class LocalStorageService {
     ///   - type: The type of data for organization
     /// - Throws: Encryption or storage errors
     func storePrivateData<T: Codable>(_ item: T, type: String, id: String) async throws {
+        try writePrivateData(item, type: type, id: id)
+    }
+
+    // Synchronous access for small, serialized local read-modify-write operations.
+    func writePrivateData<T: Codable>(_ item: T, type: String, id: String) throws {
         guard let encryptionKey = encryptionKey else {
             throw LocalStorageError.encryptionKeyUnavailable
         }
@@ -167,6 +172,10 @@ class LocalStorageService {
     /// - Returns: The decrypted data item
     /// - Throws: Decryption or storage errors
     func retrievePrivateData<T: Codable>(type: String, id: String, as itemType: T.Type) async throws -> T? {
+        try readPrivateData(type: type, id: id, as: itemType)
+    }
+
+    func readPrivateData<T: Codable>(type: String, id: String, as itemType: T.Type) throws -> T? {
         guard let encryptionKey = encryptionKey else {
             throw LocalStorageError.encryptionKeyUnavailable
         }
