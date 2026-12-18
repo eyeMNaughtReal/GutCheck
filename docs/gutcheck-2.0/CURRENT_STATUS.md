@@ -1,17 +1,17 @@
 # GutCheck 2.0 — Current status and documentation index
 
-Documentation reconciliation: December 17, 2026. This is the current entry point for the isolated 2.0 branch. It supersedes conflicting older project plans, not actual source behavior or independently recorded test evidence. GutCheck is a working name; no public release or compliance certification is asserted.
+Updated after the simulator review of 7e69f2a. This is the current entry point for the isolated 2.0 branch. It supersedes conflicting older project plans, not actual source behavior or independently recorded test evidence. GutCheck is a working name; no public release or compliance certification is asserted.
 
 ## Decisions and current state
 
 | Area | Current decision or evidence |
 | --- | --- |
 | Product | Personal digestive-health journal: Record → Discover → Adjust → Evaluate. Not a diagnostic tool, clinical decision system, recipe app, meal planner, fitness tracker or general wellness coach. |
-| Platform | Native iOS; project deployment target iOS 27, Swift 5 language mode. Full Xcode build and device validation pending. |
+| Platform | Native iOS; project deployment target iOS 27, Swift 5 language mode. Local build and simulator exercises passed. Hardware checks remain open. |
 | Architecture | Local SwiftData for core records plus protected local files for additional private journals. No required cloud account, journal server or CloudKit sync. Backup exclusion requested; verify actual behavior. |
-| Navigation | AppRoot source defines Today, Journal, Log, Insights and Nutrition. Actual UI and accessibility testing pending. |
+| Navigation | AppRoot source defines Today, Journal, Log, Insights and Nutrition. The five tabs were exercised with fictional data. Repeat accessibility checks on the latest layouts. |
 | Journal and observations | Source changes cover manual logging, separate timed digestive symptoms, daily discomfort, medication doses, descriptive meal associations, nutrient coverage, ingredient alternatives and healthcare reports. Missing data are not zeroes or evidence of tolerance. No clinically validated predictions or safety claims. Verify each flow on iOS. |
-| Optional integrations | Apple Health, Reminders and local notifications; supported on-device photo/voice-assisted entry and manual fallback. Verify device capabilities and actual permissions. |
+| Optional integrations | Apple Health and optional device permissions. Scheduled logging reminders were retired. See [notification scope](INSIGHT_NOTIFICATIONS.md). Test supported on-device photo/voice-assisted entry and manual fallback. Verify device capabilities and actual permissions. |
 | External lookups | USDA, Open Food Facts and DailyMed; independent user consent defaults off and unconfigured Release builds additionally deny providers. No provider approved for distribution. Licensing, retention and terms pending. openFDA is not an approved additional integration. |
 | Purchases | StoreKit source exists; products and subscription activation are not configured. All development features remain unlocked. No live payments or website checkout. |
 | Business model | Owner-approved direction: Free with limited non-personalized sponsored cards, Plus ad-free with advanced features. Proposed US $4.99/month or $49.99/year; owner-selected US prices; final feature allocation and configuration pending. |
@@ -24,12 +24,13 @@ Documentation reconciliation: December 17, 2026. This is the current entry point
 
 Historical documentation reconciliation workflow: [50131828236](https://github.com/eyeMNaughtReal/GutCheck/actions/runs/50131828236), commit 1479ecd1242e42a826380c78afa08f997b3d35a8, job 154580921085. Privacy/website preflight and portable core model checks succeeded. Required iOS 27 SDK gate failed; iOS build and unit tests skipped. This proves only those completed steps at that commit; later documentation commits require their own checks. No Xcode/device, migration, archive, accessibility, clinical or legal certification in this audit.
 
-Next milestone: complete the first full Xcode build, resolve compile errors, run unit/UI tests and exercise synthetic records on a disposable simulator and physical device. Do not start major new features or monetize until baseline validation. See [VALIDATION.md](VALIDATION.md) and [PRE_TEST_HANDOFF.md](PRE_TEST_HANDOFF.md).
+The subsequent local Xcode 27.3 run passed 384 unit tests across 47 suites. Five navigation tests passed with a separate fictional journal. Next, verify physical-device behavior, migration, accessibility and signed Release configuration. See [VALIDATION.md](VALIDATION.md) and [PRE_TEST_HANDOFF.md](PRE_TEST_HANDOFF.md).
 
 ## Active documentation
 
 | Document | Purpose |
 | --- | --- |
+| [Simulator demo](DEMO_JOURNAL.md) | Try the fictional journal and sample logging paths |
 | [Master plan](MASTER_PLAN.md) | Product scope, navigation and analytical guardrails |
 | [Design system](DESIGN_SYSTEM.md) | Visual direction, components and accessibility intentions |
 | [Pre-test handoff](PRE_TEST_HANDOFF.md) | Local Mac setup and manual checks |

@@ -1,5 +1,7 @@
 # GutCheck 2.0 — pre-test handoff
 
+> See the [local validation record](VALIDATION.md) for completed simulator checks. This earlier checklist remains useful for reproducing scenarios and tracking outstanding device and release work.
+
 ## Status
 
 Feature consolidation on `gutcheck-2.0`; not a certified build or release candidate. Freeze major features until Xcode compilation and the first complete test cycle. Keep main unchanged.

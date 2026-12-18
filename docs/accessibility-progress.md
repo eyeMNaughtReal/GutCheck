@@ -2228,13 +2228,13 @@ With Phase 2 complete, we're ready for:
 
 ## 🔗 Related Documents
 
-- [PHASE_1_SUMMARY.md](PHASE_1_SUMMARY.md) - Foundation infrastructure
-- [ACCESSIBILITY_IMPLEMENTATION_CHECKLIST.md](ACCESSIBILITY_IMPLEMENTATION_CHECKLIST.md) - Master checklist
-- [PHASE_0_DISCOVERY_REPORT.md](PHASE_0_DISCOVERY_REPORT.md) - Initial assessment
-- [AccessibilityHelpers.swift](AccessibilityHelpers.swift) - Helper functions
-- [HapticManager.swift](HapticManager.swift) - Haptic feedback system
-- [Typography.swift](Typography.swift) - Dynamic Type support
-- [AccessibilityIdentifiers.swift](AccessibilityIdentifiers.swift) - Testing IDs
+- `PHASE_1_SUMMARY.md` (archived reference) - Foundation infrastructure
+- [ACCESSIBILITY_IMPLEMENTATION_CHECKLIST.md](accessibility.md) - Master checklist
+- `PHASE_0_DISCOVERY_REPORT.md` (archived reference) - Initial assessment
+- [AccessibilityHelpers.swift](../GutCheck/AccessibilityHelpers.swift) - Helper functions
+- [HapticManager.swift](../GutCheck/HapticManager.swift) - Haptic feedback system
+- [Typography.swift](../GutCheck/Typography.swift) - Dynamic Type support
+- [AccessibilityIdentifiers.swift](../GutCheck/AccessibilityIdentifiers.swift) - Testing IDs
 
 
 ---

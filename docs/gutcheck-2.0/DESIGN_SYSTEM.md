@@ -22,7 +22,11 @@ Use existing Typography and HapticManager. Semantic text styles, minimum 44pt to
 ## Gus and motion
 Abstract mint stomach silhouette, rounded limbs, dark eyes, restrained blush, friendly neutral smile. States: idle breathing/blink, thinking, comforting, celebrating learning. No judgment of food, symptoms or missed logs. Optional mascot; Reduce Motion disables loops, parallax and bounce. Decorative art hidden from accessibility; meaningful state expressed in text. Morning lavender/peach, afternoon sage/mint, evening plum; separate sky, distant hills, foreground and mascot layers. Prefer scroll-driven subtle parallax; no continuous motion sensors by default. Pause animation offscreen/background. Final character artwork pending.
 
-## Rollout
+## Current navigation and review
+
+Keep common logging actions visible at standard text size. Today offers a meal shortcut beside the journal heading. Journal keeps its category filters accessible while the week and totals scroll away. Nutrition groups six choices above optional related insights. Insights keeps the comparison window visible and puts its explanation behind a disclosure control. See the [demo walkthrough](DEMO_JOURNAL.md) and [validation record](VALIDATION.md).
+
+## Original rollout plan
 Coordinate #430 #422 #423 #420 #455. First build baseline (#454); audit color consumers and contrast pairs, then migrate asset tokens and reusable components, then Today and navigation (#456). No data-model changes in visual foundation. Verify on physical device and supported Xcode; screenshots at standard and accessibility text sizes, light/dark and Reduce Motion.
 
 ## Sponsored content (approved direction, not implemented)

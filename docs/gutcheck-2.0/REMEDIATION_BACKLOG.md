@@ -1,5 +1,7 @@
 # Pre-release remediation backlog
 
+> See the [local validation record](VALIDATION.md) for completed simulator checks. This earlier checklist remains useful for reproducing scenarios and tracking outstanding device and release work.
+
 December 17, 2026. Prepared from source audit and standalone Swift parsing reproduction, not an iOS build or production fix. Priority order is proposed. Keep commercial features disabled, no new proprietary runtime implementation on public MIT repository pending owner repository decision and baseline build.
 
 ## P1 — nutrient reference basis and serving conversion (NUT-FIX-01)

@@ -1,5 +1,7 @@
 # GutCheck 2.0 — First test session and acceptance criteria
 
+> See the [local validation record](VALIDATION.md) for completed simulator checks. This earlier checklist remains useful for reproducing scenarios and tracking outstanding device and release work.
+
 Prepared December 17, 2026. All cases below are pending. This is a manual acceptance-test worksheet, not a test report. Use fictional records, a disposable simulator and the current development branch; do not erase an existing real journal. No paid Apple Developer membership is needed for the simulator test session.
 
 ## 1. Setup and evidence
