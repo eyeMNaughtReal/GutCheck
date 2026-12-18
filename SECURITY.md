@@ -7,7 +7,7 @@
 | Current development branches | Reports accepted; no production support commitment |
 | Public App Store releases | Not established for GutCheck 2.0 |
 
-GutCheck 2.0 is a pre-validation development project. Do not infer a supported public release from a branch or tag.
+GutCheck 2.0 is a development project undergoing validation. Do not infer a supported public release from a branch or tag.
 
 ## Reporting a Vulnerability
 

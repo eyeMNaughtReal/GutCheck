@@ -1,5 +1,7 @@
 # App Review, accessibility and security test handoff
 
+> See the [local validation record](VALIDATION.md) for completed simulator checks. This earlier checklist remains useful for reproducing scenarios and tracking outstanding device and release work.
+
 Working name GutCheck; replacement name before submission. December 17, 2026. All tests in this document are pending on iOS unless an actual result with build ID and evidence is recorded. Source changes alone are not certification.
 
 ## Draft App Review notes

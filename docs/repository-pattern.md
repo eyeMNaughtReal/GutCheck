@@ -2,7 +2,7 @@
 
 ## Overview
 
-The GutCheck app uses a standardized repository pattern for all data persistence operations. This provides a clean separation between business logic and data access, making the code more testable and maintainable.
+The GutCheck app uses a standardized repository pattern for core record access. This provides a clean separation between business logic and data access, making the code more testable and maintainable.
 
 Core record access follows the repository pattern and uses Codable domain values. SwiftDataStack, legacy migration and local erase also operate directly on the store; additional private journals use protected file-backed services rather than SwiftData repositories.
 

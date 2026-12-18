@@ -1,6 +1,20 @@
 # GutCheck 2.0 validation gate
 
-## Current evidence standard — final source pass
+## Local development snapshot · 7e69f2a
+
+The [2.0 changes](https://github.com/eyeMNaughtReal/GutCheck/commit/7e69f2a) were exercised locally with Xcode 27.3 during development. This snapshot records local evidence separately from the older hosted workflow results below.
+
+| Check | Observed result |
+| --- | --- |
+| iOS unit tests | 384 passed across 47 suites |
+| Demo navigation | Five checks passed for bowel cancellation, symptom validation, manual food, water drafts and weekly reports |
+| Visual walkthrough | The five tabs and selected detail screens were reviewed in light appearance at standard text size using fictional data on an iPhone 18 Pro simulator. |
+
+Use the [demo guide](DEMO_JOURNAL.md) to repeat the manual paths. The automated demo navigation run targeted the isolated demo bundle. Running the unit-test script alone does not repeat it.
+
+Repeat large-text, contrast and dark appearance checks after layout changes. Physical VoiceOver, hardware permissions, upgrade and migration safety, signed archives and live integrations still require separate evidence.
+
+## Historical source review before local Xcode validation
 
 Prior standalone compiler claims in this document are historical notes, not independently confirmed execution records unless reproduced or supported by actual CI logs. Do not count them as verified release tests. This supersedes earlier unsupported claims of exact-file standalone compilation; the verified evidence below is the basis for the current handoff.
 
