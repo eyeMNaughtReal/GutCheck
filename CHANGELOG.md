@@ -1,6 +1,6 @@
 # Changelog
 
-<!-- changelog:last_sha=f97e64bf7b40ab30c424f417af47de28aff37543 -->
+<!-- changelog:last_sha=a6852b251725a3b52a0931c851f13358d2d88706 -->
 
 All notable changes to GutCheck, newest first. Each section is dated by the day
 the work reached `main`.
@@ -8,6 +8,10 @@ the work reached `main`.
 New sections are prepended automatically after every successful CI run on
 `main`; the marker above records where the bot last read from. See CLAUDE.md
 before editing this file by hand.
+
+## 2026-12-18
+
+- docs: refresh the GutCheck landing page and point readers to 2.0 (2448ac0)
 
 ## 2026-09-22
 
