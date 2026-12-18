@@ -31,9 +31,10 @@ fi
 # Do not reset or erase any simulator. Use only a simulator dedicated to testing.
 OUT="$(mktemp -d "${TMPDIR:-/tmp}/gutcheck-ios-tests.XXXXXX")"
 echo "Test results: $OUT"
+# Ad hoc signing lets the simulator host use its local Keychain during tests.
 xcodebuild test -project GutCheck/GutCheck.xcodeproj -scheme GutCheck \
   -destination "platform=iOS Simulator,id=$UDID" \
   -only-testing:GutCheckTests -parallel-testing-enabled NO \
   -derivedDataPath "$OUT/DerivedData" -resultBundlePath "$OUT/GutCheckTests.xcresult" \
-  CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$OUT/test.log"
+  CODE_SIGN_IDENTITY=- 2>&1 | tee "$OUT/test.log"
 echo "Unit tests passed. Review the manual device and migration checklist next."

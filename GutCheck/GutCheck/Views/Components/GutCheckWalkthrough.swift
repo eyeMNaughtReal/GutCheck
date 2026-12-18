@@ -29,7 +29,7 @@ struct GutCheckWalkthrough: View {
               icon: "pills", features: [("pills.fill", "Add your medications and record doses you actually took."),
                 ("clock", "Review medication timing alongside meals and symptoms in Journal."),
                 ("book.closed", "Look up official medication labeling when you choose to search."),
-                ("bell", "Manage reminders in Settings. Follow your prescribed instructions.")]),
+                ("clock", "Review recorded doses in Medication history. Follow your prescribed instructions.")]),
         .init(title: "Discover what foods share.", subtitle: "Insights and Nutrition help you review possible patterns in your records.",
               icon: "magnifyingglass", features: [("atom", "Explore proteins, sugars and other possible molecular exposures."),
                 ("chart.bar", "Compare recorded portions and preparation methods."),
@@ -39,7 +39,7 @@ struct GutCheckWalkthrough: View {
                 ("arrow.triangle.swap", "Review ingredient alternatives and verify labels."),
                 ("calendar", "Track a chosen adjustment with explicit before-and-after ratings.")]),
         .init(title: "You're in control.", subtitle: "Start wherever you're comfortable. You can revisit this guide in Settings.",
-              icon: "hand.raised", features: [("heart", "Apple Health and reminders can be configured separately."),
+              icon: "hand.raised", features: [("heart", "Apple Health is optional. Manage access in Settings."),
                 ("square.and.arrow.up", "Choose when to export your health information."),
                 ("stethoscope", "GutCheck supports tracking, not medical diagnosis or treatment.")])
     ]

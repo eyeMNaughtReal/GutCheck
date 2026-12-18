@@ -49,13 +49,13 @@ extension StoolType {
     /// Physical consistency, e.g. "Watery liquid".
     var consistency: String {
         switch self {
-        case .type1: return "Hard lumps"
-        case .type2: return "Lumpy & sausage-like"
-        case .type3: return "Sausage with cracks"
-        case .type4: return "Smooth sausage"
-        case .type5: return "Soft blobs"
-        case .type6: return "Mushy consistency"
-        case .type7: return "Watery liquid"
+        case .type1: return "Separate hard lumps"
+        case .type2: return "Lumpy and sausage-shaped"
+        case .type3: return "Sausage-shaped with cracks"
+        case .type4: return "Smooth and soft"
+        case .type5: return "Soft blobs with clear edges"
+        case .type6: return "Mushy with ragged edges"
+        case .type7: return "Watery, no solid pieces"
         }
     }
 }
@@ -68,6 +68,7 @@ struct Symptom: Identifiable, Codable, Hashable, Equatable, LocalRecord {
     var date: Date
     var stoolType: StoolType
     var painLevel: PainLevel
+    var discomfortScore: Int? = nil
     var urgencyLevel: UrgencyLevel
     var notes: String?
     var tags: [String] = []
@@ -109,7 +110,8 @@ struct Symptom: Identifiable, Codable, Hashable, Equatable, LocalRecord {
     init(id: String = UUID().uuidString, 
          date: Date, 
          stoolType: StoolType, 
-         painLevel: PainLevel, 
+         painLevel: PainLevel,
+         discomfortScore: Int? = nil,
          urgencyLevel: UrgencyLevel, 
          notes: String? = nil, 
          tags: [String] = [], 
@@ -118,6 +120,7 @@ struct Symptom: Identifiable, Codable, Hashable, Equatable, LocalRecord {
         self.date = date
         self.stoolType = stoolType
         self.painLevel = painLevel
+        self.discomfortScore = discomfortScore
         self.urgencyLevel = urgencyLevel
         self.notes = notes
         self.tags = tags

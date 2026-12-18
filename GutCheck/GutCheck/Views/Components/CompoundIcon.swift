@@ -6,21 +6,18 @@ struct CompoundIcon: View {
     let compoundID: String
     @Environment(\.colorScheme) private var scheme
 
-    private var isProtein: Bool {
-        CompoundExposureCatalog.definitions.first(where: { $0.id == compoundID })?.classification.hasPrefix("Protein") == true
-    }
-    private var isAmine: Bool {
-        ["histamine", "tyramine"].contains(compoundID)
-    }
-    private var ink: Color {
-        if isProtein { return scheme == .dark ? Color(hex: "#D2C3E5") : GutCheckBrand.plum }
-        if isAmine { return Color(hex: scheme == .dark ? "#F3D199" : "#805E2F") }
-        return scheme == .dark ? GutCheckBrand.mint : Color(hex: "#416D65")
-    }
-    private var tile: Color {
-        if isProtein { return Color(hex: scheme == .dark ? "#44374F" : "#EEE9F3") }
-        if isAmine { return Color(hex: scheme == .dark ? "#493C29" : "#F5EBD9") }
-        return Color(hex: scheme == .dark ? "#30443F" : "#E2EFEB")
+    private var ink: Color { Self.colors(for: compoundID, scheme: scheme).ink }
+    private var tile: Color { Self.colors(for: compoundID, scheme: scheme).tile }
+
+    static func colors(for id: String, scheme: ColorScheme) -> (ink: Color, tile: Color) {
+        let dark = scheme == .dark
+        if CompoundExposureCatalog.definitions.first(where: { $0.id == id })?.classification.hasPrefix("Protein") == true {
+            return (dark ? Color(hex: "#D2C3E5") : GutCheckBrand.plum, Color(hex: dark ? "#44374F" : "#EEE9F3"))
+        }
+        if ["histamine", "tyramine"].contains(id) {
+            return (Color(hex: dark ? "#F3D199" : "#805E2F"), Color(hex: dark ? "#493C29" : "#F5EBD9"))
+        }
+        return (dark ? GutCheckBrand.mint : Color(hex: "#416D65"), Color(hex: dark ? "#30443F" : "#E2EFEB"))
     }
 
     var body: some View {
@@ -55,14 +52,13 @@ struct CompoundIcon: View {
 
             switch compoundID {
             case "casein":
-                // Representative flexible disordered chain.
                 stroke(Path { path in
-                    path.move(to: p(9, 29))
-                    path.addCurve(to: p(37, 19), control1: p(12, 4), control2: p(44, 5))
-                    path.addCurve(to: p(18, 43), control1: p(29, 34), control2: p(5, 27))
-                    path.addCurve(to: p(47, 44), control1: p(27, 57), control2: p(40, 52))
-                    path.addCurve(to: p(35, 31), control1: p(60, 28), control2: p(38, 19))
-                    path.addCurve(to: p(54, 54), control1: p(30, 46), control2: p(50, 36))
+                    path.move(to: p(15, 32))
+                    path.addCurve(to: p(36, 12), control1: p(4, 10), control2: p(28, 7))
+                    path.addCurve(to: p(21, 46), control1: p(49, 19), control2: p(28, 41))
+                    path.addCurve(to: p(45, 48), control1: p(12, 50), control2: p(39, 55))
+                    path.addCurve(to: p(33, 13), control1: p(57, 36), control2: p(49, 14))
+                    path.addCurve(to: p(44, 47), control1: p(20, 12), control2: p(21, 39))
                 }, width: 4)
             case "whey":
                 // Representative beta-lactoglobulin beta-sheet fold, PDB 1BEB.
@@ -87,17 +83,15 @@ struct CompoundIcon: View {
                 })
                 line([p(49, 49), p(43, 54), p(37, 49), p(31, 54), p(25, 49)])
             case "gluten":
-                // Representative interconnected protein chains.
                 stroke(Path { path in
-                    path.move(to: p(8, 17))
-                    path.addCurve(to: p(56, 28), control1: p(27, 2), control2: p(39, 51))
-                    path.move(to: p(8, 43))
-                    path.addCurve(to: p(56, 17), control1: p(25, 65), control2: p(34, 4))
-                    path.move(to: p(12, 30))
-                    path.addCurve(to: p(53, 52), control1: p(33, 22), control2: p(40, 64))
-                }, width: 3.5)
-                line([p(18, 17), p(22, 39)], width: 1.6)
-                line([p(43, 23), p(46, 46)], width: 1.6)
+                    path.move(to: p(9, 13))
+                    path.addCurve(to: p(49, 30), control1: p(23, 4), control2: p(40, 15))
+                    path.addCurve(to: p(5, 38), control1: p(63, 49), control2: p(19, 40))
+                    path.addLine(to: p(48, 51))
+                    path.move(to: p(13, 26))
+                    path.addCurve(to: p(55, 10), control1: p(-9, 95), control2: p(69, 11))
+                    path.addCurve(to: p(10, 45), control1: p(37, 8), control2: p(18, 26))
+                }, width: 4)
             case "alpha-gal":
                 // Canonical Gal-alpha(1-3)-Gal-beta(1-4)-GlcNAc motif.
                 line([p(15, 32), p(32, 32), p(49, 32)])
@@ -107,11 +101,9 @@ struct CompoundIcon: View {
                 stroke(square, width: 1.8)
                 ctx.draw(Text("α").font(.system(size: 10, weight: .semibold)).foregroundColor(ink), at: p(22, 17))
             case "lactose":
-                // Gal-beta(1-4)-Glc; two six-membered sugar rings.
-                line([p(23, 32), p(41, 32)])
-                ring(18, 32, radius: 13, sides: 6, filled: true)
-                ring(46, 32, radius: 13, sides: 6)
-                ctx.draw(Text("β").font(.system(size: 10, weight: .semibold)).foregroundColor(ink), at: p(32, 15))
+                line([p(29, 32), p(35, 32)], width: 2)
+                ring(17, 32, radius: 14, sides: 6)
+                ring(47, 32, radius: 14, sides: 6)
             case "fructans":
                 // Representative linear inulin-type fructose repeats.
                 line([p(11, 32), p(25, 23), p(39, 39), p(53, 30)])
@@ -254,4 +246,77 @@ struct CompoundIcon: View {
         }
     }
     .padding()
+}
+
+/// Keep display wording independent of the matching catalog and its keys.
+struct CompoundIdentity: View {
+    let definition: CompoundExposureDefinition
+    @Environment(\.dynamicTypeSize) private var textSize
+    var showContext = false
+    @Environment(\.colorScheme) private var scheme
+
+    private var family: String {
+        switch definition.id {
+        case "casein": "Protein family"
+        case "lactose": "Disaccharide"
+        default: definition.classification
+        }
+    }
+
+    private var context: String {
+        switch definition.id {
+        case "casein": "Potential association with dairy products"
+        case "lactose": "Potential carbohydrate malabsorption"
+        case "gluten": "Potential association with wheat products"
+        default: definition.explanation
+        }
+    }
+
+    var body: some View {
+        let layout = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 12))
+        layout {
+            CompoundIcon(compoundID: definition.id).frame(width: 50, height: 50).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(definition.name).font(.headline)
+                Text(family).font(.subheadline)
+                    .foregroundStyle(CompoundIcon.colors(for: definition.id, scheme: scheme).ink)
+                if showContext {
+                    Text(context).font(.subheadline).foregroundStyle(ColorTheme.secondaryText)
+                }
+            }.fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+struct CompoundGuide: View {
+    private let featured = ["casein", "lactose", "gluten"]
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 12) {
+                Text("These illustrations are a guide to food compounds. They don’t show measured exposure or exact molecular structures.")
+                    .font(.subheadline)
+                ForEach(featured, id: \.self) { id in
+                    if let definition = CompoundExposureCatalog.definitions.first(where: { $0.id == id }) {
+                        card(definition)
+                    }
+                }
+                Text("More compounds").font(.headline).accessibilityAddTraits(.isHeader)
+                ForEach(CompoundExposureCatalog.definitions.filter { !featured.contains($0.id) }) { definition in
+                    card(definition)
+                }
+            }.padding()
+        }
+        .background(ColorTheme.background)
+        .navigationTitle("Food compounds")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func card(_ definition: CompoundExposureDefinition) -> some View {
+        CompoundIdentity(definition: definition, showContext: true)
+            .padding(14)
+            .background(ColorTheme.cardBackground, in: RoundedRectangle(cornerRadius: 16))
+    }
 }

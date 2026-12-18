@@ -8,49 +8,24 @@
 import SwiftUI
 
 struct ColorTheme {
-    // MARK: - Adaptive Primary Colors
-    // These colors automatically adjust for light/dark mode
-    
-    /// Primary brand color - Calming teal that works in both modes
-    /// Light: Rich teal for trust and health
-    /// Dark: Softer teal for reduced eye strain
-    static let primary = Color("GutCheckPrimary", bundle: nil)
-    
-    /// Accent color - Complementary color for highlights and CTAs
-    /// Light: Warm coral for energy and action
-    /// Dark: Softer coral for contrast
-    static let accent = Color("GutCheckAccent", bundle: nil)
-    
-    /// Secondary accent - Supporting color for variety
-    /// Light: Soft purple for wellness
-    /// Dark: Muted purple
-    static let secondary = Color("GutCheckSecondary", bundle: nil)
-    
-    // MARK: - Background Colors (Adaptive)
-    
-    /// Main background - Adapts to system appearance
-    static let background = Color("GutCheckBackground", bundle: nil)
-    
-    /// Card background - Elevated surfaces
-    static let cardBackground = Color("GutCheckCardBackground", bundle: nil)
-    
-    /// Surface color - For subtle elevation differences
-    static let surface = Color("GutCheckSurface", bundle: nil)
-    
-    // MARK: - Text Colors (Adaptive)
-    
-    /// Primary text - High contrast, readable in both modes
-    static let primaryText = Color("GutCheckPrimaryText", bundle: nil)
-    
-    /// Secondary text - Slightly muted for hierarchy
-    static let secondaryText = Color("GutCheckSecondaryText", bundle: nil)
-    
-    /// Tertiary text - Even more muted for supporting info
-    static let tertiaryText = Color("GutCheckTertiaryText", bundle: nil)
-    
-    /// Light text - For use on dark backgrounds
+    private static func adaptive(_ color: @escaping (ColorScheme) -> Color) -> Color {
+        Color(uiColor: UIColor { traits in
+            UIColor(color(traits.userInterfaceStyle == .dark ? .dark : .light))
+        })
+    }
+
+    // Interactive text adapts to the surface. White button labels use a fixed fill.
+    static let primary = adaptive(GutCheckBrand.link)
+    static let accent = primary
+    static let secondary = Color("GutCheckSecondary")
+    static let background = adaptive(GutCheckBrand.background)
+    static let cardBackground = adaptive(GutCheckBrand.card)
+    static let surface = adaptive { $0 == .dark ? Color(hex: "#393344") : Color(hex: "#EFECF4") }
+    static let primaryText = adaptive(GutCheckBrand.text)
+    static let secondaryText = adaptive { $0 == .dark ? Color(hex: "#DED7E7") : Color(hex: "#50495D") }
+    static let tertiaryText = secondaryText
     static let lightText = Color.white
-    
+
     // MARK: - Semantic Colors
     // Health-specific meanings with accessibility in mind
     
@@ -96,7 +71,7 @@ struct ColorTheme {
     
     // MARK: - Button Colors (using semantic colors)
     
-    static let buttonPrimary = primary
+    static let buttonPrimary = GutCheckBrand.plum
     static let buttonSecondary = secondary
     
     // MARK: - Input Colors
@@ -105,7 +80,7 @@ struct ColorTheme {
     
     // MARK: - Legacy Support (for backward compatibility)
 
-    static let mint = accent  // Alias
+    static let mint = GutCheckBrand.mint
     static let text = primaryText  // Alias
 
     /// Text/icon color for content sitting on a surface that is always white
@@ -130,7 +105,7 @@ struct ColorTheme {
         switch level {
         case 0: return success
         case 1: return warning
-        case 2: return accent
+        case 2: return Color("GutCheckAccent") // Preserve moderate severity.
         default: return error
         }
     }

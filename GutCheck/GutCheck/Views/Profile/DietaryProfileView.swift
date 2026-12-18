@@ -28,9 +28,9 @@ struct DietaryProfileView: View {
 
     var body: some View {
         Form {
-            Section {
-                Text("Record restrictions you already know about. Food associations discovered in your journal are separate and do not diagnose allergies.")
-            }
+            JournalWelcome(title: "Foods to keep in mind", detail: "Add known allergies, restrictions or preferences. Journal patterns can’t diagnose an allergy.", tint: .sage)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
             Section("Your restrictions") {
                 if !loaded {
                     if error == nil { ProgressView() }
@@ -78,6 +78,8 @@ struct DietaryProfileView: View {
                     .font(.footnote)
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(ColorTheme.background)
         .navigationTitle("My food profile")
         .task { await load() }
     }

@@ -8,6 +8,7 @@
 import SwiftUI
 
 struct AddMedicationView: View {
+    @Environment(\.dynamicTypeSize) private var textSize
     @State private var viewModel = AddMedicationViewModel()
     @Environment(\.dismiss) private var dismiss
 
@@ -27,6 +28,11 @@ struct AddMedicationView: View {
     var body: some View {
         NavigationStack {
             Form {
+                if !viewModel.isEditing {
+                    JournalWelcome(title: "Your medication list", detail: "Adding a medication here won’t record a dose.", tint: .lilac)
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                }
                 nameSection
                 dosageSection
                 datesSection
@@ -67,7 +73,8 @@ struct AddMedicationView: View {
 
     private var nameSection: some View {
         Section(header: Text("Medication Name")) {
-            TextField("e.g. Omeprazole, Metronidazole", text: $viewModel.name)
+            TextField("Name", text: $viewModel.name, axis: .vertical)
+                .lineLimit(1...4)
                 .textContentType(.none)
                 .autocorrectionDisabled()
                 .accessibilityLabel("Medication name")
@@ -75,9 +82,11 @@ struct AddMedicationView: View {
     }
 
     private var dosageSection: some View {
-        Section(header: Text("Dosage")) {
-            HStack {
-                TextField("Amount", text: $viewModel.dosageAmount)
+        Section(header: Text("Dosage and frequency")) {
+            let layout = textSize >= .xLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout())
+            layout {
+                if textSize >= .xLarge { Text("Amount (optional)").font(.subheadline) }
+                TextField(textSize >= .xLarge ? "Amount" : "Amount (optional)", text: $viewModel.dosageAmount)
                     .keyboardType(.decimalPad)
                     .frame(minWidth: 60)
                     .accessibilityLabel("Dosage amount")
@@ -129,7 +138,7 @@ struct AddMedicationView: View {
                 Label("Currently Taking", systemImage: "checkmark.seal")
             }
         } footer: {
-            Text("Uncheck if this is a past medication you want to track.")
+            Text("Turn this off for a medication you no longer take.")
         }
     }
 

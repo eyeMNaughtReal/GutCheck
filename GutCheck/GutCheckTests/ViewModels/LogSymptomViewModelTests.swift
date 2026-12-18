@@ -46,3 +46,37 @@ struct LogSymptomViewModelTests {
         #expect(reachable.contains(.severe))
     }
 }
+
+@MainActor
+struct JournalRatingStorageTests {
+    @Test func keepsExactScoreAndLegacyCategories() throws {
+        let categories: [PainLevel] = [.none, .mild, .mild, .mild, .moderate, .moderate, .moderate, .severe, .severe, .severe, .severe]
+        for (score, expected) in categories.enumerated() {
+            #expect(LogSymptomViewModel.category(forDiscomfort: score) == expected)
+            let entry = Symptom(date: .now, stoolType: .type4, painLevel: expected,
+                                discomfortScore: score, urgencyLevel: .none)
+            let row = StoredSymptom(entry)
+            #expect(row.domainModel.discomfortScore == score)
+            var changed = entry
+            changed.discomfortScore = nil
+            row.apply(changed)
+            #expect(row.domainModel.discomfortScore == nil)
+            let data = try JSONEncoder().encode(entry)
+            #expect(try JSONDecoder().decode(Symptom.self, from: data).discomfortScore == score)
+        }
+        let old = Symptom(date: .now, stoolType: .type4, painLevel: .severe, urgencyLevel: .none)
+        let decoded = try JSONDecoder().decode(Symptom.self, from: JSONEncoder().encode(old))
+        #expect(decoded.discomfortScore == nil)
+        #expect(decoded.painLevel == .severe)
+    }
+
+    @Test func moodAndDiscomfortAreIndependent() throws {
+        for mood in [DailyMood.good, nil] {
+            let entry = DailyWellnessEntry(date: .now, discomfort: 6, notes: "", mood: mood)
+            let data = try JSONEncoder().encode(entry)
+            let decoded = try JSONDecoder().decode(DailyWellnessEntry.self, from: data)
+            #expect(decoded.mood == mood)
+            #expect(decoded.discomfort == 6)
+        }
+    }
+}

@@ -17,6 +17,7 @@ struct PhotoFoodLoggingView: View {
 
     @Environment(\.dismiss) private var dismiss
 
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var viewModel = PhotoFoodLoggingViewModel()
     @State private var pickerItem: PhotosPickerItem?
     @State private var showingCamera = false
@@ -25,13 +26,17 @@ struct PhotoFoodLoggingView: View {
 
     /// Called when the person wants to type the food in by hand instead.
     /// Every failure path routes here rather than dead-ending.
+    @Binding var restrictions: [DietaryRestriction]?
+    @Binding var profileFailed: Bool
+    @Binding var saveAfterReview: Bool
+    let newMeal: Bool
     var onManualEntry: () -> Void
 
     var body: some View {
         NavigationStack {
             content
                 .background(ColorTheme.background)
-                .navigationTitle("Identify from Photo")
+                .navigationTitle("Meal recognition")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
@@ -72,13 +77,13 @@ struct PhotoFoodLoggingView: View {
     private var content: some View {
         switch viewModel.phase {
         case .choosingPhoto:
-            chooserView
+            ScrollView { chooserView }
         case .analyzing:
-            analyzingView
+            ScrollView { analyzingView }
         case .reviewing:
             reviewView
         case .failed(let message):
-            failureView(message)
+            ScrollView { failureView(message) }
         }
     }
 
@@ -86,6 +91,17 @@ struct PhotoFoodLoggingView: View {
 
     private var chooserView: some View {
         VStack(spacing: 24) {
+#if DEBUG && targetEnvironment(simulator) && GUTCHECK_DEMO
+            Button("Review sample photo results") {
+                viewModel.candidates = DemoJournal.plate().map { item in
+                    let candidate = PhotoFoodCandidate(food: IdentifiedFood(name: item.name, confidence: .high, portionHint: .medium))
+                    candidate.selectedItem = item
+                    candidate.lookupState = .matched
+                    return candidate
+                }
+                viewModel.phase = .reviewing
+            }.buttonStyle(GutCheckPrimaryButtonStyle()).padding()
+#endif
             Spacer()
 
             Image(systemName: "camera.viewfinder")
@@ -96,7 +112,7 @@ struct PhotoFoodLoggingView: View {
                 .font(.title2.bold())
                 .foregroundStyle(ColorTheme.primaryText)
 
-            Text("GutCheck names the foods it recognises, then looks each one up so the nutrition comes from the database rather than a guess. You choose the portion.")
+            Text("Check the suggested foods and portions before adding them to your meal.")
                 .typography(Typography.body)
                 .foregroundStyle(ColorTheme.secondaryText)
                 .multilineTextAlignment(.center)
@@ -139,7 +155,7 @@ struct PhotoFoodLoggingView: View {
                         .typography(Typography.headline)
                         .frame(maxWidth: .infinity)
                         .padding()
-                        .background(ColorTheme.accent)
+                        .background(GutCheckBrand.plum)
                         .foregroundStyle(.white)
                         .clipShape(.rect(cornerRadius: 12))
                 }
@@ -200,19 +216,33 @@ struct PhotoFoodLoggingView: View {
     private var reviewView: some View {
         VStack(spacing: 0) {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    if let image = viewModel.image {
-                        Image(uiImage: image)
-                            .resizable()
-                            .scaledToFill()
-                            .frame(height: 160)
-                            .clipped()
-                            .clipShape(.rect(cornerRadius: 12))
+                VStack(alignment: .leading, spacing: 8) {
+#if DEBUG && targetEnvironment(simulator) && GUTCHECK_DEMO
+                    if viewModel.image == nil {
+                        Label("Sample plate · fictional estimates", systemImage: "photo").font(.caption)
                     }
-
-                    Text("Check these before adding them. Nutrition comes from the database entry you pick, not from the photo.")
-                        .typography(Typography.caption)
-                        .foregroundStyle(ColorTheme.secondaryText)
+#endif
+                    if let image = viewModel.image {
+                        Color.clear.aspectRatio(16/9, contentMode: .fit)
+                            .overlay { Image(uiImage: image).resizable().scaledToFill() }
+                            .clipShape(.rect(cornerRadius: 16))
+                    }
+                    if typeSize.isAccessibilitySize {
+                        Text(MealBuilderService.shared.mealType.rawValue.capitalized)
+                            .font(.headline).accessibilityAddTraits(.isHeader)
+                    } else {
+                        HStack {
+                            Label("Meal recognition", systemImage: "sparkles").font(.headline)
+                            Spacer()
+                            Text(MealBuilderService.shared.mealType.rawValue.capitalized)
+                        }
+                    }
+                    let names = viewModel.candidates.filter(\.isIncluded).map(\.searchName)
+                    if !names.isEmpty {
+                        Text(names.formatted(.list(type: .and))).font(.title3.bold())
+                    }
+                    Text("Confirm the foods and tap a portion to adjust it.")
+                        .font(.subheadline).foregroundStyle(ColorTheme.secondaryText)
 
                     ForEach(viewModel.candidates) { candidate in
                         CandidateRow(candidate: candidate, viewModel: viewModel)
@@ -221,12 +251,36 @@ struct PhotoFoodLoggingView: View {
                     if viewModel.needsSeasoningInput {
                         seasoningSection
                     }
+                    Divider()
+                    LabeledContent("Portions", value: "Photo hints and database servings")
+                        .font(.subheadline)
+                    profileReview
+                    if newMeal && MealBuilderService.shared.currentMeal.isEmpty {
+                        Button {
+                            guard viewModel.canAddToMeal else { return }
+                            let meal = MealBuilderService.shared
+                            if meal.mealName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                                meal.mealName = viewModel.itemsToAdd.prefix(3).map(\.name).formatted(.list(type: .and))
+                            }
+                            viewModel.addToMeal()
+                            saveAfterReview = true
+                            dismiss()
+                        } label: {
+                            Text("Confirm and save meal").font(.headline)
+                                .frame(maxWidth: .infinity, minHeight: 48)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(GutCheckBrand.plum)
+                        .disabled(!viewModel.canAddToMeal || (restrictions == nil && !profileFailed))
+                        .accessibilityIdentifier("photoLogging.saveMeal")
+                    }
+                    addBar
                 }
                 .padding(20)
             }
 
-            addBar
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("photoLogging.review")
     }
 
@@ -258,18 +312,22 @@ struct PhotoFoodLoggingView: View {
                 viewModel.addToMeal()
                 dismiss()
             } label: {
-                Text(addButtonTitle)
+                Text("Add to draft")
                     .typography(Typography.headline)
                     .frame(maxWidth: .infinity)
                     .padding()
-                    .background(viewModel.canAddToMeal ? ColorTheme.accent : ColorTheme.surface)
-                    .foregroundStyle(viewModel.canAddToMeal ? .white : ColorTheme.secondaryText)
+                    .background(ColorTheme.cardBackground)
+                    .foregroundStyle(ColorTheme.primary)
                     .clipShape(.rect(cornerRadius: 12))
             }
             .disabled(!viewModel.canAddToMeal)
             .accessibilityIdentifier("photoLogging.add.button")
 
+            Text(viewModel.hasUnresolvedSelection
+                 ? "Match or uncheck each remaining food."
+                 : "Use a draft to add more foods or notes.").font(.caption)
             Button("Retake Photo") { viewModel.reset() }
+                .frame(minHeight: 44)
                 .typography(Typography.body)
                 .foregroundStyle(ColorTheme.accent)
         }
@@ -278,12 +336,33 @@ struct PhotoFoodLoggingView: View {
         .background(ColorTheme.background)
     }
 
-    private var addButtonTitle: String {
-        let count = viewModel.itemsToAdd.count
-        return count == 1 ? "Add 1 Item to Meal" : "Add \(count) Items to Meal"
-    }
 
-    // MARK: - Failure
+
+    @ViewBuilder private var profileReview: some View {
+        Label("Dietary profile review", systemImage: "checkmark.shield").font(.headline)
+        if profileFailed {
+            Text("Profile unavailable. Check ingredients independently.")
+        } else if let restrictions {
+            let items = MealBuilderService.shared.currentMeal + viewModel.itemsToAdd
+            let names = viewModel.candidates.filter(\.isIncluded).map(\.searchName)
+            let text = [MealBuilderService.shared.mealName] + names + items.flatMap { [$0.name] + $0.ingredients + $0.allergens }
+            let conflicts = DietaryScreeningService.conflicts(restrictions: restrictions, recordedText: text)
+            if restrictions.isEmpty {
+                Text("No dietary restrictions recorded.")
+            } else if conflicts.isEmpty {
+                Text("No matching restrictions found in the listed ingredients.")
+            } else {
+                ForEach(conflicts) { conflict in
+                    Label("Possible conflict: \(conflict.restriction.food) · \(conflict.matchedText)",
+                          systemImage: "exclamationmark.triangle")
+                }
+            }
+        } else {
+            ProgressView("Loading dietary profile")
+        }
+        Text("Check sauces, preparation and hidden ingredients. A photo can’t establish allergen safety.")
+            .font(.footnote)
+    }
 
     private func failureView(_ message: String) -> some View {
         VStack(spacing: 20) {
@@ -314,7 +393,7 @@ struct PhotoFoodLoggingView: View {
                         .typography(Typography.headline)
                         .frame(maxWidth: .infinity)
                         .padding()
-                        .background(ColorTheme.accent)
+                        .background(GutCheckBrand.plum)
                         .foregroundStyle(.white)
                         .clipShape(.rect(cornerRadius: 12))
                 }
@@ -334,24 +413,60 @@ struct PhotoFoodLoggingView: View {
 // MARK: - Candidate Row
 
 private struct CandidateRow: View {
+    @Environment(\.dynamicTypeSize) private var textSize
+    private var controls: AnyLayout {
+        textSize >= .xxxLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout())
+    }
 
     @Bindable var candidate: PhotoFoodCandidate
     let viewModel: PhotoFoodLoggingViewModel
 
+    @State private var portion: FoodItem?
+    @State private var expanded = false
     @State private var isEditingName = false
     @FocusState private var nameFieldFocused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                Toggle(isOn: $candidate.isIncluded) {
-                    Text(candidate.searchName.capitalized)
-                        .typography(Typography.headline)
-                        .foregroundStyle(ColorTheme.primaryText)
+            controls {
+                Button { candidate.isIncluded.toggle() } label: {
+                    Label(candidate.searchName.capitalized, systemImage: candidate.isIncluded ? "checkmark.circle.fill" : "circle")
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 }
-                .toggleStyle(.switch)
+                .buttonStyle(.plain)
+                .accessibilityLabel(candidate.searchName)
+                .accessibilityAddTraits(candidate.isIncluded ? .isSelected : [])
+                if let item = candidate.selectedItem {
+                    Button(item.quantity.isEmpty ? "Portion" : item.quantity) { portion = item }
+                        .frame(minHeight: 44)
+                        .accessibilityLabel("Portion for \(candidate.searchName)")
+                        .accessibilityValue(item.quantity.isEmpty ? "Unspecified" : item.quantity)
+                        .accessibilityHint("Adjust portion")
+                }
+                Button { expanded.toggle() } label: {
+                    Image(systemName: expanded ? "chevron.up" : "chevron.down").frame(width: 44, height: 44)
+                }
+                .accessibilityValue(expanded || candidate.selectedItem == nil ? "Expanded" : "Collapsed")
+                .accessibilityLabel("Edit match for \(candidate.searchName)")
             }
+            if candidate.matchDiffersFromIdentification, let item = candidate.selectedItem {
+                Text("Logging as \(item.name)").font(.subheadline)
+            }
+            if expanded || candidate.selectedItem == nil {
+                matchDetails
+            }
+            Divider()
+        }
+        .sheet(item: $portion) { item in
+            UnifiedFoodDetailView(foodItem: item, style: .full, onUpdate: { updated in
+                candidate.selectedItem = updated
+                portion = nil
+            })
+        }
+    }
 
+    private var matchDetails: some View {
+        VStack(alignment: .leading, spacing: 8) {
             if candidate.nameWasCorrected {
                 Text("Photo suggested “\(candidate.identifiedName)”")
                     .typography(Typography.caption)
@@ -379,6 +494,8 @@ private struct CandidateRow: View {
                 }
             } else {
                 Button {
+                    candidate.selectedItem = nil
+                    candidate.lookupState = .pending
                     isEditingName = true
                     nameFieldFocused = true
                 } label: {
@@ -395,6 +512,13 @@ private struct CandidateRow: View {
                 .typography(Typography.caption)
                 .foregroundStyle(ColorTheme.secondaryText)
 
+            if !isEditingName {
+                lookupStatus
+            }
+        }
+    }
+
+    @ViewBuilder private var lookupStatus: some View {
             switch candidate.lookupState {
             case .pending, .searching:
                 HStack(spacing: 8) {
@@ -405,18 +529,7 @@ private struct CandidateRow: View {
                 }
 
             case .matched:
-                if let item = candidate.selectedItem {
-                    VStack(alignment: .leading, spacing: 4) {
-                        if candidate.matchDiffersFromIdentification {
-                            Text("Logging as \(item.name)")
-                                .typography(Typography.caption)
-                                .foregroundStyle(ColorTheme.secondaryText)
-                        }
-                        Text(item.quantity)
-                            .typography(Typography.body)
-                            .foregroundStyle(ColorTheme.primaryText)
-                    }
-
+                if candidate.selectedItem != nil {
                     if candidate.matches.count > 1 {
                         Picker("Database match", selection: matchSelection) {
                             ForEach(Array(candidate.matches.enumerated()), id: \.offset) { index, match in
@@ -433,11 +546,6 @@ private struct CandidateRow: View {
                     .typography(Typography.caption)
                     .foregroundStyle(ColorTheme.secondaryText)
             }
-        }
-        .padding(16)
-        .background(ColorTheme.surface)
-        .clipShape(.rect(cornerRadius: 12))
-        .opacity(candidate.isIncluded ? 1 : 0.5)
     }
 
     private func search() {

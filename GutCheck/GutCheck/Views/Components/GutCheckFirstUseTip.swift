@@ -23,9 +23,16 @@ struct GutCheckFirstUseTip: View {
     var body: some View {
         if !dismissed {
             GutCheckWellnessCard {
-                Label(title, systemImage: icon).font(.headline)
+                HStack(alignment: .firstTextBaseline) {
+                    Image(systemName: icon).accessibilityHidden(true)
+                    Text(title).fixedSize(horizontal: false, vertical: true)
+                }
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
                 Text(message).font(.subheadline)
                 Button("Got it") { dismissed = true }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(ColorTheme.primary)
                     .frame(minHeight: 44)
                     .accessibilityHint("Dismiss this tip")
             }

@@ -6,6 +6,22 @@ import Testing
 struct SymptomObservationTests {
     private let end = Date(timeIntervalSince1970: 2_000_000)
 
+    @Test func groupedFoodsRequireIdenticalCompletedMeals() {
+        func meal(_ names: [String], hoursAgo: Double) -> Meal {
+            Meal(name: "Lunch", date: end.addingTimeInterval(-hoursAgo * 3600),
+                 type: .lunch, source: .manual,
+                 foodItems: names.map { FoodItem(name: $0, quantity: "1 serving") })
+        }
+        let first = meal(["Rice", "Beans", "rice"], hoursAgo: 30)
+        let meals = [first, first, meal(["Oats"], hoursAgo: 18), meal(["Rice"], hoursAgo: 1)]
+        let rows = FoodExposureCalculator.calculate(meals: meals, symptoms: [], observationEnd: end,
+                                                    groupSharedMeals: true)
+        #expect(Set(rows.map(\.foodName)) == ["Beans + Rice", "Oats"])
+        #expect(rows.allSatisfy { $0.observedMealCount == 1 })
+        let separate = FoodExposureCalculator.calculate(meals: meals, symptoms: [], observationEnd: end)
+        #expect(separate.count == 3)
+    }
+
     @Test func timedSymptomsAreCountedWithoutBowelEvents() {
         let date = end.addingTimeInterval(-30 * 3600)
         let meal = Meal(name: "Test", date: date, type: .lunch, source: .manual,

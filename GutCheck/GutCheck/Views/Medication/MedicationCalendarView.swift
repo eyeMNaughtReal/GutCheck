@@ -18,18 +18,29 @@ struct MedicationCalendarView: View {
     @State private var showingLogDose        = false
     @State private var showingAddMedication  = false
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+    private var week: some View {
+        // Week Selector
+        WeekSelector(selectedDate: $viewModel.selectedDate) { date in
+            viewModel.selectedDate = date
+        }
+        .padding(.horizontal)
+        .padding(.vertical, 12)
+        .background(ColorTheme.background)
+    }
+
     var body: some View {
         VStack(spacing: 0) {
-            // Week Selector
-            WeekSelector(selectedDate: $viewModel.selectedDate) { date in
-                viewModel.selectedDate = date
-            }
-            .padding(.horizontal)
-            .padding(.vertical, 12)
-            .background(ColorTheme.background)
+            if !typeSize.isAccessibilitySize { week }
 
             // Content List
             List {
+                if typeSize.isAccessibilitySize {
+                    week.buttonStyle(.plain)
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                }
                 // ── Medications static header ──
                 CalendarMedicationsSectionHeader(viewModel: viewModel)
                 .listRowInsets(EdgeInsets())
@@ -78,18 +89,13 @@ struct MedicationCalendarView: View {
                             .listRowBackground(Color.clear)
                     }
 
-                    Color.clear.frame(height: 16)
-                        .listRowInsets(EdgeInsets())
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Color.clear)
                 }
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
-        }
-        .background(ColorTheme.background)
-        // Primary action pinned full-width at the bottom, in the thumb zone.
-        .safeAreaInset(edge: .bottom) {
+            .clipped()
+
+            // Reserve space for the action outside the scrolling list.
             BottomLogButton(
                 title: "Log Dose",
                 systemImage: "plus.circle.fill",
@@ -98,6 +104,7 @@ struct MedicationCalendarView: View {
                 showingLogDose = true
             }
         }
+        .background(ColorTheme.background)
         .navigationTitle("Medication history")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -152,7 +159,8 @@ struct CalendarMedicationsSectionHeader: View {
             // Section title. The Log Dose action now lives in a pinned
             // full-width button at the bottom of the screen.
             Text("Medications")
-                .typography(Typography.title3)
+                .font(.title3)
+                .accessibilityAddTraits(.isHeader)
                 .fontWeight(.semibold)
                 .foregroundStyle(ColorTheme.primaryText)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -176,7 +184,7 @@ struct DailyMedicationCard: View {
         VStack(spacing: 12) {
             HStack {
                 Text("Recorded doses")
-                    .typography(Typography.headline)
+                    .font(.headline)
                     .foregroundStyle(ColorTheme.primaryText)
                 Spacer()
             }
@@ -193,34 +201,32 @@ struct DailyMedicationCard: View {
                         .font(.system(size: 36, weight: .bold, design: .rounded))
                         .foregroundStyle(ColorTheme.primaryText)
                     Text("dose\(doses.count == 1 ? "" : "s") taken")
-                        .typography(Typography.subheadline)
-                        .foregroundStyle(ColorTheme.secondaryText)
+                        .font(.subheadline)
+                        .foregroundStyle(ColorTheme.primaryText)
+                        .fixedSize(horizontal: false, vertical: true)
                     Spacer()
                 }
 
                 // Medication name pills
                 if !uniqueMedNames.isEmpty {
-                    ScrollView(.horizontal) {
-                        HStack(spacing: 8) {
-                            ForEach(uniqueMedNames, id: \.self) { name in
-                                MedNamePill(name: name)
-                            }
+                    VStack(alignment: .leading, spacing: 8) {
+                        ForEach(uniqueMedNames, id: \.self) { name in
+                            MedNamePill(name: name)
                         }
                     }
-                    .scrollIndicators(.hidden)
                 }
             }
         }
         .padding(16)
         .background(
             RoundedRectangle(cornerRadius: 14)
-                .fill(ColorTheme.tintedCard(ColorTheme.primary))
+                .fill(ColorTheme.cardBackground)
                 .shadow(color: ColorTheme.shadowColor, radius: 3, x: 0, y: 1)
         )
         .accessibilityElement(children: .combine)
         .accessibilityLabel(doses.isEmpty
             ? "Daily medication summary — no doses logged"
-            : "Daily medication summary: \(doses.count) dose\(doses.count == 1 ? "" : "s") taken."
+            : "Daily medication summary: \(doses.count) dose\(doses.count == 1 ? "" : "s") taken. \(uniqueMedNames.formatted(.list(type: .and)))"
         )
     }
 }
@@ -247,6 +253,7 @@ private struct MedNamePill: View {
 // MARK: - Dose Row
 
 struct DoseCalendarRow: View {
+    @Environment(\.dynamicTypeSize) private var textSize
     let dose: MedicationDoseLog
 
     private var formattedTime: String {
@@ -268,33 +275,34 @@ struct DoseCalendarRow: View {
         HStack(spacing: 16) {
             // Icon
             ZStack {
-                Circle()
-                    .fill(Color.purple.opacity(0.15))
-                    .frame(width: 48, height: 48)
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(ColorTheme.primary.opacity(0.12))
+                    .frame(width: 38, height: 38)
                 Image(systemName: "pills.fill")
                     .font(.system(size: 20, weight: .medium))
-                    .foregroundStyle(.purple)
+                    .foregroundStyle(ColorTheme.primary)
             }
 
             // Content
             VStack(alignment: .leading, spacing: 6) {
-                HStack {
+                let row = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
+                row {
                     Text(dose.medicationName)
-                        .font(.system(size: 17, weight: .semibold))
+                        .font(.headline)
                         .foregroundStyle(ColorTheme.primaryText)
-                    Spacer()
+                    if !textSize.isAccessibilitySize { Spacer() }
                     Text(formattedTime)
-                        .font(.system(size: 15))
+                        .font(.subheadline)
                         .foregroundStyle(ColorTheme.secondaryText)
                 }
 
                 Text(dosageText)
-                    .font(.system(size: 15))
+                    .font(.subheadline)
                     .foregroundStyle(ColorTheme.secondaryText)
 
                 if let notes = dose.notes, !notes.isEmpty {
                     Text(notes)
-                        .font(.system(size: 14))
+                        .font(.caption)
                         .foregroundStyle(ColorTheme.secondaryText)
                         .lineLimit(2)
                 }
@@ -303,9 +311,12 @@ struct DoseCalendarRow: View {
             // Checkmark
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: 20))
-                .foregroundStyle(.green)
+                .foregroundStyle(ColorTheme.primary)
         }
-        .padding(16)
+        .padding(12)
+        .background(ColorTheme.cardBackground, in: RoundedRectangle(cornerRadius: 16))
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(dose.medicationName), \(dosageText), taken at \(formattedTime)")

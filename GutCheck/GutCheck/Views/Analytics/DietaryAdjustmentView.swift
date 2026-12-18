@@ -24,12 +24,6 @@ struct DietaryAdjustmentView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                GutCheckWellnessCard {
-                    Text("My dietary adjustments").font(.title2.weight(.semibold))
-                    Text("Observe a dietary change you have already chosen with appropriate guidance. Track a seven-day baseline, confirm when your change actually begins, then compare your own daily digestive symptom ratings.")
-                    Text("Do not challenge known allergens, stop prescribed treatment, or start a restrictive diet based on GutCheck. Stop tracking a change if it is unsuitable or causes concerning symptoms.")
-                        .font(.footnote)
-                }
                 if loading {
                     ProgressView("Loading your adjustment journal")
                 } else if !loaded {
@@ -51,6 +45,13 @@ struct DietaryAdjustmentView: View {
                         }
                     }
                 }
+                GutCheckWellnessCard {
+                    DisclosureGroup("How tracking works") {
+                        Text("Rate your symptoms for seven days, confirm when your change begins, then compare your daily ratings. Choose changes with appropriate guidance.").font(.subheadline)
+                    }
+                    Text("Do not challenge known allergens, stop prescribed treatment, or start a restrictive diet based on GutCheck. Stop tracking a change if it is unsuitable or causes concerning symptoms.")
+                        .font(.footnote)
+                }
                 if let error {
                     Text(error).font(.footnote).foregroundStyle(.secondary)
                 }
@@ -58,6 +59,7 @@ struct DietaryAdjustmentView: View {
             .padding()
         }
         .background(GutCheckBrand.background(scheme))
+        .navigationBarTitleDisplayMode(.inline)
         .navigationTitle("Dietary adjustments")
         .task { await load() }
         .onChange(of: scenePhase) { _, phase in
@@ -123,23 +125,17 @@ struct DietaryAdjustmentView: View {
                 .disabled(saving)
             } else {
                 Text("How much digestive discomfort did you experience today?").font(.headline)
-            Text("0 = none · 10 = worst imaginable").font(.caption)
-            Picker("Daily discomfort", selection: $severity) {
-                Text("Select a rating").tag(nil as Int?)
-                ForEach(0...10, id: \.self) { score in
-                    Text("\(score)").tag(Optional(score))
+                JournalRating(selection: $severity, allowsZero: true)
+                Button("Save today's check-in") {
+                    let date = Date.now
+                    guard let severity, plan.phase(for: date) != nil,
+                          let index = plans.firstIndex(where: { $0.id == plan.id }) else { updateToday(); return }
+                    var updated = plans
+                    updated[index].record(severity: severity, on: date)
+                    Task { _ = await save(updated); updateToday() }
                 }
-            }
-            Button("Save today's check-in") {
-                let date = Date.now
-                guard let severity, plan.phase(for: date) != nil,
-                      let index = plans.firstIndex(where: { $0.id == plan.id }) else { updateToday(); return }
-                var updated = plans
-                updated[index].record(severity: severity, on: date)
-                Task { _ = await save(updated); updateToday() }
-            }
-            .buttonStyle(GutCheckPrimaryButtonStyle())
-            .disabled(severity == nil || saving)
+                .buttonStyle(GutCheckPrimaryButtonStyle())
+                .disabled(severity == nil || saving)
             }
             summaryRows(plan)
             Button("Stop tracking", role: .destructive) { confirmEnd = true }

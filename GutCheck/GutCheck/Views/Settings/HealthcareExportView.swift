@@ -29,9 +29,6 @@ struct HealthcareExportView: View {
     var body: some View {
         ScrollView {
                 VStack(spacing: 24) {
-                    // Header
-                    headerSection
-                    
                     // Export Options
                     exportOptionsSection
                     
@@ -46,13 +43,14 @@ struct HealthcareExportView: View {
                 }
                 .padding()
             }
+            .clipped()
             .scrollContentBackground(.hidden)
             .background(ColorTheme.background)
             .navigationTitle("Healthcare Export")
-            .navigationBarTitleDisplayMode(.large)
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Export") {
+                    Button("Options") {
                         showingExportOptions = true
                     }
                     .disabled(exportService.isExporting)
@@ -84,29 +82,6 @@ struct HealthcareExportView: View {
             } message: {
                 Text(errorMessage)
             }
-    }
-    
-    // MARK: - Header Section
-    
-    private var headerSection: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "heart.text.square")
-                .font(.system(size: 48))
-                .foregroundStyle(.blue)
-            
-            Text("Healthcare Professional Export")
-                .typography(Typography.title2)
-                .fontWeight(.bold)
-                .multilineTextAlignment(.center)
-            
-            Text("Generate comprehensive health reports for medical professionals, nutritionists, and healthcare providers.")
-                .typography(Typography.body)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-        }
-        .padding()
-        .background(Color(.systemGray6))
-        .clipShape(.rect(cornerRadius: 12))
     }
     
     // MARK: - Export Options Section
@@ -143,11 +118,11 @@ struct HealthcareExportView: View {
                 }
             }
             .padding()
-            .background(Color(.systemBackground))
+            .background(ColorTheme.cardBackground)
             .clipShape(.rect(cornerRadius: 8))
             .overlay(
                 RoundedRectangle(cornerRadius: 8)
-                    .stroke(Color(.systemGray4), lineWidth: 1)
+                    .stroke(ColorTheme.border, lineWidth: 1)
             )
         }
     }
@@ -192,11 +167,11 @@ struct HealthcareExportView: View {
                 DataPreviewRow(title: "Dietary adjustments", count: exportOptions.includeDietaryAdjustments ? "Included" : "Excluded", icon: "calendar.badge.checkmark", color: exportOptions.includeDietaryAdjustments ? .green : .gray)
             }
             .padding()
-            .background(Color(.systemBackground))
+            .background(ColorTheme.cardBackground)
             .clipShape(.rect(cornerRadius: 8))
             .overlay(
                 RoundedRectangle(cornerRadius: 8)
-                    .stroke(Color(.systemGray4), lineWidth: 1)
+                    .stroke(ColorTheme.border, lineWidth: 1)
             )
         }
     }
@@ -224,7 +199,7 @@ struct HealthcareExportView: View {
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
                     .padding()
-                    .background(Color.blue)
+                    .background(GutCheckBrand.plum)
                     .clipShape(.rect(cornerRadius: 12))
                 }
                 .disabled(exportService.isExporting)
@@ -267,11 +242,11 @@ struct HealthcareExportView: View {
                 )
             }
             .padding()
-            .background(Color(.systemBackground))
+            .background(ColorTheme.cardBackground)
             .clipShape(.rect(cornerRadius: 8))
             .overlay(
                 RoundedRectangle(cornerRadius: 8)
-                    .stroke(Color(.systemGray4), lineWidth: 1)
+                    .stroke(ColorTheme.border, lineWidth: 1)
             )
         }
     }
@@ -367,7 +342,7 @@ struct InstructionRow: View {
                 .fontWeight(.bold)
                 .foregroundStyle(.white)
                 .frame(width: 20, height: 20)
-                .background(Color.blue)
+                .background(GutCheckBrand.plum)
                 .clipShape(Circle())
             
             Text(text)
@@ -418,6 +393,8 @@ struct ExportOptionsSheet: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(ColorTheme.background)
             .navigationTitle("Export Options")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

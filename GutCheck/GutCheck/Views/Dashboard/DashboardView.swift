@@ -40,33 +40,123 @@ struct DashboardView: View {
     /// Manager for coordinating data refresh across the app
     @Environment(RefreshManager.self) private var refreshManager
 
+    @State private var showSymptom = false
+    @State private var showDose = false
+
+    private var previewEntries: [ActivityEntry] {
+        let entries = recentActivityViewModel.recentEntries
+        guard let latest = entries.first else { return [] }
+        func kind(_ entry: ActivityEntry) -> Int {
+            switch entry.type {
+            case .meal: return 0
+            case .symptom: return 1
+            case .medication: return 2
+            }
+        }
+        if let other = entries.first(where: { kind($0) != kind(latest) }) {
+            return [latest, other]
+        }
+        return Array(entries.prefix(2))
+    }
+
+    private var guidance: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label("YOUR DAILY GUIDANCE", systemImage: "sparkles").font(.subheadline)
+            if let entry = previewEntries.first(where: { if case .meal = $0.type { return true }; return false }),
+               case .meal(let meal) = entry.type {
+                Text("How did you feel after \(meal.type.rawValue.lowercased())?").font(.headline)
+                Text("You logged \(meal.name). Compare your meals and symptom reports over the last week.")
+                    .font(.subheadline)
+            } else {
+                Text("Get to know your patterns").font(.headline)
+                Text("Log a meal and how you felt afterwards to start comparing entries.").font(.subheadline)
+            }
+            Button {
+                router.selectedTab = .insights
+            } label: {
+                Text("Explore my insights").font(.headline)
+                    .frame(maxWidth: .infinity, minHeight: 46)
+                    .background(.white, in: RoundedRectangle(cornerRadius: 11))
+                    .foregroundStyle(GutCheckBrand.plum)
+            }
+        }
+        .padding()
+        .foregroundStyle(.white)
+        .background(GutCheckBrand.plum, in: RoundedRectangle(cornerRadius: 18))
+    }
+
+    private var journalPreview: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text(Calendar.current.isDateInToday(dashboardStore.selectedDate) ? "Today's journal" : dashboardStore.selectedDate.formatted(date: .abbreviated, time: .omitted))
+                    .font(.headline).accessibilityAddTraits(.isHeader)
+                Spacer()
+                if Calendar.current.isDateInToday(dashboardStore.selectedDate) {
+                    Button { router.startMealLogging() } label: {
+                        Image(systemName: "fork.knife.circle.fill")
+                            .font(.title2)
+                            .frame(minWidth: 44, minHeight: 44)
+                    }
+                    .accessibilityLabel("Log a meal")
+                }
+            }
+            if recentActivityViewModel.isLoading {
+                ProgressView()
+            } else if recentActivityViewModel.errorMessage != nil {
+                Text("Couldn’t load recent entries.")
+            } else if recentActivityViewModel.recentEntries.isEmpty {
+                Button { router.presentLogEntryView() } label: {
+                    Label("Add a journal entry", systemImage: "plus.circle")
+                        .frame(maxWidth: .infinity, minHeight: 52)
+                        .background(ColorTheme.cardBackground, in: RoundedRectangle(cornerRadius: 14))
+                }
+            } else {
+                ForEach(previewEntries) { entry in
+                    HStack {
+                        Image(systemName: entry.icon).foregroundStyle(ColorTheme.primary)
+                            .frame(width: 38, height: 38)
+                            .background(Color.teal.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
+                        VStack(alignment: .leading) {
+                            switch entry.type {
+                            case .meal(let meal):
+                                Text(entry.title)
+                                Text(meal.name).font(.subheadline)
+                            case .symptom(let symptom):
+                                Text("Bowel movement")
+                                Text("Bristol type \(symptom.stoolType.rawValue)").font(.subheadline)
+                            case .medication:
+                                Text(entry.title)
+                            }
+                        }
+                        Spacer()
+                        Text(entry.timestamp, style: .time).font(.subheadline)
+                    }
+                    .padding(12)
+                    .background(ColorTheme.cardBackground, in: RoundedRectangle(cornerRadius: 14))
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            Button("View full journal") { router.selectedTab = .meals }
+                .frame(maxWidth: .infinity, minHeight: 44)
+        }
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             ScrollView {
-                VStack(spacing: 24) {
+                VStack(spacing: 14) {
                     // User greeting and welcome message
                     GreetingHeaderView()
                         .padding(.top, 8)
 
-                    // GutCheck 2.0 welcome scene; existing greeting retains profile access.
-                    GutCheckTodayHero()
                     TodayWellnessCard()
-
-                    GutCheckFirstUseTip(id: "today", title: "Start with one entry",
-                        message: "Use Quick log to record food, digestive symptoms or a medication dose. Return here to see your day at a glance.", icon: "house")
+                    guidance
+                    journalPreview
 
                     GutCheckWellnessCard {
                         Text("Quick log")
                             .font(.title3.weight(.semibold))
                             .accessibilityAddTraits(.isHeader)
-                        Text("Record what you ate or how you feel.")
-                            .font(.subheadline)
-                        Button {
-                            router.presentLogEntryView()
-                        } label: {
-                            Label("Add a journal entry", systemImage: "plus")
-                        }
-                        .buttonStyle(GutCheckPrimaryButtonStyle())
                         Button {
                             router.startMealLogging()
                         } label: {
@@ -81,8 +171,21 @@ struct DashboardView: View {
                                 .frame(minHeight: 44)
                         }
                         .foregroundStyle(GutCheckBrand.link(colorScheme))
+                        Button { showSymptom = true } label: {
+                            Label("Log digestive symptom", systemImage: "waveform.path")
+                                .frame(minHeight: 44)
+                        }
+                        Button { showDose = true } label: {
+                            Label("Log medication dose", systemImage: "pills")
+                                .frame(minHeight: 44)
+                        }
                     }
-                    
+                    .foregroundStyle(GutCheckBrand.link(colorScheme))
+                    .sheet(isPresented: $showSymptom) { WellnessEntryView(mode: .symptom) }
+                    .sheet(isPresented: $showDose) { LogMedicationDoseView() }
+
+                    GutCheckTodayHero()
+
                     // Week selector with refined design
                     // Arguments are labelled rather than using a trailing
                     // closure: with two closure parameters a trailing closure
@@ -158,6 +261,7 @@ struct DashboardView: View {
                 .padding(.top, 8)
                 .padding(.bottom, 20)
             }
+            .clipped()
             .background(GutCheckBrand.background(colorScheme))
         }
         .navigationTitle("")

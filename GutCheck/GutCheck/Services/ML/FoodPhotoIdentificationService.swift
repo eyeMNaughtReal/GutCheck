@@ -154,7 +154,7 @@ enum FoodPhotoIdentificationResult: Sendable {
                 "Turn on Apple Intelligence in Settings to identify food from a photo. You can still add items yourself."
             case .modelNotReady:
                 "Apple Intelligence is still getting set up. Try again shortly, or add the items yourself."
-            case .none:
+            default:
                 "Photo identification isn't available right now. You can still add items yourself."
             }
         }

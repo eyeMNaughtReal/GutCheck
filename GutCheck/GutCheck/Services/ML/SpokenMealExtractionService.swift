@@ -173,7 +173,7 @@ enum SpokenMealExtractionResult: Sendable {
                 "Turn on Apple Intelligence in Settings to log a meal by speaking it. You can still add foods yourself."
             case .modelNotReady:
                 "Apple Intelligence is still getting set up. Try again shortly, or add the foods yourself."
-            case .none:
+            default:
                 "Speaking a meal isn't available right now. You can still add foods yourself."
             }
         }

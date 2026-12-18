@@ -142,7 +142,7 @@ struct CameraPermissionView: View {
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
                 .padding()
-                .background(ColorTheme.primary)
+                .background(GutCheckBrand.plum)
                 .clipShape(.rect(cornerRadius: 12))
                 .disabled(isRequesting)
             } else if permissionManager.cameraStatus.canOpenSettings {
@@ -153,7 +153,7 @@ struct CameraPermissionView: View {
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
                 .padding()
-                .background(ColorTheme.primary)
+                .background(GutCheckBrand.plum)
                 .clipShape(.rect(cornerRadius: 12))
             } else if permissionManager.cameraStatus.isGranted {
                 Button("Continue") {

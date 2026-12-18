@@ -6,6 +6,7 @@
 import SwiftUI
 
 struct SettingsView: View {
+    var presentedModally = false
     @Environment(SettingsViewModel.self) var settingsVM
     @Environment(LocalUserService.self) var userService
     @Environment(\.dismiss) private var dismiss
@@ -40,6 +41,7 @@ struct SettingsView: View {
     @State private var subscription = SubscriptionManager.shared
 
     var body: some View {
+        @Bindable var settingsVM = settingsVM
         List {
             if subscription.isConfigured {
                 Section("Membership") {
@@ -57,18 +59,24 @@ struct SettingsView: View {
             }
 
             Section("Personalization") {
-                NavigationLink(value: SettingsRoute.language) {
-                    GutCheckSettingsRow(icon: "globe", title: "Language", detail: settingsVM.language.displayName)
+                Picker("Language", selection: $settingsVM.language) {
+                    ForEach(AppLanguage.allCases, id: \.self) { option in
+                        Text(option.displayName).tag(option)
+                    }
                 }
-                NavigationLink(value: SettingsRoute.units) {
-                    GutCheckSettingsRow(icon: "ruler", title: "Measurement units", detail: settingsVM.unitOfMeasure.displayName)
+                .pickerStyle(.menu)
+                Picker("Measurement units", selection: $settingsVM.unitOfMeasure) {
+                    ForEach(UnitSystem.allCases, id: \.self) { option in
+                        Text(option.displayName).tag(option)
+                    }
                 }
-                NavigationLink(value: SettingsRoute.appearance) {
-                    GutCheckSettingsRow(icon: "circle.lefthalf.filled", title: "Appearance", detail: settingsVM.colorScheme.displayName)
+                .pickerStyle(.menu)
+                Picker("Appearance", selection: $settingsVM.colorScheme) {
+                    ForEach(AppColorScheme.allCases, id: \.self) { option in
+                        Text(option.displayName).tag(option)
+                    }
                 }
-                NavigationLink(value: SettingsRoute.reminders) {
-                    GutCheckSettingsRow(icon: "bell.badge", title: "Insight notifications", detail: "Planned; not yet enabled")
-                }
+                .pickerStyle(.menu)
             }
             .listRowBackground(GutCheckBrand.card(scheme))
 
@@ -180,12 +188,10 @@ struct SettingsView: View {
             SettingsRoute.destinationView(for: route)
         }
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button("Close") {
-                    HapticManager.shared.light()
-                    dismiss()
+            if presentedModally {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close") { dismiss() }
                 }
-                .accessibleButton(label: "Close", hint: "Close settings")
             }
         }
         .fullScreenCover(isPresented: $showWalkthrough) {
@@ -228,7 +234,7 @@ private struct GutCheckSettingsRow: View {
                 if let detail {
                     Text(detail)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(ColorTheme.secondaryText)
                 }
             }
             .fixedSize(horizontal: false, vertical: true)

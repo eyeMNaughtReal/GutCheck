@@ -18,140 +18,56 @@ struct FoodSearchView: View {
         (offAllowed && ExternalLookupProvider.openFoodFacts.isAvailableInBuild)
     }
     @State private var navigationPath = NavigationPath()
-    @State private var selectedFoodItem: FoodItem?
+    private struct FoodSelection: Identifiable {
+        let item: FoodItem
+        var isCustom = false
+        var id: String { item.id }
+    }
+
+    @State private var selection: FoodSelection?
+
+    private func startCustomFood() {
+        let item = FoodItem(name: viewModel.searchQuery.trimmingCharacters(in: .whitespacesAndNewlines),
+                            quantity: "1 serving", nutrition: NutritionInfo())
+        selection = FoodSelection(item: item, isCustom: true)
+    }
+
     var onSelect: ((FoodItem) -> Void)?
-    
+
     init(onSelect: ((FoodItem) -> Void)? = nil) {
         self.onSelect = onSelect
     }
 
     var body: some View {
         NavigationStack(path: $navigationPath) {
-            VStack(spacing: 0) {
-                // Search bar with prominent Search button
-                VStack(spacing: 12) {
-                    HStack {
-                        TextField("Search foods", text: $viewModel.searchQuery)
-                            .textFieldStyle(RoundedBorderTextFieldStyle())
-                            .typography(Typography.body)
-                            .onSubmit {
-                                guard networkMonitor.isConnected, lookupAllowed else { return }
-                                HapticManager.shared.light()
-                                viewModel.search()
-                            }
-                            .accessibleFormField(label: "Search foods")
-                            .accessibilityHint("Enter a food name to search the database")
-                            .accessibilityIdentifier(AccessibilityIdentifiers.FoodSearch.searchField)
-                        
-                        Button(action: {
-                            HapticManager.shared.medium()
-                            viewModel.search()
-                            AccessibilityAnnouncement.announce("Searching for \(viewModel.searchQuery)")
-                        }) {
-                            HStack(spacing: 4) {
-                                Image(systemName: "magnifyingglass")
-                                Text("Search")
-                                    .typography(Typography.button)
-                            }
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 8)
-                            .background(ColorTheme.accent)
-                            .clipShape(.rect(cornerRadius: 8))
-                        }
-                        .disabled(viewModel.searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !networkMonitor.isConnected || !lookupAllowed || viewModel.isSearching)
-                        .accessibleButton(
-                            label: "Search",
-                            hint: viewModel.searchQuery.isEmpty 
-                                ? "Enter a search term first"
-                                : "Search for \(viewModel.searchQuery)"
-                        )
-                        .accessibilityIdentifier(AccessibilityIdentifiers.FoodSearch.searchButton)
-                    }
-                    
-                    // Clear button if there's text
-                    if !viewModel.searchQuery.isEmpty {
-                        HStack {
-                            Spacer()
-                            Button("Clear") {
-                                HapticManager.shared.light()
-                                viewModel.clearSearch()
-                                AccessibilityAnnouncement.announce("Search cleared")
-                            }
-                            .typography(Typography.caption)
-                            .foregroundStyle(ColorTheme.accent)
-                            .accessibleButton(
-                                label: "Clear search",
-                                hint: "Clear the search field and results"
-                            )
-                            .accessibilityIdentifier(AccessibilityIdentifiers.FoodSearch.clearButton)
-                        }
-                    }
-                }
-                .padding()
-
-                Text("Search terms are sent only to enabled food data providers. Avoid personal or medical details. You can log foods manually instead.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal)
-                    .padding(.bottom, 8)
-                NavigationLink("Manage online lookup permissions") { ExternalLookupSettingsView() }
-                    .font(.subheadline)
-                    .padding(.horizontal)
-                    .padding(.bottom, 8)
-                // Results or suggestions
-                if !lookupAllowed {
-                    VStack(spacing: 12) {
-                        Text("Online food search is off").font(.headline)
-                        Text("Enable an available provider above, or add a food without sending anything to a database.").font(.subheadline)
-                            .multilineTextAlignment(.center)
-                        Button("Add Custom Food") {
-                            selectedFoodItem = FoodItem(name: viewModel.searchQuery.isEmpty ? "Custom Food" : viewModel.searchQuery, quantity: "1 serving", nutrition: NutritionInfo())
-                        }.buttonStyle(.borderedProminent)
-                    }.padding().frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else if !networkMonitor.isConnected {
-                    offlineView
-                } else if viewModel.isSearching {
-                    loadingView
-                } else if !viewModel.hasSearched && viewModel.searchQuery.isEmpty {
-                    suggestionsList
-                } else if viewModel.searchResults.isEmpty && viewModel.hasSearched {
-                    noResultsView
-                } else if !viewModel.searchResults.isEmpty {
-                    resultsList
+            Group {
+                if lookupAllowed {
+                    searchContent
                 } else {
-                    // Show suggestions when user has typed but not searched yet
-                    VStack(spacing: 16) {
-                        Image(systemName: "magnifyingglass")
-                            .font(.system(size: 36))
-                            .foregroundStyle(ColorTheme.accent.opacity(0.6))
-
-                        Text("Ready to Search")
-                            .typography(Typography.headline)
-                            .foregroundStyle(ColorTheme.primaryText)
-
-                        Text("Tap the Search button to find foods")
-                            .typography(Typography.subheadline)
-                            .foregroundStyle(ColorTheme.secondaryText)
-                            .multilineTextAlignment(.center)
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    UnifiedFoodDetailView(
+                        foodItem: FoodItem(name: "", quantity: "1 serving", nutrition: NutritionInfo()),
+                        style: .full, isAdding: true, allowsNameEntry: true,
+                        // The builder closes this sheet when it receives the item.
+                        dismissAfterUpdate: onSelect == nil, onUpdate: onSelect
+                    )
                 }
             }
-            .navigationTitle("Search Food")
+            .background(ColorTheme.background)
+            .navigationTitle(lookupAllowed ? "Search Food" : "Custom food")
             .navigationBarTitleDisplayMode(.inline)
-            // Remove navigationDestination - will use sheet instead
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button("Cancel") {
-                        HapticManager.shared.light()
-                        dismiss()
+                if lookupAllowed {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button("Cancel") {
+                            HapticManager.shared.light()
+                            dismiss()
+                        }
+                        .accessibleButton(
+                            label: "Cancel",
+                            hint: "Close food search and return"
+                        )
+                        .accessibilityIdentifier(AccessibilityIdentifiers.FoodSearch.cancelButton)
                     }
-                    .accessibleButton(
-                        label: "Cancel",
-                        hint: "Close food search and return"
-                    )
-                    .accessibilityIdentifier(AccessibilityIdentifiers.FoodSearch.cancelButton)
                 }
             }
             .onAppear {
@@ -161,23 +77,128 @@ struct FoodSearchView: View {
             .onChange(of: offAllowed) { _, _ in viewModel.cancelSearch() }
             .onDisappear { viewModel.cancelSearch() }
         }
-        .sheet(item: $selectedFoodItem) { foodItem in
-            UnifiedFoodDetailView(
-                foodItem: foodItem,
-                style: .full,
-                onUpdate: { updatedItem in
-                    // Handle the updated item if needed
-                    if let onSelect = onSelect {
-                        onSelect(updatedItem)
-                    }
-                    selectedFoodItem = nil
+        .sheet(item: $selection) { selected in
+            NavigationStack {
+                UnifiedFoodDetailView(
+                    foodItem: selected.item,
+                    style: .full,
+                    isAdding: true,
+                    allowsNameEntry: selected.isCustom
+                ) { updatedItem in
+                    onSelect?(updatedItem)
+                    selection = nil
                 }
-            )
+            }
             .presentationDetents([.large])
             .presentationDragIndicator(.visible)
         }
     }
-    
+
+    private var searchContent: some View {
+        VStack(spacing: 0) {
+            // Search bar with prominent Search button
+            VStack(spacing: 12) {
+                HStack {
+                    TextField("Search foods", text: $viewModel.searchQuery)
+                        .textFieldStyle(RoundedBorderTextFieldStyle())
+                        .typography(Typography.body)
+                        .onSubmit {
+                            guard networkMonitor.isConnected, lookupAllowed else { return }
+                            HapticManager.shared.light()
+                            viewModel.search()
+                        }
+                        .accessibleFormField(label: "Search foods")
+                        .accessibilityHint("Enter a food name to search the database")
+                        .accessibilityIdentifier(AccessibilityIdentifiers.FoodSearch.searchField)
+
+                    Button(action: {
+                        HapticManager.shared.medium()
+                        viewModel.search()
+                        AccessibilityAnnouncement.announce("Searching for \(viewModel.searchQuery)")
+                    }) {
+                        HStack(spacing: 4) {
+                            Image(systemName: "magnifyingglass")
+                            Text("Search")
+                                .typography(Typography.button)
+                        }
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 8)
+                        .background(GutCheckBrand.plum)
+                        .clipShape(.rect(cornerRadius: 8))
+                    }
+                    .disabled(viewModel.searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !networkMonitor.isConnected || !lookupAllowed || viewModel.isSearching)
+                    .accessibleButton(
+                        label: "Search",
+                        hint: viewModel.searchQuery.isEmpty
+                            ? "Enter a search term first"
+                            : "Search for \(viewModel.searchQuery)"
+                    )
+                    .accessibilityIdentifier(AccessibilityIdentifiers.FoodSearch.searchButton)
+                }
+
+                // Clear button if there's text
+                if !viewModel.searchQuery.isEmpty {
+                    HStack {
+                        Spacer()
+                        Button("Clear") {
+                            HapticManager.shared.light()
+                            viewModel.clearSearch()
+                            AccessibilityAnnouncement.announce("Search cleared")
+                        }
+                        .typography(Typography.caption)
+                        .foregroundStyle(ColorTheme.accent)
+                        .accessibleButton(
+                            label: "Clear search",
+                            hint: "Clear the search field and results"
+                        )
+                        .accessibilityIdentifier(AccessibilityIdentifiers.FoodSearch.clearButton)
+                    }
+                }
+            }
+            .padding()
+
+            Text("Search terms are sent only to enabled food data providers. Avoid personal or medical details. You can log foods manually instead.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .padding(.horizontal)
+                .padding(.bottom, 8)
+            NavigationLink("Manage online lookup permissions") { ExternalLookupSettingsView() }
+                .font(.subheadline)
+                .padding(.horizontal)
+                .padding(.bottom, 8)
+            // Results or suggestions
+            if !networkMonitor.isConnected {
+                offlineView
+            } else if viewModel.isSearching {
+                loadingView
+            } else if !viewModel.hasSearched && viewModel.searchQuery.isEmpty {
+                suggestionsList
+            } else if viewModel.searchResults.isEmpty && viewModel.hasSearched {
+                noResultsView
+            } else if !viewModel.searchResults.isEmpty {
+                resultsList
+            } else {
+                // Show suggestions when user has typed but not searched yet
+                VStack(spacing: 16) {
+                    Image(systemName: "magnifyingglass")
+                        .font(.system(size: 36))
+                        .foregroundStyle(ColorTheme.accent.opacity(0.6))
+
+                    Text("Ready to Search")
+                        .typography(Typography.headline)
+                        .foregroundStyle(ColorTheme.primaryText)
+
+                    Text("Tap the Search button to find foods")
+                        .typography(Typography.subheadline)
+                        .foregroundStyle(ColorTheme.secondaryText)
+                        .multilineTextAlignment(.center)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+    }
+
     private var offlineView: some View {
         VStack(spacing: 16) {
             Image(systemName: "wifi.slash")
@@ -195,12 +216,7 @@ struct FoodSearchView: View {
 
             Button {
                 HapticManager.shared.medium()
-                let customFoodItem = FoodItem(
-                    name: viewModel.searchQuery.isEmpty ? "Custom Food" : viewModel.searchQuery,
-                    quantity: "1 serving",
-                    nutrition: NutritionInfo()
-                )
-                selectedFoodItem = customFoodItem
+                startCustomFood()
             } label: {
                 HStack {
                     Image(systemName: "plus.circle.fill")
@@ -210,7 +226,7 @@ struct FoodSearchView: View {
                 .foregroundStyle(.white)
                 .padding(.horizontal, 24)
                 .padding(.vertical, 12)
-                .background(ColorTheme.primary)
+                .background(GutCheckBrand.plum)
                 .clipShape(.rect(cornerRadius: 10))
             }
             .accessibleButton(
@@ -235,33 +251,28 @@ struct FoodSearchView: View {
         .accessibilityLabel("Searching for foods")
         .accessibilityIdentifier(AccessibilityIdentifiers.FoodSearch.loadingIndicator)
     }
-    
+
     private var noResultsView: some View {
         VStack(spacing: 16) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 48))
                 .foregroundStyle(ColorTheme.secondaryText.opacity(0.5))
                 .accessibleDecorative()
-            
+
             Text("No Results Found")
                 .typography(Typography.headline)
                 .foregroundStyle(ColorTheme.primaryText)
-            
+
             Text(viewModel.searchError ?? "Try searching with different keywords")
                 .typography(Typography.subheadline)
                 .foregroundStyle(ColorTheme.secondaryText)
                 .multilineTextAlignment(.center)
-            
+
             Button("Add Custom Food") {
                 HapticManager.shared.medium()
-                let customFoodItem = FoodItem(
-                    name: viewModel.searchQuery,
-                    quantity: "1 serving",
-                    nutrition: NutritionInfo()
-                )
-                selectedFoodItem = customFoodItem
+                startCustomFood()
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(GutCheckPrimaryButtonStyle())
             .accessibleButton(
                 label: "Add Custom Food",
                 hint: "Create a custom food item with the name \(viewModel.searchQuery)"
@@ -272,7 +283,7 @@ struct FoodSearchView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityIdentifier(AccessibilityIdentifiers.FoodSearch.emptyState)
     }
-    
+
     private var resultsList: some View {
         ScrollView {
             VStack(spacing: 0) {
@@ -281,7 +292,7 @@ struct FoodSearchView: View {
                         item: item,
                         onSelect: {
                             HapticManager.shared.light()
-                            selectedFoodItem = item
+                            selection = FoodSelection(item: item)
                         },
                         onAdd: {
                             HapticManager.shared.success()
@@ -289,7 +300,7 @@ struct FoodSearchView: View {
                                 onSelect(item)
                                 AccessibilityAnnouncement.announce("\(item.name) added to meal")
                             } else {
-                                selectedFoodItem = item
+                                selection = FoodSelection(item: item)
                             }
                         }
                     )
@@ -341,7 +352,7 @@ struct FoodSearchView: View {
                     }
                     .padding(.horizontal)
                 }
-                
+
                 // Common food categories
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Common Categories")
@@ -382,7 +393,7 @@ struct FoodSearchView: View {
                 .padding(.horizontal)
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier(AccessibilityIdentifiers.FoodSearch.categoriesSection)
-                
+
                 // Recent items
                 if !viewModel.recentItems.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
@@ -395,7 +406,7 @@ struct FoodSearchView: View {
                                 item: item,
                                 onSelect: {
                                     HapticManager.shared.light()
-                                    selectedFoodItem = item
+                                    selection = FoodSelection(item: item)
                                 },
                                 onAdd: {
                                     HapticManager.shared.success()
@@ -403,7 +414,7 @@ struct FoodSearchView: View {
                                         onSelect(item)
                                         AccessibilityAnnouncement.announce("\(item.name) added to meal")
                                     } else {
-                                        selectedFoodItem = item
+                                        selection = FoodSelection(item: item)
                                     }
                                 }
                             )
@@ -411,7 +422,7 @@ struct FoodSearchView: View {
                     }
                     .padding(.horizontal)
                 }
-                
+
                 Spacer(minLength: 40)
             }
             .padding(.vertical)
@@ -436,7 +447,7 @@ struct FoodItemResultRow: View {
                         .foregroundStyle(ColorTheme.accent)
                 )
                 .accessibleDecorative()
-            
+
             // Details - tappable area for showing detail view
             Button(action: onSelect) {
                 VStack(alignment: .leading, spacing: 4) {
@@ -444,7 +455,7 @@ struct FoodItemResultRow: View {
                         .typography(Typography.headline)
                         .foregroundStyle(ColorTheme.primaryText)
                         .multilineTextAlignment(.leading)
-                    
+
                     if let provider = item.dataProvider {
                         Text("Source: " + provider.rawValue)
                             .font(.caption)
@@ -455,14 +466,14 @@ struct FoodItemResultRow: View {
                             .typography(Typography.subheadline)
                             .foregroundStyle(ColorTheme.accent)
                     }
-                    
+
                     Text(item.quantity)
                         .typography(Typography.subheadline)
                         .foregroundStyle(ColorTheme.secondaryText)
-                    
+
                     // Much cleaner with convenience initializers
                     item.nutrition.compactPreview()
-                    
+
                     // Allergens preview
                     if !item.allergens.isEmpty {
                         HStack {
@@ -490,7 +501,7 @@ struct FoodItemResultRow: View {
                 label: buildAccessibilityLabel(),
                 hint: "Tap for more details about this food"
             )
-            
+
             // Add button - separate action for direct add
             Button(action: onAdd) {
                 Image(systemName: "plus.circle.fill")
@@ -509,22 +520,22 @@ struct FoodItemResultRow: View {
         .shadow(color: ColorTheme.shadowColor, radius: 2, x: 0, y: 1)
         .padding(.horizontal)
     }
-    
+
     private func buildAccessibilityLabel() -> String {
         var label = item.name
         if let brand = item.nutritionDetails["brand"] {
             label += ", \(brand)"
         }
         label += ", \(item.quantity)"
-        
+
         if let calories = item.nutrition.calories {
             label += ", \(Int(calories)) calories"
         }
-        
+
         if !item.allergens.isEmpty {
             label += ", Contains allergens: \(item.allergens.joined(separator: ", "))"
         }
-        
+
         return label
     }
 }
@@ -546,7 +557,7 @@ struct SimpleRecentFoodRow: View {
                         .font(.system(size: 16))
                 )
                 .accessibleDecorative()
-            
+
             // Details - tappable area for showing detail view
             Button(action: onSelect) {
                 VStack(alignment: .leading, spacing: 4) {
@@ -554,11 +565,11 @@ struct SimpleRecentFoodRow: View {
                         .typography(Typography.headline)
                         .foregroundStyle(ColorTheme.primaryText)
                         .multilineTextAlignment(.leading)
-                    
+
                     Text(item.quantity)
                         .typography(Typography.subheadline)
                         .foregroundStyle(ColorTheme.secondaryText)
-                    
+
                     // Nutrition preview - matching screenshot style
                     HStack(spacing: 8) {
                         if let calories = item.nutrition.calories {
@@ -570,7 +581,7 @@ struct SimpleRecentFoodRow: View {
                                 .foregroundStyle(ColorTheme.accent)
                                 .clipShape(.rect(cornerRadius: 4))
                         }
-                        
+
                         if let protein = item.nutrition.protein {
                             Text("\(protein.formatted(.number.precision(.fractionLength(1)))) P")
                                 .typography(Typography.caption)
@@ -580,7 +591,7 @@ struct SimpleRecentFoodRow: View {
                                 .foregroundStyle(.blue)
                                 .clipShape(.rect(cornerRadius: 4))
                         }
-                        
+
                         if let carbs = item.nutrition.carbs {
                             Text("\(carbs.formatted(.number.precision(.fractionLength(1)))) C")
                                 .typography(Typography.caption)
@@ -590,7 +601,7 @@ struct SimpleRecentFoodRow: View {
                                 .foregroundStyle(.green)
                                 .clipShape(.rect(cornerRadius: 4))
                         }
-                        
+
                         if let fat = item.nutrition.fat {
                             Text("\(fat.formatted(.number.precision(.fractionLength(1)))) F")
                                 .typography(Typography.caption)
@@ -601,7 +612,7 @@ struct SimpleRecentFoodRow: View {
                                 .clipShape(.rect(cornerRadius: 4))
                         }
                     }
-                    
+
                     // Allergens display
                     if !item.allergens.isEmpty {
                         HStack {
@@ -629,7 +640,7 @@ struct SimpleRecentFoodRow: View {
                 label: buildAccessibilityLabel(),
                 hint: "Tap for more details about this food"
             )
-            
+
             // Add button - separate action for direct add
             Button(action: onAdd) {
                 Image(systemName: "plus.circle.fill")
@@ -647,30 +658,30 @@ struct SimpleRecentFoodRow: View {
         .clipShape(.rect(cornerRadius: 12))
         .shadow(color: ColorTheme.shadowColor, radius: 2, x: 0, y: 1)
     }
-    
+
     private func buildAccessibilityLabel() -> String {
         var label = "\(item.name), \(item.quantity)"
-        
+
         if let calories = item.nutrition.calories {
             label += ", \(Int(calories)) calories"
         }
-        
+
         if let protein = item.nutrition.protein {
             label += ", \(protein.formatted(.number.precision(.fractionLength(1)))) grams protein"
         }
-        
+
         if let carbs = item.nutrition.carbs {
             label += ", \(carbs.formatted(.number.precision(.fractionLength(1)))) grams carbohydrates"
         }
-        
+
         if let fat = item.nutrition.fat {
             label += ", \(fat.formatted(.number.precision(.fractionLength(1)))) grams fat"
         }
-        
+
         if !item.allergens.isEmpty {
             label += ", Contains allergens: \(item.allergens.joined(separator: ", "))"
         }
-        
+
         return label
     }
 }

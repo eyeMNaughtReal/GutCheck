@@ -23,13 +23,8 @@ struct BottomLogButton: View {
                 Image(systemName: systemImage)
                 Text(title)
             }
-            .typography(Typography.button)
-            .foregroundStyle(.white)
-            .frame(maxWidth: .infinity)
-            .frame(height: 52)
-            .background(ColorTheme.accent, in: Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(GutCheckPrimaryButtonStyle())
         .padding(.horizontal, 20)
         .padding(.top, 8)
         .padding(.bottom, 4)

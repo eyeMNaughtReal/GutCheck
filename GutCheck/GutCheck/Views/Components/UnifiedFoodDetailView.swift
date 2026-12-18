@@ -29,13 +29,21 @@ struct UnifiedFoodDetailView: View {
     /// between two servings returns the original numbers instead of drifting.
     private let baseGrams: Double?
 
+    private let isAdding: Bool
+    private let dismissAfterUpdate: Bool
+    private let allowsNameEntry: Bool
     private let onUpdate: ((FoodItem) -> Void)?
 
-    init(foodItem: FoodItem, style: FoodDetailStyle = .standard, onUpdate: ((FoodItem) -> Void)? = nil) {
+    init(foodItem: FoodItem, style: FoodDetailStyle = .standard,
+         isAdding: Bool = false, allowsNameEntry: Bool = false, dismissAfterUpdate: Bool = true,
+         onUpdate: ((FoodItem) -> Void)? = nil) {
         self._foodItem = State(initialValue: foodItem)
         self.config = FoodDetailConfig.config(for: style)
         self._customQuantity = State(initialValue: foodItem.quantity)
         self.onUpdate = onUpdate
+        self.isAdding = isAdding
+        self.allowsNameEntry = allowsNameEntry
+        self.dismissAfterUpdate = dismissAfterUpdate
 
         let options = foodItem.servingOptions ?? []
         self.servingOptions = options
@@ -125,12 +133,36 @@ struct UnifiedFoodDetailView: View {
     private var fullDetailView: some View {
         ScrollView {
             VStack(spacing: 24) {
-                foodHeaderSection
+                if allowsNameEntry {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("What food would you like to add?").font(.headline)
+                        TextField("For example, brown rice", text: $foodItem.name, axis: .vertical)
+                            .textFieldStyle(.roundedBorder)
+                            .accessibilityLabel("Food name")
+                            .accessibilityIdentifier("customFood.name")
+                        Text("This name won’t be sent to a food lookup service.").font(.footnote)
+                    }
+                } else {
+                    foodHeaderSection
+                }
                 
                 if config.showServingControls {
                     servingSizeSection
                 }
                 
+                if config.showAddToMeal && allowsNameEntry {
+                    addToMealButton
+                    NavigationLink("Manage online lookup permissions") { ExternalLookupSettingsView() }
+                        .frame(minHeight: 44)
+#if DEBUG && targetEnvironment(simulator) && GUTCHECK_DEMO
+                    ForEach(DemoJournal.plate()) { sample in
+                        NavigationLink("Example · " + sample.name) {
+                            UnifiedFoodDetailView(foodItem: sample, style: .full, isAdding: true, dismissAfterUpdate: dismissAfterUpdate, onUpdate: onUpdate)
+                        }
+                        .frame(minHeight: 44)
+                    }
+#endif
+                }
                 nutritionSection
                 
                 // Health indicators are now integrated into Allergens & Warnings
@@ -139,13 +171,15 @@ struct UnifiedFoodDetailView: View {
                     detailSectionsLinks
                 }
                 
-                if config.showAddToMeal {
+                if config.showAddToMeal && !allowsNameEntry {
                     addToMealButton
                 }
             }
             .padding()
         }
-        .navigationTitle("Food Details")
+        .scrollDismissesKeyboard(.immediately)
+        .background(ColorTheme.background)
+        .navigationTitle(allowsNameEntry ? "Custom food" : "Food details")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
@@ -545,23 +579,19 @@ struct UnifiedFoodDetailView: View {
     private var addToMealButton: some View {
         Button(action: {
             if let onUpdate = onUpdate {
-                // Editing mode: update existing item
+                if allowsNameEntry { foodItem.name = foodItem.name.trimmingCharacters(in: .whitespacesAndNewlines) }
                 onUpdate(foodItem)
-                dismiss()
+                if dismissAfterUpdate { dismiss() }
             } else {
                 // Adding mode: add new item to meal
                 MealBuilderService.shared.addFoodItem(foodItem)
                 dismiss()
             }
         }) {
-            Text(onUpdate != nil ? "Update Item" : "Add to Meal")
-                .typography(Typography.headline)
-                .foregroundStyle(.white)
-                .frame(maxWidth: .infinity)
-                .padding()
-                .background(ColorTheme.accent)
-                .clipShape(.rect(cornerRadius: 12))
+            Text(isAdding || onUpdate == nil ? "Add to Meal" : "Update Item")
         }
+        .buttonStyle(GutCheckPrimaryButtonStyle())
+        .disabled(allowsNameEntry && foodItem.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         .padding(.top)
     }
     

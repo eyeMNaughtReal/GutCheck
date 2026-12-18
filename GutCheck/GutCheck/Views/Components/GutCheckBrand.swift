@@ -22,7 +22,7 @@ enum GutCheckBrand {
     }
 
     static func link(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(hex: "#D2C3E5") : plum
+        scheme == .dark ? Color(hex: "#E2D5F4") : Color(hex: "#523F69")
     }
 
     static let inset: CGFloat = 16
@@ -57,6 +57,7 @@ struct GutCheckPrimaryButtonStyle: ButtonStyle {
         configuration.label
             .font(.body.weight(.semibold))
             .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
             .frame(maxWidth: .infinity, minHeight: 44)

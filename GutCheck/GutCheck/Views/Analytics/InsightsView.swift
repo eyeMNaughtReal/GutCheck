@@ -10,57 +10,31 @@ import SwiftUI
 struct InsightsView: View {
     @Environment(LocalUserService.self) var userService
     @Environment(AppRouter.self) var router
+    @ScaledMetric(relativeTo: .body) private var sectionSpacing: CGFloat = 14
     @State private var viewModel = InsightsViewModel()
-    @State private var wellnessStore = WellnessJournalStore.shared
     
     var body: some View {
         ScrollView {
             // Leading alignment so any section narrower than the screen lines up
             // with the rest rather than being centred.
-            VStack(alignment: .leading, spacing: 24) {
-                GutCheckFirstUseTip(id: "insights", title: "Look for patterns, not diagnoses",
-                    message: "Compare recorded observations and review possible explanations. A missing symptom report is not proof of tolerance.")
-                GutCheckWellnessCard {
-                    Text("Your digestive observations").font(.title2.weight(.semibold))
-                    Text("Last 30 days · Completed 2–8 hour meal windows")
-                        .font(.subheadline)
-                    if viewModel.isLoading {
-                        ProgressView()
-                    } else if viewModel.error != nil {
-                        Text("Could not load journal observations. Pull down to retry.")
-                    } else if viewModel.foodExposureEvidence.isEmpty {
-                        Text("No completed meal observation windows yet.")
-                    } else {
-                        ForEach(Array(viewModel.foodExposureEvidence.prefix(8)), id: \.foodName) { row in
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(row.foodName).font(.headline)
-                                Text("\(row.mealsWithReportedSymptoms) of \(row.observedMealCount) logged meals followed by a timed report.")
-                                Text("\(row.overlappingMealCount) overlapping meal windows").font(.caption)
-                            }
-                            Divider()
-                        }
-                    }
-                    Text("Other foods and medications may contribute. Missing reports do not establish tolerance. Review alternate windows and compound observations in Nutrition.")
-                        .font(.footnote)
-                }
-                if viewModel.wellnessEvidenceUnavailable {
-                    GutCheckWellnessCard {
-                        Text("Independent symptom records unavailable. Food and medication observations currently include bowel-associated pain and urgency only.")
-                            .font(.subheadline)
-                    }
-                }
+            VStack(alignment: .leading, spacing: sectionSpacing) {
+                Text("Your patterns").font(.title2.bold()).accessibilityAddTraits(.isHeader)
                 DigestiveTrendsCard()
-                MedicationEvidenceCard(evidence: viewModel.medicationEvidence,
-                    mealContext: viewModel.medicationMealContext, isLoading: viewModel.isLoading,
-                    unavailable: viewModel.error != nil || viewModel.medicationEvidenceUnavailable)
+                ObservationLink(topic: .weekly)
+                ObservationLink(topic: .food)
+                ObservationLink(topic: .compounds)
+                ObservationLink(topic: .medication)
                 symptomExplorerCard
                 symptomChartsCard
+                Text("Explore further").font(.headline)
+                ObservationLink(topic: .portions)
+                ObservationLink(topic: .preparation)
+                ObservationLink(topic: .history)
 
             }
             .padding()
         }
-        // Without this the view falls through to the system background and renders
-        // black, while every other tab renders navy.
+        .clipped()
         .background(ColorTheme.background)
         .navigationTitle("Insights")
         .navigationBarTitleDisplayMode(.inline)
@@ -89,14 +63,8 @@ struct InsightsView: View {
                 }
             }
         }
-        .refreshable {
-            await viewModel.loadInsights()
-        }
-        .task(id: wellnessStore.revision) {
-            await viewModel.loadInsights()
-        }
     }
-    
+
     // MARK: - View Components
     
     
@@ -244,30 +212,9 @@ struct InsightsView: View {
 
     private var symptomChartsCard: some View {
         NavigationLink(value: InsightsRoute.symptomCharts) {
-            HStack(spacing: 12) {
-                Image(systemName: "chart.xyaxis.line")
-                    .typography(Typography.title2)
-                    .foregroundStyle(ColorTheme.accent)
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Symptom Charts")
-                        .typography(Typography.headline)
-                        .foregroundStyle(ColorTheme.primaryText)
-                    Text("Interactive graphs and trends")
-                        .typography(Typography.caption)
-                        .foregroundStyle(ColorTheme.secondaryText)
-                }
-
-                Spacer()
-
-                Image(systemName: "chevron.right")
-                    .foregroundStyle(ColorTheme.secondaryText)
-            }
-            .padding()
-            .background(ColorTheme.surface)
-            .clipShape(.rect(cornerRadius: 12))
-            .shadow(color: Color.black.opacity(0.1), radius: 8, x: 0, y: 2)
+            JournalChoice(title: "Symptom charts", detail: "View recorded trends", icon: "chart.xyaxis.line", tint: .sky)
         }
+        .buttonStyle(.plain)
         .accessibilityIdentifier(AccessibilityIdentifiers.Insights.symptomChartsCard)
     }
 
@@ -275,30 +222,9 @@ struct InsightsView: View {
 
     private var symptomExplorerCard: some View {
         NavigationLink(value: InsightsRoute.symptomExplorer) {
-            HStack(spacing: 12) {
-                Image(systemName: "magnifyingglass.circle.fill")
-                    .typography(Typography.title2)
-                    .foregroundStyle(ColorTheme.accent)
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Symptom Explorer")
-                        .typography(Typography.headline)
-                        .foregroundStyle(ColorTheme.primaryText)
-                    Text("Investigate meals before symptoms")
-                        .typography(Typography.caption)
-                        .foregroundStyle(ColorTheme.secondaryText)
-                }
-
-                Spacer()
-
-                Image(systemName: "chevron.right")
-                    .foregroundStyle(ColorTheme.secondaryText)
-            }
-            .padding()
-            .background(ColorTheme.surface)
-            .clipShape(.rect(cornerRadius: 12))
-            .shadow(color: Color.black.opacity(0.1), radius: 8, x: 0, y: 2)
+            JournalChoice(title: "Symptom explorer", detail: "Review meals before symptoms", icon: "magnifyingglass", tint: .apricot)
         }
+        .buttonStyle(.plain)
         .accessibilityIdentifier(AccessibilityIdentifiers.Insights.symptomExplorerCard)
     }
 

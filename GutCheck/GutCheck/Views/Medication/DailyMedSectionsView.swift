@@ -17,7 +17,11 @@ struct DailyMedSectionsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
+#if DEBUG && targetEnvironment(simulator) && GUTCHECK_DEMO
+            Text("Fictional label sections").font(.headline)
+#else
             Text("Official label sections").font(.headline)
+#endif
             Text("Read the full official label before drawing conclusions. These sections are not personalized medical advice or an interaction check.")
                 .font(.footnote)
             if loading {
@@ -73,7 +77,7 @@ struct DailyMedSectionsView: View {
                     Text("Could not verify the selected label version or retrieve its sections. Search again for the current version or read the official label.")
                         .font(.subheadline)
                 }
-                Button(error ? "Retry label retrieval" : "Load official label sections") {
+                Button(loadTitle) {
                     load()
                 }
                 .buttonStyle(GutCheckPrimaryButtonStyle())
@@ -82,12 +86,29 @@ struct DailyMedSectionsView: View {
         .onDisappear { request?.cancel(); loading = false }
     }
 
+    private var loadTitle: String {
+#if DEBUG && targetEnvironment(simulator) && GUTCHECK_DEMO
+        "Load fictional sections"
+#else
+        error ? "Retry label retrieval" : "Load official label sections"
+#endif
+    }
+
     private func submitTerm() {
         submittedTerm = String(searchTerm.trimmingCharacters(in: .whitespacesAndNewlines).prefix(120))
     }
 
     @MainActor
     private func load() {
+#if DEBUG && targetEnvironment(simulator) && GUTCHECK_DEMO
+        if label.id == DemoJournal.label.id {
+            document = DailyMedSectionDocument(setID: label.id, version: "Fictional sample",
+                sections: DailyMedSectionKind.allCases.map {
+                    DailyMedSection(kind: $0, plainNarrative: "Fictional sample for testing text search. Example terms include nausea and bloating. No medical instructions.")
+                })
+            return
+        }
+#endif
         request?.cancel()
         loading = true
         error = false

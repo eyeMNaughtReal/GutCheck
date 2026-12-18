@@ -45,6 +45,12 @@ struct MedicationReferenceView: View {
                     Text("Find published product labeling from DailyMed, a service of the U.S. National Library of Medicine.")
                     Text("Search is optional. Your entered name and any selected product label identifier are sent to DailyMed, not your journal, profile or dose history. Do not enter personal details.")
                         .font(.footnote)
+#if DEBUG && targetEnvironment(simulator) && GUTCHECK_DEMO
+                    Button("Show fictional label results") {
+                        submittedQuery = "Demo A"
+                        results = [DemoJournal.label]
+                    }.frame(minHeight: 44)
+#endif
                     NavigationLink("Manage online lookup permissions") { ExternalLookupSettingsView() }
                     if !dailyMedAllowed {
                         Text("DailyMed lookup is off or unavailable in this build. You can still record medications manually.").font(.footnote)

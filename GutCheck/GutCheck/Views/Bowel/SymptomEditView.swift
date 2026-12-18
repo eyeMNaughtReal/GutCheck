@@ -10,6 +10,7 @@ struct SymptomEditView: View {
     @State private var selectedStoolType: StoolType?
     @State private var selectedPainLevel: Int = 0
     @State private var selectedUrgencyLevel: UrgencyLevel = .none
+    @State private var tags: Set<String>
     @State private var notes: String = ""
     @State private var symptomDate: Date = Date.now
     @State private var isSaving = false
@@ -23,6 +24,7 @@ struct SymptomEditView: View {
         _selectedStoolType = State(initialValue: symptom.stoolType)
         _selectedPainLevel = State(initialValue: symptom.painLevel.intValue)
         _selectedUrgencyLevel = State(initialValue: symptom.urgencyLevel)
+        _tags = State(initialValue: Set(symptom.tags))
         _notes = State(initialValue: symptom.notes ?? "")
         _symptomDate = State(initialValue: symptom.date)
     }
@@ -42,21 +44,16 @@ struct SymptomEditView: View {
                         .padding(.bottom, 2)
                     BristolScaleSelectionView(selectedStoolType: $selectedStoolType)
 
-                    // Pain Level
-                    Text("Pain Level")
-                        .typography(Typography.title3)
-                        .fontWeight(.semibold)
-                        .foregroundStyle(ColorTheme.primaryText)
-                        .padding(.bottom, 2)
-                    PainLevelSliderView(selectedPainLevel: $selectedPainLevel)
-
-                    // Urgency Level
-                    Text("Urgency Level")
-                        .typography(Typography.title3)
-                        .fontWeight(.semibold)
-                        .foregroundStyle(ColorTheme.primaryText)
-                        .padding(.bottom, 2)
-                    UrgencyLevelSelectionView(selectedUrgencyLevel: $selectedUrgencyLevel)
+                    if let score = Binding($editedSymptom.discomfortScore) {
+                        DiscomfortSlider(score: score)
+                    } else {
+                        Picker("Pain level", selection: $selectedPainLevel) {
+                            ForEach(PainLevel.allCases, id: \.self) { level in
+                                Text(level.displayName).tag(level.rawValue)
+                            }
+                        }
+                    }
+                    AdditionalSymptoms(tags: $tags, urgency: $selectedUrgencyLevel)
 
                     // Notes
                     SymptomEditNotesSection(notes: $notes)
@@ -102,7 +99,8 @@ struct SymptomEditView: View {
         var updatedSymptom = editedSymptom
         updatedSymptom.date = symptomDate
         updatedSymptom.stoolType = stoolType
-        updatedSymptom.painLevel = PainLevel.fromInt(selectedPainLevel)
+        updatedSymptom.tags = tags.sorted()
+        updatedSymptom.painLevel = editedSymptom.discomfortScore.map { LogSymptomViewModel.category(forDiscomfort: $0) } ?? LogSymptomViewModel.painLevel(forPickerIndex: selectedPainLevel)
         updatedSymptom.urgencyLevel = selectedUrgencyLevel
         updatedSymptom.notes = notes.isEmpty ? nil : notes
         

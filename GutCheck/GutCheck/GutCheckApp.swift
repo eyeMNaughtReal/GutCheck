@@ -71,29 +71,57 @@ struct GutCheckApp: App {
     /// There is no sign-in to wait behind any more, but showing the dashboard
     /// before the import lands would flash an empty history at an upgrading
     /// user. On a fresh install the import returns immediately.
+#if DEBUG && targetEnvironment(simulator) && GUTCHECK_DEMO
+    @State private var demoFailed = false
+#endif
     @State private var isMigrationComplete = false
 
     @Environment(\.scenePhase) private var scenePhase
+
+    private var appContent: some View {
+        AppRoot()
+            .environment(userService)
+            .environment(settingsVM)
+            .environment(TimeoutManager.shared)
+            .environment(swiftDataStack)
+    }
 
     var body: some Scene {
         WindowGroup {
             Group {
                 if isMigrationComplete {
-                    AppRoot()
-                        .environment(userService)
-                        .environment(settingsVM)
-                        .environment(TimeoutManager.shared)
-                        .environment(swiftDataStack)
+#if DEBUG && targetEnvironment(simulator) && GUTCHECK_DEMO
+                    VStack(spacing: 0) {
+                        Text("DEMO · Fictional journal").font(.caption.bold()).dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                            .frame(maxWidth: .infinity).padding(3)
+                            .foregroundStyle(.white).background(GutCheckBrand.plum)
+                        appContent
+                    }
+#else
+                    appContent
+#endif
                 } else {
                     ZStack {
                         ColorTheme.background
                             .ignoresSafeArea()
+#if DEBUG && targetEnvironment(simulator) && GUTCHECK_DEMO
+                        if demoFailed { Text("Demo unavailable. Use a fresh demo instance.") }
+#endif
                         ProgressView()
                             .tint(ColorTheme.primary)
                     }
                 }
             }
+            .tint(ColorTheme.primary)
             .task {
+#if DEBUG && targetEnvironment(simulator) && GUTCHECK_DEMO
+                do {
+                    try await DemoJournal.populate()
+                    isMigrationComplete = true
+                } catch {
+                    demoFailed = true
+                }
+#else
                 if let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
                     try? HealthDataFileProtection.protectExistingDirectory(documents.appendingPathComponent("PrivateData", isDirectory: true))
                     try? HealthDataFileProtection.protectExistingDirectory(documents.appendingPathComponent("ProfileImages", isDirectory: true))
@@ -103,6 +131,7 @@ struct GutCheckApp: App {
                 await ReminderSettingsService.shared.retireScheduledReminders()
                 isMigrationComplete = true
                 await SubscriptionManager.shared.start()
+#endif
             }
             .onChange(of: TimeoutManager.shared.shouldResetToHome) { _, shouldReset in
                 if shouldReset {
@@ -127,6 +156,7 @@ struct GutCheckApp: App {
                 }
             }
             .onChange(of: scenePhase) { _, newPhase in
+#if !(DEBUG && targetEnvironment(simulator) && GUTCHECK_DEMO)
                 switch newPhase {
                 case .background:
                     TimeoutManager.shared.applicationDidEnterBackground()
@@ -140,6 +170,7 @@ struct GutCheckApp: App {
                 default:
                     break
                 }
+#endif
             }
             .preferredColorScheme(settingsVM.preferredColorScheme)
         }

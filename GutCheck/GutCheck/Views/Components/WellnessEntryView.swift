@@ -1,13 +1,15 @@
 import SwiftUI
 
 struct WellnessEntryView: View {
+    @Environment(\.dynamicTypeSize) private var textSize
     enum Mode { case symptom, checkIn }
     let mode: Mode
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
     @State private var store = WellnessJournalStore.shared
     @State private var date = Date.now
-    @State private var kind: DigestiveSymptomKind = .abdominalPain
+    @State private var kind: DigestiveSymptomKind?
+    @State private var mood: DailyMood?
     @State private var severity: Int?
     @State private var notes = ""
     @State private var loaded = false
@@ -16,7 +18,8 @@ struct WellnessEntryView: View {
     @State private var error: String?
     @State private var recordID = UUID()
 
-    init(mode: Mode, symptom: GeneralSymptomEntry? = nil, checkIn: DailyWellnessEntry? = nil) {
+    init(mode: Mode, symptom: GeneralSymptomEntry? = nil, checkIn: DailyWellnessEntry? = nil, mood: DailyMood? = nil) {
+        _mood = State(initialValue: mood ?? checkIn?.mood)
         self.mode = mode
         if let symptom {
             _date = State(initialValue: symptom.date)
@@ -32,57 +35,88 @@ struct WellnessEntryView: View {
         }
     }
 
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    Text(mode == .symptom
-                         ? "Log a digestive symptom even when you have not had a bowel movement."
-                         : "Record your overall digestive discomfort today. Zero means you explicitly reported no discomfort.")
-                        .font(.subheadline)
-                }
-                if mode == .symptom {
-                    Section("Symptom") {
-                        Picker("Type", selection: $kind) {
-                            ForEach(DigestiveSymptomKind.allCases) { value in
-                                Text(value.rawValue).tag(value)
-                            }
+    @ScaledMetric(relativeTo: .body) private var symptomWidth: CGFloat = 144
+
+    private var ready: Bool {
+        loaded && severity != nil && (mode == .checkIn || kind != nil)
+    }
+
+    private var symptomChoices: some View {
+        GutCheckWellnessCard {
+            Text("What did you feel?").font(.headline)
+            Text("Choose one symptom for this entry.").font(.subheadline).foregroundStyle(ColorTheme.secondaryText)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: symptomWidth), spacing: 8)], spacing: 8) {
+                ForEach(DigestiveSymptomKind.allCases) { value in
+                    Button {
+                        kind = value
+                    } label: {
+                        HStack(spacing: 6) {
+                            if kind == value { Image(systemName: "checkmark") }
+                            Text(value.rawValue)
+                                .font(.subheadline.weight(.medium))
+                                .fixedSize(horizontal: false, vertical: true)
                         }
-                        DatePicker("When it occurred", selection: $date, in: ...Date.now)
+                        .padding(8)
+                        .frame(maxWidth: .infinity, minHeight: 46)
+                        .foregroundStyle(kind == value ? .white : ColorTheme.primaryText)
+                        .background(kind == value ? GutCheckBrand.plum : ColorTheme.surface,
+                                    in: RoundedRectangle(cornerRadius: 14))
                     }
-                } else {
-                    Section("Check-in date") {
-                        Text(date.formatted(date: .abbreviated, time: .omitted))
-                    }
-                }
-                Section(mode == .symptom ? "Symptom severity" : "Overall discomfort") {
-                    Picker("Rating", selection: $severity) {
-                        Text("Choose a rating").tag(nil as Int?)
-                        ForEach((mode == .symptom ? 1 : 0)...10, id: \.self) { value in
-                            Text(String(value)).tag(Optional(value))
-                        }
-                    }
-                    Text(mode == .symptom ? "1 = mild · 10 = worst imaginable" : "0 = none · 10 = worst imaginable")
-                        .font(.caption)
-                }
-                Section("Notes (optional)") {
-                    TextField("Anything else you want to record", text: $notes, axis: .vertical)
-                }
-                if existingRecord && loaded {
-                    Section {
-                        Button("Delete entry", role: .destructive) { confirmDelete = true }
-                    }
-                }
-                if let error {
-                    Section {
-                        Text(error).foregroundStyle(.secondary)
-                        if !loaded { Button("Retry") { load() } }
-                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(value.rawValue)
+                    .accessibilityAddTraits(kind == value ? .isSelected : [])
                 }
             }
-            .scrollContentBackground(.hidden)
+        }
+    }
+
+    private var rating: some View {
+        GutCheckWellnessCard {
+            Text(mode == .symptom ? "How strong was it?" : "How much digestive discomfort did you feel?")
+                .font(.headline)
+            JournalRating(selection: $severity, allowsZero: mode == .checkIn)
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 16) {
+                    if mode == .symptom {
+                        symptomChoices
+                    } else {
+                        JournalWelcome(title: "How did your gut feel?", detail: date.formatted(date: .complete, time: .omitted),
+                                       tint: .sage, expression: .comforting)
+                    }
+                    if mode == .checkIn {
+                        MoodChoices(selection: mood) { mood = mood == $0 ? nil : $0 }
+                    }
+                    rating
+                    if mode == .symptom {
+                        GutCheckWellnessCard {
+                            JournalDateTimePicker(title: "When it occurred", selection: $date)
+                        }
+                    }
+                    GutCheckWellnessCard {
+                        Label("Notes (optional)", systemImage: "pencil").font(.headline)
+                        TextField("Anything you’d like to remember?", text: $notes, axis: .vertical)
+                            .lineLimit(2...6)
+                            .accessibilityLabel("Notes")
+                    }
+                    if let error {
+                        Text(error).foregroundStyle(ColorTheme.primaryText)
+                        if !loaded { Button("Retry") { load() } }
+                    }
+                    if existingRecord && loaded {
+                        Button("Delete entry", role: .destructive) { confirmDelete = true }
+                            .frame(minHeight: 44)
+                    }
+                }
+                .padding()
+            }
+            .scrollDismissesKeyboard(.interactively)
             .background(GutCheckBrand.background(scheme))
-            .navigationTitle(mode == .symptom ? "Log digestive symptom" : "Daily check-in")
+            .navigationTitle(mode == .symptom ? (textSize >= .xxxLarge ? "Symptom" : "Digestive symptom") : "Daily check-in")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -90,7 +124,7 @@ struct WellnessEntryView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { save() }
-                        .disabled(!loaded || severity == nil)
+                        .disabled(!ready)
                 }
             }
             .task { if !loaded { load() } }
@@ -110,6 +144,7 @@ struct WellnessEntryView: View {
                 recordID = existing.id
                 date = existing.date
                 severity = existing.discomfort
+                mood = mood ?? existing.mood
                 notes = existing.notes
             }
             existingRecord = mode == .symptom
@@ -138,9 +173,10 @@ struct WellnessEntryView: View {
         guard loaded, let severity else { return }
         do {
             if mode == .symptom {
+                guard let kind else { return }
                 try store.save(GeneralSymptomEntry(id: recordID, date: date, kind: kind, severity: severity, notes: notes))
             } else {
-                try store.save(DailyWellnessEntry(id: recordID, date: date, discomfort: severity, notes: notes))
+                try store.save(DailyWellnessEntry(id: recordID, date: date, discomfort: severity, notes: notes, mood: mood))
             }
             dismiss()
         } catch {

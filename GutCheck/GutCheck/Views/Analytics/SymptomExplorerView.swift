@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct SymptomExplorerView: View {
+    @Environment(\.dynamicTypeSize) private var textSize
     @State private var viewModel = SymptomExplorerViewModel()
 
     var body: some View {
@@ -45,20 +46,18 @@ struct SymptomExplorerView: View {
                 .typography(Typography.headline)
                 .foregroundStyle(ColorTheme.primaryText)
 
-            Picker("Symptom", selection: Binding(
-                get: { viewModel.selectedSymptom },
-                set: { newValue in
-                    if let symptom = newValue {
+            Menu {
+                ForEach(viewModel.recentSymptoms) { symptom in
+                    Button(viewModel.symptomLabel(for: symptom)) {
                         viewModel.selectSymptom(symptom)
                     }
                 }
-            )) {
-                ForEach(viewModel.recentSymptoms) { symptom in
-                    Text(viewModel.symptomLabel(for: symptom))
-                        .tag(Optional(symptom))
-                }
+            } label: {
+                Text(viewModel.selectedSymptom.map { viewModel.symptomLabel(for: $0) } ?? "Choose an entry")
+                    .fixedSize(horizontal: false, vertical: true)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             }
-            .pickerStyle(.menu)
             .padding(12)
             .background(ColorTheme.surface)
             .clipShape(.rect(cornerRadius: 12))
@@ -68,13 +67,17 @@ struct SymptomExplorerView: View {
 
     // MARK: - Selected Symptom Card
 
+    private var detailLayout: AnyLayout {
+        textSize >= .xLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(spacing: 16))
+    }
+
     private func selectedSymptomCard(_ symptom: Symptom) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Label("Symptom Details", systemImage: "info.circle.fill")
                 .typography(Typography.headline)
                 .foregroundStyle(ColorTheme.primaryText)
 
-            HStack(spacing: 16) {
+            detailLayout {
                 symptomDetailItem(
                     icon: "calendar",
                     label: "Date",
@@ -88,7 +91,7 @@ struct SymptomExplorerView: View {
                 )
             }
 
-            HStack(spacing: 16) {
+            detailLayout {
                 symptomDetailItem(
                     icon: "bolt.fill",
                     label: "Pain",
@@ -136,14 +139,18 @@ struct SymptomExplorerView: View {
         VStack(spacing: 4) {
             Image(systemName: icon)
                 .typography(Typography.caption)
-                .foregroundStyle(ColorTheme.accent)
+                .foregroundStyle(color)
+                .accessibilityHidden(true)
             Text(value)
                 .font(.subheadline.bold())
-                .foregroundStyle(color)
+                .foregroundStyle(ColorTheme.primaryText)
             Text(label)
                 .typography(Typography.caption)
                 .foregroundStyle(ColorTheme.secondaryText)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityValue(value)
         .frame(maxWidth: .infinity)
     }
 
@@ -169,22 +176,23 @@ struct SymptomExplorerView: View {
         VStack(alignment: .leading, spacing: 12) {
             // Header: score badge, meal name, type, time gap
             HStack(spacing: 12) {
-                // Trigger likelihood score badge
-                ZStack {
-                    Circle()
-                        .fill(scoreColor(suspected.triggerLikelihood).opacity(0.15))
-                        .frame(width: 44, height: 44)
-                    Text("\(suspected.triggerLikelihood)")
-                        .font(.subheadline.bold().monospacedDigit())
-                        .foregroundStyle(scoreColor(suspected.triggerLikelihood))
-                }
+                Text("\(suspected.triggerLikelihood)")
+                    .font(.subheadline.bold().monospacedDigit())
+                    .fixedSize()
+                    .foregroundStyle(ColorTheme.primaryText)
+                    .padding(6)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .background(scoreColor(suspected.triggerLikelihood).opacity(0.15), in: Capsule())
+                    .accessibilityLabel("Pattern score")
+                    .accessibilityValue("\(suspected.triggerLikelihood)")
 
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 8) {
+                    let mealLayout = textSize >= .xLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: 8))
+                    mealLayout {
                         Text(suspected.meal.name)
                             .font(.subheadline.bold())
                             .foregroundStyle(ColorTheme.primaryText)
-                            .lineLimit(1)
+                            .fixedSize(horizontal: false, vertical: true)
 
                         mealTypeBadge(suspected.meal.type)
                     }

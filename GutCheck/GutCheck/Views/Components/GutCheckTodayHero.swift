@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Decorative Today scene; no health claims or persisted check-in data.
 struct GutCheckTodayHero: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("gutcheck.showCompanion") private var showCompanion = true
 
@@ -16,8 +17,10 @@ struct GutCheckTodayHero: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("A little better, together.")
                 .font(.title2.weight(.semibold))
+                .padding(.trailing, typeSize.isAccessibilitySize ? 0 : 70)
             Text("Listen to your body. Discover what works for you.")
                 .font(.body)
+                .padding(.trailing, typeSize.isAccessibilitySize ? 0 : 70)
             if showCompanion {
                 GusCompanionView()
                     .frame(width: 110, height: 110)
@@ -27,7 +30,10 @@ struct GutCheckTodayHero: View {
                 showCompanion.toggle()
             }
             .font(.footnote.weight(.semibold))
+            .padding(.horizontal, 16)
             .frame(minHeight: 44)
+            .foregroundStyle(GutCheckBrand.plum)
+            .background(.white, in: Capsule())
             .accessibilityHint("Changes whether the decorative companion appears")
         }
         .foregroundStyle(foreground)
@@ -44,6 +50,7 @@ struct GutCheckTodayHero: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                         .padding(18)
                         .offset(y: offset * 0.4)
+                        .opacity(typeSize.isAccessibilitySize ? 0 : 1)
                     TodayHill()
                         .fill(evening ? Color(hex: "#625573") : Color(hex: "#C1D7CC"))
                         .offset(y: offset)

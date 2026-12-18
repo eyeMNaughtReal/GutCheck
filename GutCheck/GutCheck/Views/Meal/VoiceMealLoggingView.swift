@@ -14,6 +14,7 @@
 import SwiftUI
 
 struct VoiceMealLoggingView: View {
+    @Environment(\.dynamicTypeSize) private var textSize
 
     @Environment(\.dismiss) private var dismiss
 
@@ -46,7 +47,7 @@ struct VoiceMealLoggingView: View {
     private var content: some View {
         switch viewModel.phase {
         case .ready:
-            readyView
+            ScrollView { readyView }
         case .recording:
             recordingView
         case .extracting:
@@ -54,7 +55,7 @@ struct VoiceMealLoggingView: View {
         case .reviewing:
             reviewView
         case .failed(let message):
-            failureView(message)
+            ScrollView { failureView(message) }
         }
     }
 
@@ -62,6 +63,21 @@ struct VoiceMealLoggingView: View {
 
     private var readyView: some View {
         VStack(spacing: 24) {
+#if DEBUG && targetEnvironment(simulator) && GUTCHECK_DEMO
+            Button("Review sample transcript") {
+                let items = DemoJournal.plate()
+                viewModel.transcript = items.map { $0.quantity + " " + $0.name }.joined(separator: ", ")
+                viewModel.candidates = items.map { item in
+                    let candidate = SpokenFoodCandidate(food: SpokenFood(name: item.name, brand: nil,
+                        kind: .ingredient, varietyWasSpecified: true, amountCertainty: .stated,
+                        statedAmount: item.quantity, containerSize: nil, fractionConsumed: nil, portionHint: .medium))
+                    candidate.selectedItem = item
+                    candidate.lookupState = .matched
+                    return candidate
+                }
+                viewModel.phase = .reviewing
+            }.buttonStyle(GutCheckPrimaryButtonStyle()).padding()
+#endif
             Spacer()
 
             Image(systemName: "waveform")
@@ -110,7 +126,7 @@ struct VoiceMealLoggingView: View {
                         .typography(Typography.headline)
                         .frame(maxWidth: .infinity)
                         .padding()
-                        .background(ColorTheme.accent)
+                        .background(GutCheckBrand.plum)
                         .foregroundStyle(.white)
                         .clipShape(.rect(cornerRadius: 12))
                 }
@@ -182,7 +198,7 @@ struct VoiceMealLoggingView: View {
                     .typography(Typography.headline)
                     .frame(maxWidth: .infinity)
                     .padding()
-                    .background(ColorTheme.accent)
+                    .background(GutCheckBrand.plum)
                     .foregroundStyle(.white)
                     .clipShape(.rect(cornerRadius: 12))
             }
@@ -230,12 +246,14 @@ struct VoiceMealLoggingView: View {
                     ForEach(viewModel.candidates) { candidate in
                         SpokenCandidateRow(candidate: candidate, viewModel: viewModel)
                     }
+                    if textSize.isAccessibilitySize { addBar }
                 }
                 .padding(20)
             }
 
-            addBar
+            if !textSize.isAccessibilitySize { addBar }
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("voiceLogging.review")
     }
 
@@ -290,13 +308,7 @@ struct VoiceMealLoggingView: View {
                     .foregroundStyle(ColorTheme.secondaryText)
             }
 
-            DatePicker(
-                "When",
-                selection: $viewModel.mealDate,
-                in: ...Date.now,
-                displayedComponents: [.date, .hourAndMinute]
-            )
-            .datePickerStyle(.compact)
+            JournalDateTimePicker(title: "When", selection: $viewModel.mealDate)
             .accessibilityIdentifier("voiceLogging.date")
         }
         .padding(16)
@@ -314,7 +326,7 @@ struct VoiceMealLoggingView: View {
                     .typography(Typography.headline)
                     .frame(maxWidth: .infinity)
                     .padding()
-                    .background(viewModel.canAddToMeal ? ColorTheme.accent : ColorTheme.surface)
+                    .background(viewModel.canAddToMeal ? GutCheckBrand.plum : ColorTheme.surface)
                     .foregroundStyle(viewModel.canAddToMeal ? .white : ColorTheme.secondaryText)
                     .clipShape(.rect(cornerRadius: 12))
             }
@@ -367,7 +379,7 @@ struct VoiceMealLoggingView: View {
                         .typography(Typography.headline)
                         .frame(maxWidth: .infinity)
                         .padding()
-                        .background(ColorTheme.accent)
+                        .background(GutCheckBrand.plum)
                         .foregroundStyle(.white)
                         .clipShape(.rect(cornerRadius: 12))
                 }

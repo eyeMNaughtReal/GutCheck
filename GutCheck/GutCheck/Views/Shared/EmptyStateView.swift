@@ -30,15 +30,22 @@ struct EmptyStateView<Actions: View>: View {
     }
 
     var body: some View {
-        ContentUnavailableView {
-            Label(title, systemImage: systemImage)
-        } description: {
+        VStack(spacing: 10) {
+            Image(systemName: systemImage)
+                .font(.title2)
+                .foregroundStyle(ColorTheme.primary)
+                .frame(width: 54, height: 54)
+                .background(ColorTheme.surface, in: Circle())
+                .accessibilityHidden(true)
+            Text(title).font(.system(.title3, design: .rounded, weight: .semibold))
             if let description {
-                Text(description)
+                Text(description).font(.subheadline).foregroundStyle(ColorTheme.secondaryText)
             }
-        } actions: {
             actions()
         }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .padding(20)
     }
 }
 

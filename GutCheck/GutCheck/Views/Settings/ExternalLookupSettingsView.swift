@@ -7,9 +7,9 @@ struct ExternalLookupSettingsView: View {
 
     var body: some View {
         Form {
-            Section {
-                Text("Online lookups are optional and off by default. Enable only the available services you want to use. Manual journal entry and local analysis do not require these services.")
-            }
+            JournalWelcome(title: "You choose what to share", detail: "Lookups are optional and off by default. Manual entry and local analysis work without them.", tint: .sage)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
             Section("Food information") {
                 Toggle("USDA FoodData Central", isOn: $usda)
                     .disabled(!ExternalLookupProvider.usda.isAvailableInBuild)
@@ -40,6 +40,8 @@ struct ExternalLookupSettingsView: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(ColorTheme.background)
         .navigationTitle("Online lookups")
     }
 }

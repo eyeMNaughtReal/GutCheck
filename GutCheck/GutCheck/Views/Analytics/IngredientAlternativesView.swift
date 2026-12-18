@@ -11,8 +11,6 @@ struct IngredientAlternativesView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 GutCheckWellnessCard {
-                    Text("Explore alternatives").font(.title2.weight(.semibold))
-                    Text("Ideas based on restrictions you recorded, not foods inferred to cause symptoms.")
                     Text("These are not verified safe products or nutritionally equivalent replacements. Check ingredient labels, preparation and your clinician's guidance.")
                         .font(.footnote)
                 }
@@ -37,14 +35,7 @@ struct IngredientAlternativesView: View {
                             Text(group.restriction.kind.rawValue).font(.subheadline)
                             ForEach(group.compoundIDs, id: \.self) { id in
                                 if let definition = CompoundExposureCatalog.definitions.first(where: { $0.id == id }) {
-                                    HStack {
-                                        CompoundIcon(compoundID: id).frame(width: 36, height: 36)
-                                        VStack(alignment: .leading) {
-                                            Text(definition.name)
-                                            Text(definition.classification).font(.caption)
-                                        }
-                                    }
-                                    .accessibilityElement(children: .combine)
+                                    CompoundIdentity(definition: definition)
                                 }
                             }
                             if group.alternatives.isEmpty {
@@ -68,6 +59,7 @@ struct IngredientAlternativesView: View {
             .padding()
         }
         .background(GutCheckBrand.background(scheme))
+        .navigationBarTitleDisplayMode(.inline)
         .navigationTitle("Ingredient alternatives")
         .task { await load() }
         .refreshable { await load() }

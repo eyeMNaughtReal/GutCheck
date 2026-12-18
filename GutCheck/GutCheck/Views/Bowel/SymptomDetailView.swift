@@ -175,7 +175,7 @@ struct SymptomDetailView: View {
                             Text("Type \(viewModel.entity.stoolType.rawValue)")
                                 .typography(Typography.subheadline)
                                 .fontWeight(.semibold)
-                                .foregroundStyle(stoolTypeColor)
+                                .foregroundStyle(ColorTheme.primaryText)
                         }
                     )
                 }
@@ -245,6 +245,7 @@ struct SymptomDetailView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
+        .accessibilityElement(children: .combine)
     }
 
     private func notesSection(notes: String) -> some View {
@@ -270,6 +271,7 @@ struct SymptomDetailView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
+        .accessibilityElement(children: .combine)
     }
 
     private var tagsSection: some View {
@@ -307,6 +309,7 @@ struct SymptomDetailView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: - Reusable Sub-views
@@ -320,7 +323,7 @@ struct SymptomDetailView: View {
         Text(label)
             .typography(Typography.caption)
             .fontWeight(.semibold)
-            .foregroundStyle(color)
+            .foregroundStyle(ColorTheme.primaryText)
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
             .background(color.opacity(0.15))
@@ -364,6 +367,7 @@ struct SymptomDetailView: View {
     }
 
     private var painLevelDescription: String {
+        if let score = viewModel.entity.discomfortScore { return "\(score)/10" }
         switch viewModel.entity.painLevel {
         case .none:     return "None"
         case .mild:     return "Mild"

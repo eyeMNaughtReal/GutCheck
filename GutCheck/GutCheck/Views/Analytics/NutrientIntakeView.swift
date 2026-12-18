@@ -24,8 +24,7 @@ struct NutrientIntakeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 GutCheckWellnessCard {
-                    Text("Recorded nutrient intake").font(.title2.weight(.semibold))
-                    Text("Review what your food journal contains. Dietary restrictions can make some nutrients worth discussing with your care team.")
+                    Text("Dietary restrictions can make some nutrients worth discussing with your care team.")
                         .font(.subheadline)
                     Picker("Review period", selection: $days) {
                         Text("7 days").tag(7)
@@ -115,6 +114,7 @@ struct NutrientIntakeView: View {
             }
             .padding()
         }
+        .navigationBarTitleDisplayMode(.inline)
         .navigationTitle("Nutrient intake")
         .task(id: days) { await load() }
         .refreshable { await load() }

@@ -19,9 +19,12 @@ struct MealBuilderView: View {
     @State private var showingDiscard = false
     @State private var showingFoodOptions = false
     @State private var showingPhotoIdentification = false
+    @State private var showingWater = false
+    @State private var showingBarcode = false
     @State private var showingVoiceLogging = false
     @State private var editingFoodItem: FoodItem?
-@State private var loadError: String? = nil
+    @State private var loadError: String?
+    @State private var saveFailed = false
     @State private var dietaryRestrictions: [DietaryRestriction]?
     @State private var dietaryProfileFailed = false
 
@@ -58,135 +61,267 @@ struct MealBuilderView: View {
             .font(.caption)
             .foregroundStyle(.secondary)
     }
-    
-    var body: some View {
-        VStack(spacing: 0) {
-            // Meal details section
-            VStack(spacing: 16) {
-                // Meal name field
-                TextField("Meal name", text: $mealService.mealName)
-                    .typography(Typography.headline)
-                    .padding()
-                    .background(ColorTheme.surface)
-                    .clipShape(.rect(cornerRadius: 12))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12)
-                            .stroke(ColorTheme.border, lineWidth: 1)
-                    )
-                    .accessibleFormField(label: "Meal name")
-                    .accessibilityHint("Enter a descriptive name for this meal, like Breakfast or Chicken Salad")
-                    .accessibilityIdentifier(AccessibilityIdentifiers.MealBuilder.mealNameField)
-                
-                VStack(spacing: 12) {
-                    // Meal type pills
-                    ScrollView(.horizontal) {
-                        HStack(spacing: 8) {
-                            ForEach(MealType.allCases, id: \.self) { type in
-                                let isSelected = mealService.mealType == type
-                                Button(action: {
-                                    mealService.mealType = type
-                                    HapticManager.shared.selection()
-                                }) {
-                                    Text(type.rawValue.capitalized)
-                                        .typography(Typography.subheadline)
-                                        .padding(.horizontal, 16)
-                                        .padding(.vertical, 8)
-                                        .background(isSelected ? ColorTheme.primary : ColorTheme.surface)
-                                        .foregroundStyle(isSelected ? .white : ColorTheme.primaryText)
-                                        .clipShape(.rect(cornerRadius: 20))
-                                        .overlay(
-                                            RoundedRectangle(cornerRadius: 20)
-                                                .stroke(isSelected ? Color.clear : ColorTheme.border, lineWidth: 1)
-                                        )
+
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.verticalSizeClass) private var verticalSize
+
+    private var scrollActions: Bool { typeSize.isAccessibilitySize || verticalSize == .compact }
+
+    private var actionLayout: AnyLayout {
+        typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
+    }
+
+    private func mealSymbol(_ type: MealType) -> String {
+        switch type {
+        case .breakfast: "sunrise.fill"
+        case .lunch: "sun.max.fill"
+        case .dinner: "moon.stars.fill"
+        case .snack: "carrot.fill"
+        case .drink: "cup.and.saucer.fill"
+        }
+    }
+
+    private var mealDetails: some View {
+        // Meal details section
+        VStack(spacing: 16) {
+            if mealService.currentMeal.isEmpty {
+                Text("What did you have?").font(.title3.bold()).accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier(AccessibilityIdentifiers.MealBuilder.emptyState)
+            }
+            if typeSize.isAccessibilitySize {
+                Text("Meal name (optional)").frame(maxWidth: .infinity, alignment: .leading)
+            }
+            TextField(typeSize.isAccessibilitySize ? "" : "Meal name (optional)", text: $mealService.mealName, axis: .vertical)
+                .lineLimit(1...4)
+                .font(.body)
+                .padding()
+                .background(ColorTheme.cardBackground, in: RoundedRectangle(cornerRadius: 16))
+                .accessibleFormField(label: "Meal name")
+                .accessibilityHint("Leave blank to use an automatic name")
+                .accessibilityIdentifier(AccessibilityIdentifiers.MealBuilder.mealNameField)
+
+            VStack(spacing: 12) {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 6) {
+                        ForEach(MealType.allCases, id: \.self) { type in
+                            let selected = mealService.mealType == type
+                            Button {
+                                mealService.mealType = type
+                                HapticManager.shared.selection()
+                            } label: {
+                                VStack(spacing: 5) {
+                                    Image(systemName: mealSymbol(type)).font(.headline)
+                                    Text(type.rawValue.capitalized).font(.caption.weight(.medium)).fixedSize()
                                 }
-                                .accessibilityLabel(type.rawValue.capitalized)
-                                .accessibilityAddTraits(isSelected ? [.isSelected] : [])
-                                .accessibilityHint("Select \(type.rawValue.capitalized) as the meal type")
+                                .padding(.vertical, 10)
+                                .padding(.horizontal, 3)
+                                .frame(minWidth: 44, maxWidth: .infinity)
+                                .foregroundStyle(selected ? .white : ColorTheme.primaryText)
+                                .background(selected ? GutCheckBrand.plum : ColorTheme.cardBackground,
+                                            in: RoundedRectangle(cornerRadius: 16))
                             }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(type.rawValue.capitalized)
+                            .accessibilityAddTraits(selected ? .isSelected : [])
                         }
-                        .padding(.horizontal)
-                        .padding(.vertical, 8)
                     }
-                    .scrollIndicators(.hidden)
-                    .background(ColorTheme.surface)
-                    .clipShape(.rect(cornerRadius: 12))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12)
-                            .stroke(ColorTheme.border, lineWidth: 1)
-                    )
-                    .accessibilityIdentifier(AccessibilityIdentifiers.MealBuilder.mealTypePicker)
-                    
-                    // When the meal was eaten.
-                    //
-                    // A native DatePicker in place of a button that opened a
-                    // separate sheet. The old control was the worse of the two
-                    // patterns this app already contained: it copied the
-                    // surface fill, corner radius and border of the meal-name
-                    // field directly above it, so two controls looked identical
-                    // while one typed and one presented a modal. Its value was
-                    // also centred, which no iOS form does.
-                    //
-                    // The custom accessibility label is gone deliberately —
-                    // DatePicker provides one, and both together made VoiceOver
-                    // announce the date twice.
-                    DatePicker(
-                        "Date & Time",
-                        // A meal cannot have been eaten in the future, and a
-                        // stray future timestamp would place it outside the
-                        // window symptom correlation examines.
-                        selection: $mealService.mealDate,
-                        in: ...Date.now,
-                        displayedComponents: [.date, .hourAndMinute]
-                    )
-                    .datePickerStyle(.compact)
+                    Picker("Meal type", selection: $mealService.mealType) {
+                        ForEach(MealType.allCases, id: \.self) { type in
+                            Text(type.rawValue.capitalized).tag(type)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                }
+                .accessibilityIdentifier(AccessibilityIdentifiers.MealBuilder.mealTypePicker)
+
+                JournalDateTimePicker(title: "Date & time", selection: $mealService.mealDate)
+                    .padding()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(ColorTheme.surface, in: RoundedRectangle(cornerRadius: 12))
+                    .accessibilityIdentifier(AccessibilityIdentifiers.MealBuilder.dateTimeButton)
+            }
+        }
+        .padding()
+    }
+
+    @State private var saving = false
+    @State private var saveAfterReview = false
+
+    private func saveMeal() {
+        guard !saving else { return }
+        saving = true
+        Task {
+            defer { saving = false }
+            do {
+                _ = try await mealService.saveMeal()
+                HapticManager.shared.success()
+                showingConfirmation = true
+
+                // Announce to VoiceOver
+                AccessibilityAnnouncement.announce("Meal saved successfully")
+            } catch {
+                HapticManager.shared.error()
+                saveFailed = true
+            }
+        }
+    }
+
+    private var inputChoices: some View {
+        VStack(spacing: 8) {
+            Button(action: {
+                HapticManager.shared.medium()
+                showingPhotoIdentification = true
+            }) {
+                HStack(spacing: 6) {
+                    Image(systemName: "camera.viewfinder")
+                    Text("Recognize a meal from a photo")
+                        .typography(Typography.button)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+                .background(GutCheckBrand.plum)
+                .foregroundStyle(.white)
+                .clipShape(.rect(cornerRadius: 12))
+            }
+            .accessibleButton(
+                label: "Recognize a meal from a photo",
+                hint: "Tap to photograph your plate and identify the foods on it"
+            )
+            .accessibilityIdentifier("mealBuilder.photoIdentify.button")
+
+            actionLayout {
+                // Add food button
+                Button(action: {
+                    HapticManager.shared.medium()
+                    showingFoodOptions = true
+                }) {
+                    HStack {
+                        Image(systemName: "plus.circle.fill")
+                        Text("Add Food Item")
+                            .typography(Typography.button)
+                    }
+                    .frame(maxWidth: .infinity)
                     .padding()
                     .background(ColorTheme.surface)
+                    .foregroundStyle(ColorTheme.primaryText)
                     .clipShape(.rect(cornerRadius: 12))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12)
-                            .stroke(ColorTheme.border, lineWidth: 1)
-                    )
-                    .accessibilityIdentifier(AccessibilityIdentifiers.MealBuilder.dateTimeButton)
+                }
+                .accessibleButton(
+                    label: "Add Food Item",
+                    hint: "Tap to search for and add food items to your meal"
+                )
+                .accessibilityIdentifier(AccessibilityIdentifiers.MealBuilder.addFoodButton)
+
+                Button(action: {
+                    HapticManager.shared.medium()
+                    showingVoiceLogging = true
+                }) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "waveform")
+                        Text("Use voice")
+                            .typography(Typography.button)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                    .background(ColorTheme.surface)
+                    .foregroundStyle(ColorTheme.primaryText)
+                    .clipShape(.rect(cornerRadius: 12))
+                }
+                .accessibleButton(
+                    label: "Use voice",
+                    hint: "Tap to describe your meal out loud and have the foods looked up"
+                )
+                .accessibilityIdentifier("mealBuilder.voiceLog.button")
+            }
+
+            actionLayout {
+                Button { showingBarcode = true } label: {
+                    Label("Barcode", systemImage: "barcode.viewfinder")
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                Button { showingWater = true } label: {
+                    Label("Water", systemImage: "drop")
+                        .frame(maxWidth: .infinity, minHeight: 44)
                 }
             }
-            .padding()
-            .background(ColorTheme.background)
-            
-            // Divider
-            Rectangle()
-                .fill(ColorTheme.border)
-                .frame(height: 1)
-            
-            // Food items list
-            ScrollView {
-                VStack(spacing: 16) {
-                    // Nutrition summary
-                    NutritionSummaryCard(nutrition: mealService.totalNutrition)
-                        .padding(.horizontal)
-                        .padding(.top)
-                        .accessibilityIdentifier(AccessibilityIdentifiers.MealBuilder.nutritionSummary)
-                    
-                    if !mealService.currentMeal.isEmpty {
-                        dietaryReview.padding(.horizontal)
-                    }
+            .font(.headline)
+            .foregroundStyle(ColorTheme.primary)
 
+        }
+        .padding(.horizontal)
+    }
+
+    private var mealActions: some View {
+        VStack {
+            actionLayout {
+                // Cancel button
+                Button(action: {
+                    HapticManager.shared.light()
                     if !mealService.currentMeal.isEmpty {
-                        GutCheckWellnessCard {
-                            Text("Ingredient observations").font(.headline)
-                            Text("Review recorded ingredients and known dietary restrictions. GutCheck cannot predict whether eating this meal will cause symptoms.")
-                                .font(.footnote)
-                        }
-                        .padding(.horizontal)
-                    }
-                    
-                    // Food items
-                    if mealService.currentMeal.isEmpty {
-                        // No .padding() here: ContentUnavailableView supplies its
-                        // own insets, and the extra ring pushed the title below
-                        // the fold on a 6.3" screen.
-                        emptyStateView
-                            .accessibilityIdentifier(AccessibilityIdentifiers.MealBuilder.emptyState)
+                        showingDiscard = true
                     } else {
+                        dismiss()
+                    }
+                }) {
+                    Text("Cancel")
+                        .typography(Typography.button)
+                        .frame(maxWidth: .infinity)
+                        .padding()
+                        .background(ColorTheme.surface)
+                        .foregroundStyle(ColorTheme.primaryText)
+                        .clipShape(.rect(cornerRadius: 12))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12)
+                                .stroke(ColorTheme.border, lineWidth: 1)
+                        )
+                }
+                .accessibleButton(
+                    label: "Cancel",
+                    hint: mealService.currentMeal.isEmpty
+                        ? "Discard this meal and return to the previous screen"
+                        : "Confirm discarding this meal before returning"
+                )
+                .accessibilityIdentifier(AccessibilityIdentifiers.MealBuilder.cancelButton)
+
+                // Save button
+                Button(action: {
+                    saveMeal()
+                }) {
+                    Text("Save Meal")
+                        .typography(Typography.button)
+                        .frame(maxWidth: .infinity)
+                        .padding()
+                        .background(GutCheckBrand.plum)
+                        .foregroundStyle(.white)
+                        .clipShape(.rect(cornerRadius: 12))
+                }
+                .disabled(mealService.currentMeal.isEmpty)
+                .opacity(mealService.currentMeal.isEmpty ? 0.6 : 1)
+                .accessibleButton(
+                    label: "Save Meal",
+                    hint: mealService.currentMeal.isEmpty
+                        ? "Add food items before saving"
+                        : "Save this meal to your food diary"
+                )
+                .accessibilityIdentifier(AccessibilityIdentifiers.MealBuilder.saveButton)
+
+            }
+        }
+        .padding()
+        .background(
+            Rectangle()
+                .fill(ColorTheme.cardBackground)
+                .shadow(color: ColorTheme.shadowColor, radius: 8, x: 0, y: -4)
+        )
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ScrollView {
+                mealDetails
+                inputChoices
+                VStack(spacing: 16) {
+                    if !mealService.currentMeal.isEmpty {
                         ForEach(Array(mealService.currentMeal.enumerated()), id: \.element.id) { index, item in
                             UnifiedFoodItemRow(
                                 item: item,
@@ -199,7 +334,7 @@ struct MealBuilderView: View {
                                     onDelete: {
                                         HapticManager.shared.warning()
                                         mealService.removeFoodItem(item)
-                                        
+
                                         // Announce deletion to VoiceOver
                                         AccessibilityAnnouncement.announce("\(item.name) removed from meal")
                                     }
@@ -224,184 +359,33 @@ struct MealBuilderView: View {
                             .padding(.horizontal)
                         }
                     }
-                    
-                    // Notes field
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Notes")
-                            .typography(Typography.subheadline)
-                            .foregroundStyle(ColorTheme.secondaryText)
-                        
-                        TextEditor(text: $mealService.notes)
-                            .typography(Typography.body)
-                            .frame(minHeight: 100)
-                            .padding(8)
-                            .background(ColorTheme.surface)
-                            .clipShape(.rect(cornerRadius: 12))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 12)
-                                    .stroke(ColorTheme.border, lineWidth: 1)
-                            )
-                            .accessibleFormField(label: "Notes")
-                            .accessibilityHint("Add any additional notes about this meal, like how you felt or special ingredients")
-                            .accessibilityIdentifier(AccessibilityIdentifiers.MealBuilder.notesField)
+
+                    if !mealService.currentMeal.isEmpty {
+                        dietaryReview.padding(.horizontal)
+                        NutritionSummaryCard(nutrition: mealService.totalNutrition)
+                            .padding(.horizontal)
+                            .accessibilityIdentifier(AccessibilityIdentifiers.MealBuilder.nutritionSummary)
+                        Text("Review ingredients and known restrictions. GutCheck can’t predict how you’ll feel after a meal.")
+                            .font(.footnote)
+                            .padding(.horizontal)
                     }
-                    .padding(.horizontal)
-                    
-                    // Bottom padding
-                    Spacer().frame(height: 100)
+                    TextField("Add a note (optional)", text: $mealService.notes, axis: .vertical)
+                        .lineLimit(2...6)
+                        .padding()
+                        .background(ColorTheme.cardBackground, in: RoundedRectangle(cornerRadius: 16))
+                        .padding(.horizontal)
+                        .accessibilityLabel("Notes")
+                        .accessibilityIdentifier(AccessibilityIdentifiers.MealBuilder.notesField)
                 }
+                .padding(.bottom)
+                if scrollActions { mealActions }
             }
-            
-            // Bottom buttons bar
-            VStack(spacing: 12) {
-                // Add food button
-                Button(action: {
-                    HapticManager.shared.medium()
-                    showingFoodOptions = true
-                }) {
-                    HStack {
-                        Image(systemName: "plus.circle.fill")
-                        Text("Add Food Item")
-                            .typography(Typography.button)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(ColorTheme.primary.opacity(0.9))
-                    .foregroundStyle(.white)
-                    .clipShape(.rect(cornerRadius: 12))
-                }
-                .accessibleButton(
-                    label: "Add Food Item",
-                    hint: "Tap to search for and add food items to your meal"
-                )
-                .accessibilityIdentifier(AccessibilityIdentifiers.MealBuilder.addFoodButton)
-
-                // The two capture options, alongside search rather than behind
-                // it: searching stays a single tap for the common case.
-                //
-                // Side by side rather than stacked. This bar already carried
-                // three rows of chrome before voice existed (#428), and a
-                // fourth full-width button pushed the food list off the
-                // screen entirely on a 6.3" phone.
-                HStack(spacing: 12) {
-                    Button(action: {
-                        HapticManager.shared.medium()
-                        showingPhotoIdentification = true
-                    }) {
-                        VStack(spacing: 4) {
-                            Image(systemName: "camera.viewfinder")
-                            Text("From Photo")
-                                .typography(Typography.button)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
-                        .background(ColorTheme.surface)
-                        .foregroundStyle(ColorTheme.primaryText)
-                        .clipShape(.rect(cornerRadius: 12))
-                    }
-                    .accessibleButton(
-                        label: "Identify from Photo",
-                        hint: "Tap to photograph your plate and identify the foods on it"
-                    )
-                    .accessibilityIdentifier("mealBuilder.photoIdentify.button")
-
-                    Button(action: {
-                        HapticManager.shared.medium()
-                        showingVoiceLogging = true
-                    }) {
-                        VStack(spacing: 4) {
-                            Image(systemName: "waveform")
-                            Text("Speak It")
-                                .typography(Typography.button)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
-                        .background(ColorTheme.surface)
-                        .foregroundStyle(ColorTheme.primaryText)
-                        .clipShape(.rect(cornerRadius: 12))
-                    }
-                    .accessibleButton(
-                        label: "Speak Your Meal",
-                        hint: "Tap to describe your meal out loud and have the foods looked up"
-                    )
-                    .accessibilityIdentifier("mealBuilder.voiceLog.button")
-                }
-
-                HStack(spacing: 12) {
-                    // Cancel button
-                    Button(action: {
-                        HapticManager.shared.light()
-                        if !mealService.currentMeal.isEmpty {
-                            showingDiscard = true
-                        } else {
-                            dismiss()
-                        }
-                    }) {
-                        Text("Cancel")
-                            .typography(Typography.button)
-                            .frame(maxWidth: .infinity)
-                            .padding()
-                            .background(ColorTheme.surface)
-                            .foregroundStyle(ColorTheme.primaryText)
-                            .clipShape(.rect(cornerRadius: 12))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 12)
-                                    .stroke(ColorTheme.border, lineWidth: 1)
-                            )
-                    }
-                    .accessibleButton(
-                        label: "Cancel",
-                        hint: mealService.currentMeal.isEmpty 
-                            ? "Discard this meal and return to the previous screen"
-                            : "Confirm discarding this meal before returning"
-                    )
-                    .accessibilityIdentifier(AccessibilityIdentifiers.MealBuilder.cancelButton)
-                    
-                    // Save button
-                    Button(action: {
-                        Task {
-                            do {
-                                HapticManager.shared.success()
-                                _ = try await mealService.saveMeal()
-                                showingConfirmation = true
-                                
-                                // Announce to VoiceOver
-                                AccessibilityAnnouncement.announce("Meal saved successfully")
-                            } catch {
-                                HapticManager.shared.error()
-                                // TODO: Show error alert
-                                AccessibilityAnnouncement.announce("Failed to save meal")
-                            }
-                        }
-                    }) {
-                        Text("Save Meal")
-                            .typography(Typography.button)
-                            .frame(maxWidth: .infinity)
-                            .padding()
-                            .background(ColorTheme.accent)
-                            .foregroundStyle(ColorTheme.text)
-                            .clipShape(.rect(cornerRadius: 12))
-                    }
-                    .disabled(mealService.currentMeal.isEmpty)
-                    .opacity(mealService.currentMeal.isEmpty ? 0.6 : 1)
-                    .accessibleButton(
-                        label: "Save Meal",
-                        hint: mealService.currentMeal.isEmpty 
-                            ? "Add food items before saving"
-                            : "Save this meal to your food diary"
-                    )
-                    .accessibilityIdentifier(AccessibilityIdentifiers.MealBuilder.saveButton)
-                    
-                }
-            }
-            .padding()
-            .background(
-                Rectangle()
-                    .fill(ColorTheme.cardBackground)
-                    .shadow(color: ColorTheme.shadowColor, radius: 8, x: 0, y: -4)
-            )
+            .scrollDismissesKeyboard(.interactively)
+            if !scrollActions { mealActions }
         }
-        .navigationTitle(mealId == nil ? "Build Your Meal" : "Edit Meal")
+        .background(ColorTheme.background)
+        .disabled(saving)
+        .navigationTitle(mealId == nil ? "Food and drink" : "Edit meal")
         .navigationBarTitleDisplayMode(.inline)
         .task {
             if let id = mealId {
@@ -435,13 +419,23 @@ struct MealBuilderView: View {
                 }
                 .environment(router)
             }
-            .presentationDetents([.medium, .large])
+            .presentationDetents([.large])
             .presentationDragIndicator(.visible)
         }
-        .sheet(isPresented: $showingPhotoIdentification) {
+        .sheet(isPresented: $showingWater) { AddWaterView() }
+        .sheet(isPresented: $showingBarcode) {
+            BarcodeEntryView { showingFoodOptions = true }
+        }
+        .sheet(isPresented: $showingPhotoIdentification, onDismiss: {
+            if saveAfterReview {
+                saveAfterReview = false
+                saveMeal()
+            }
+        }) {
             // Declining or failing identification opens search, so the flow
             // always ends somewhere the person can finish logging.
-            PhotoFoodLoggingView {
+            PhotoFoodLoggingView(restrictions: $dietaryRestrictions, profileFailed: $dietaryProfileFailed,
+                                 saveAfterReview: $saveAfterReview, newMeal: mealId == nil) {
                 showingFoodOptions = true
             }
         }
@@ -453,7 +447,7 @@ struct MealBuilderView: View {
         }
         .sheet(item: $editingFoodItem) { foodItem in
             UnifiedFoodDetailView(
-                foodItem: foodItem, 
+                foodItem: foodItem,
                 style: .full,
                 onUpdate: { updatedItem in
                     mealService.updateFoodItem(updatedItem)
@@ -471,6 +465,11 @@ struct MealBuilderView: View {
         } message: {
             Text("Are you sure you want to discard this meal? All food items will be lost.")
         }
+        .alert("Couldn’t save meal", isPresented: $saveFailed) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Your draft is still here. Review the meal and try again.")
+        }
         .alert("Meal Saved", isPresented: $showingConfirmation) {
             Button("OK") { dismiss() }
         } message: {
@@ -486,56 +485,45 @@ struct MealBuilderView: View {
             mealService.clearMeal()
         }
     }
-    
-    private var emptyStateView: some View {
-        EmptyStateView(
-            title: "No Food Items Yet",
-            systemImage: "fork.knife",
-            description: "Tap Add Food Item to start building your meal."
-        )
-    }
+
 }
 
 struct NutritionSummaryCard: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    private var layout: AnyLayout {
+        typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 16))
+    }
     let nutrition: NutritionInfo
-    
+
     var body: some View {
         VStack(spacing: 12) {
             // Header
-            HStack {
-                Text("Nutrition Summary")
+            layout {
+                Text("Recorded nutrition")
                     .typography(Typography.headline)
                     .foregroundStyle(ColorTheme.primaryText)
-                
+
                 Spacer()
-                
-                Text("\(Int(nutrition.calories ?? 0)) calories")
+
+                Text(nutrition.calories.map { "\($0) calories" } ?? "Calories unknown")
                     .typography(Typography.headline)
                     .foregroundStyle(ColorTheme.primary)
             }
-            
+
             Divider()
-            
+
             // Macros
-            HStack(spacing: 16) {
-                NutrientLabel(name: "Protein", value: nutrition.protein, unit: "g", color: .blue)
-                NutrientLabel(name: "Carbs", value: nutrition.carbs, unit: "g", color: .green)
-                NutrientLabel(name: "Fat", value: nutrition.fat, unit: "g", color: .red)
+            layout {
+                NutrientLabel(name: "Protein", value: nutrition.protein, unit: "g")
+                NutrientLabel(name: "Carbs", value: nutrition.carbs, unit: "g")
+                NutrientLabel(name: "Fat", value: nutrition.fat, unit: "g")
             }
         }
         .padding()
         .background(ColorTheme.cardBackground)
         .clipShape(.rect(cornerRadius: 12))
         .shadow(color: ColorTheme.shadowColor, radius: 4, x: 0, y: 2)
-        .accessibleGroup(
-            label: AccessibilityText.nutritionSummary(
-                calories: Int(nutrition.calories ?? 0),
-                protein: nutrition.protein ?? 0,
-                carbs: nutrition.carbs ?? 0,
-                fat: nutrition.fat ?? 0
-            ),
-            hint: "Total nutrition information for all food items in this meal"
-        )
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -543,21 +531,19 @@ struct NutrientLabel: View {
     let name: String
     let value: Double?
     let unit: String
-    let color: Color
-    
+
     var body: some View {
         VStack(spacing: 4) {
             Text(name)
                 .typography(Typography.caption)
                 .foregroundStyle(ColorTheme.secondaryText)
-            
-            Text("\((value ?? 0).formatted(.number.precision(.fractionLength(1)))) \(unit)")
+
+            Text(value.map { "\($0.formatted(.number.precision(.fractionLength(1)))) \(unit)" } ?? "Unknown")
                 .typography(Typography.headline)
-                .foregroundStyle(color)
+                .foregroundStyle(ColorTheme.primaryText)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(name): \((value ?? 0).formatted(.number.precision(.fractionLength(1)))) \(unit)")
     }
 }
 

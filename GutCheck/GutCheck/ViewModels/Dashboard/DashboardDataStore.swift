@@ -40,6 +40,7 @@ enum AIInsightSeverity {
 /// Central data store for dashboard functionality
 /// Manages all dashboard-related data including health insights, meal/symptom data,
 /// and real-time calculations for health scoring and recommendations.
+@MainActor
 @Observable final class DashboardDataStore {
     // MARK: - Published Properties
     
@@ -288,7 +289,7 @@ enum AIInsightSeverity {
                 let symptoms = try await symptomRepository.getSymptoms(for: selectedDate)
                 
                 // Load today's meals using the current user ID
-                if let currentUser = await userService?.currentUser {
+                if let currentUser = userService?.currentUser {
                     let userMeals = try await mealRepository.fetchMealsForDate(
                         selectedDate,
                         userId: currentUser.id

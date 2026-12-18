@@ -17,6 +17,7 @@ final class StoredSymptom {
     /// Stored as `Int` raw values so `#Predicate` can compare them directly.
     var stoolTypeRawValue: Int
     var painLevelRawValue: Int
+    var discomfortScore: Int?
     var urgencyLevelRawValue: Int
 
     var notes: String?
@@ -69,6 +70,7 @@ extension StoredSymptom {
             createdAt: symptom.createdAt,
             updatedAt: symptom.updatedAt
         )
+        discomfortScore = symptom.discomfortScore
     }
 
     /// Applies an edited symptom onto the existing row, preserving `createdAt`.
@@ -76,6 +78,7 @@ extension StoredSymptom {
         date = symptom.date
         stoolTypeRawValue = symptom.stoolType.rawValue
         painLevelRawValue = symptom.painLevel.rawValue
+        discomfortScore = symptom.discomfortScore
         urgencyLevelRawValue = symptom.urgencyLevel.rawValue
         notes = symptom.notes
         tags = symptom.tags
@@ -89,6 +92,7 @@ extension StoredSymptom {
             date: date,
             stoolType: StoolType(rawValue: stoolTypeRawValue) ?? .type4,
             painLevel: PainLevel(rawValue: painLevelRawValue) ?? .none,
+            discomfortScore: discomfortScore,
             urgencyLevel: UrgencyLevel(rawValue: urgencyLevelRawValue) ?? .none,
             notes: notes,
             tags: tags,

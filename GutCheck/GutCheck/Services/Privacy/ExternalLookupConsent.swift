@@ -19,7 +19,9 @@ enum ExternalLookupProvider: String, CaseIterable {
     /// privacy, licensing and data-use obligations and explicitly configured it.
     /// This allowlist is separate from the user's revocable consent.
     var isAvailableInBuild: Bool {
-        #if DEBUG
+        #if DEBUG && targetEnvironment(simulator) && GUTCHECK_DEMO
+        return false
+        #elseif DEBUG
         return true
         #else
         let approved = Bundle.main.object(forInfoDictionaryKey: "GutCheckApprovedLookupProviders") as? [String] ?? []

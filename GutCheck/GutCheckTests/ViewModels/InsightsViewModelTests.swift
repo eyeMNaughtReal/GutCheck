@@ -278,3 +278,47 @@ struct InsightsViewModelTests {
         #expect(doseRepo.rangeFetchCallCount == 1)
     }
 }
+
+extension InsightsViewModelTests {
+    @Test func weeklyReportUsesCompletedWindowsAndRecentMealsOnly() async {
+        let repo = MockMealRepository()
+        let now = Date.now
+        repo.mealsToReturn = [
+            makeMeal(date: now.addingTimeInterval(-9 * 86400), foodItems: [makeFoodItem(name: "Older")]),
+            makeMeal(date: now.addingTimeInterval(-12 * 3600), foodItems: [makeFoodItem(name: "Rice")]),
+            makeMeal(date: now.addingTimeInterval(-3 * 3600), foodItems: [makeFoodItem(name: "Oats")])
+        ]
+        let symptoms = MockSymptomRepository()
+        let entry = makeSymptom(date: now, painLevel: .mild)
+        symptoms.symptomsToReturn = [entry, entry, makeSymptom(date: now.addingTimeInterval(-9 * 86400), painLevel: .mild)]
+        let vm = InsightsViewModel(mealRepository: repo, symptomRepository: symptoms,
+            healthKitManager: MockHealthKitManager(), medicationDoseRepository: MockMedicationDoseRepository(),
+            wellnessLoader: { WellnessJournal() })
+        await vm.loadInsights()
+        #expect(vm.weeklyFoodEvidence.map(\.foodName) == ["Rice"])
+        #expect(vm.weeklyMealCount == 2)
+        #expect(vm.weeklySymptomCount == 1)
+        #expect(vm.recentMeals.count == 3)
+        vm.setMealObservationWindow(.early)
+        #expect(Set(vm.weeklyFoodEvidence.map(\.foodName)) == ["Rice", "Oats"])
+        vm.setMealObservationWindow(.extended)
+        #expect(vm.weeklyFoodEvidence.isEmpty)
+    }
+
+    @Test func barcodeRequiresAValidCheckDigit() {
+        for value in ["96385074", "036000291452", "4006381333931", "00036000291452"] {
+            #expect(BarcodeEntryView.valid(value))
+        }
+        for value in ["", "123", "4006381333932", "40063813339a1"] {
+            #expect(!BarcodeEntryView.valid(value))
+        }
+    }
+
+    @Test func waterUnitsPreserveDraftVolume() {
+        #expect(WaterUnit.cups.volume(1) == WaterUnit.ounces.volume(8))
+        #expect(WaterUnit.milliliters.volume(250) == 250)
+        #expect(WaterUnit.cups.volume(-1) == nil)
+        #expect(WaterUnit.ounces.volume(.infinity) == nil)
+        #expect(WaterUnit.milliliters.volume(0) == nil)
+    }
+}

@@ -9,6 +9,7 @@
 import SwiftUI
 
 struct LogMedicationDoseView: View {
+    @Environment(\.dynamicTypeSize) private var textSize
     @State private var viewModel = LogMedicationDoseViewModel()
     @Environment(\.dismiss) private var dismiss
 
@@ -32,7 +33,7 @@ struct LogMedicationDoseView: View {
             }
             .scrollContentBackground(.hidden)
             .background(ColorTheme.background)
-            .navigationTitle("Log Medication")
+            .navigationTitle(textSize >= .xxxLarge ? "Dose" : "Medication dose")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbarItems }
             .alert("Dose Logged!", isPresented: $viewModel.showingSuccessAlert) {
@@ -66,10 +67,6 @@ struct LogMedicationDoseView: View {
 
     private var logForm: some View {
         Form {
-            Section {
-                GutCheckFirstUseTip(id: "dose", title: "Record the dose you took",
-                    message: "Your listed instructions are a reference. Enter the actual amount, or mark it unknown. Logging never changes your prescribed schedule.", icon: "pills")
-            }
             // ── Medication picker ─────────────────────────────────────
             Section(header: Text("Which medication?")) {
                 Picker("Medication", selection: $viewModel.selectedMedication) {
@@ -81,9 +78,22 @@ struct LogMedicationDoseView: View {
                 .labelsHidden()
             }
 
+            Section("What did you take?") {
+                Toggle("Amount unknown", isOn: $viewModel.amountUnknown)
+                if !viewModel.amountUnknown {
+                    TextField("Amount actually taken", text: $viewModel.actualAmountText)
+                        .keyboardType(.decimalPad)
+                    TextField("Unit (e.g. mg, mL, tablets)", text: $viewModel.actualUnit)
+                }
+                JournalDateTimePicker(title: "Date & time", selection: $viewModel.dateTaken)
+                Text("Enter the amount you took or mark it unknown. Logging won’t change your listed instructions.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+
             // ── Dosage summary (read-only, derived from selected med) ─
             if let med = viewModel.selectedMedication, med.dosage.amount > 0 {
-                Section(header: Text("Listed medication instructions")) {
+                DisclosureGroup("Listed medication instructions") {
                     HStack {
                         Label("Amount", systemImage: "pills")
                         Spacer()
@@ -97,29 +107,6 @@ struct LogMedicationDoseView: View {
                             .foregroundStyle(.secondary)
                     }
                 }
-            }
-
-            Section("Actual dose taken") {
-                Toggle("Amount unknown", isOn: $viewModel.amountUnknown)
-                if !viewModel.amountUnknown {
-                    TextField("Amount actually taken", text: $viewModel.actualAmountText)
-                        .keyboardType(.decimalPad)
-                    TextField("Unit (e.g. mg, mL, tablets)", text: $viewModel.actualUnit)
-                }
-                Text("Record what you took, not a recommended dose. This does not change your medication instructions.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
-
-            // ── When taken ────────────────────────────────────────────
-            Section(header: Text("When did you take it?")) {
-                DatePicker(
-                    "Date & Time",
-                    selection: $viewModel.dateTaken,
-                    in: ...Date.now,
-                    displayedComponents: [.date, .hourAndMinute]
-                )
-                .datePickerStyle(.compact)
             }
 
             // ── Notes ─────────────────────────────────────────────────
@@ -138,6 +125,8 @@ struct LogMedicationDoseView: View {
                 }
             }
         }
+        .scrollDismissesKeyboard(.interactively)
+        .tint(ColorTheme.primary)
     }
 
     // MARK: - Subviews
@@ -147,33 +136,16 @@ struct LogMedicationDoseView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    /// Empty state for when there is nothing to log against.
-    ///
-    /// `ContentUnavailableView` rather than a hand-built stack: it supplies the
-    /// platform's own metrics, spacing and Dynamic Type behaviour, which the
-    /// previous version approximated with a fixed `.padding(.horizontal, 32)`
-    /// and a hardcoded 56pt glyph.
-    ///
-    /// The old copy read "Settings → Health Data → My Medications". There is no
-    /// "Health Data" level in Settings — the real row sits under Medications —
-    /// so anyone following it went hunting for a screen that does not exist,
-    /// made worse by Settings having a plausible-looking "Healthcare" section.
-    /// That instruction is not corrected here, it is gone: the action is offered
-    /// directly, which leaves no path to describe and none to get wrong.
-    ///
-    /// The old "Dismiss" button is gone too. It sat where the useful action
-    /// belongs, and Cancel in the toolbar already dismisses, as does swiping
-    /// down — three ways out and none forward.
     private var emptyStateView: some View {
-        ContentUnavailableView {
-            Label("No Active Medications", systemImage: "pills")
-        } description: {
-            Text("Add a medication before logging a dose.")
-        } actions: {
-            Button("Add Medication") {
-                showingAddMedication = true
+        ScrollView {
+            VStack(spacing: 16) {
+                JournalWelcome(title: "What did you take?", detail: "First, add the medication to your list. Then you can record a dose.", tint: .lilac)
+                Button { showingAddMedication = true } label: {
+                    Label("Add Medication", systemImage: "plus.circle.fill")
+                }
+                .buttonStyle(GutCheckPrimaryButtonStyle())
             }
-            .buttonStyle(.borderedProminent)
+            .padding()
         }
     }
 

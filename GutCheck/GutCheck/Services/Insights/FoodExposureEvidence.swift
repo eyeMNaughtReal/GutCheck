@@ -19,12 +19,14 @@ enum FoodExposureCalculator {
         observationEnd: Date,
         window: ClosedRange<TimeInterval> = 7200...28800,
         generalSymptoms: [GeneralSymptomEntry] = [],
+        groupSharedMeals: Bool = false,
         labels: (Meal) -> [String] = { $0.foodItems.map(\.name) }
     ) -> [FoodExposureEvidence] {
         guard window.lowerBound >= 0, window.upperBound.isFinite else { return [] }
         let reportDates = SymptomObservation.dates(bowel: symptoms, general: generalSymptoms)
         struct Counts {
             var name: String
+            var mealIDs = Set<String>()
             var exposures = 0
             var reports = 0
             var overlaps = 0
@@ -49,13 +51,25 @@ enum FoodExposureCalculator {
                 let key = name.lowercased()
                 guard !key.isEmpty, seen.insert(key).inserted else { continue }
                 var count = counts[key] ?? Counts(name: name)
+                if groupSharedMeals { count.mealIDs.insert(meal.id) }
                 count.exposures += 1
                 if reported { count.reports += 1 }
                 if overlaps { count.overlaps += 1 }
                 counts[key] = count
             }
         }
-        return counts.values.map {
+        // Equal counts alone cannot establish that foods were eaten together.
+        let rows: [Counts]
+        if groupSharedMeals {
+            rows = Dictionary(grouping: counts.values, by: \.mealIDs).values.compactMap { group in
+                guard var first = group.first else { return nil }
+                first.name = group.map(\.name).sorted().joined(separator: " + ")
+                return first
+            }
+        } else {
+            rows = Array(counts.values)
+        }
+        return rows.map {
             FoodExposureEvidence(foodName: $0.name, observedMealCount: $0.exposures,
                 mealsWithReportedSymptoms: $0.reports, overlappingMealCount: $0.overlaps)
         }.sorted {

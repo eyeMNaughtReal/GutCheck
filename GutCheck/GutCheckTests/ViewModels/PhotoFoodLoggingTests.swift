@@ -275,3 +275,21 @@ struct PhotoFoodLoggingTests {
         #expect(candidate.brandHint == nil)
     }
 }
+
+extension PhotoFoodLoggingTests {
+    @Test func unresolvedFoodsRequireCorrectionOrExplicitExclusion() {
+        let model = PhotoFoodLoggingViewModel()
+        let rice = PhotoFoodCandidate(food: IdentifiedFood(name: "Rice", confidence: .high, portionHint: .medium))
+        rice.selectedItem = FoodItem(name: "Rice", quantity: "1 cup", ingredients: ["Rice"], source: .manual, isUserEdited: true)
+        rice.lookupState = .matched
+        let other = PhotoFoodCandidate(food: IdentifiedFood(name: "Sauce", confidence: .low, portionHint: .small))
+        other.lookupState = .noMatch
+        model.candidates = [rice, other]
+        #expect(!model.canAddToMeal)
+        other.isIncluded = false
+        #expect(model.canAddToMeal)
+        #expect(model.itemsToAdd.map(\.name) == ["Rice"])
+        rice.isIncluded = false
+        #expect(!model.canAddToMeal)
+    }
+}

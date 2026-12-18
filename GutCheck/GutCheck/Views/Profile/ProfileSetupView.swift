@@ -29,7 +29,7 @@ struct ProfileSetupView: View {
                             .bold()
                             .frame(maxWidth: .infinity)
                             .padding()
-                            .background(ColorTheme.accent)
+                            .background(GutCheckBrand.plum)
                             .foregroundStyle(.white)
                             .clipShape(.rect(cornerRadius: 10))
                     }

@@ -287,8 +287,8 @@ enum SpeechCaptureUnavailableReason: Equatable {
 
         // Buffer size is the framework's business, so the tap asks for the
         // input node's own format and lets the converter reconcile it.
-        inputNode.installTap(onBus: 0, bufferSize: 4096, format: inputFormat) { buffer, _ in
-            guard let inputs = try? converter.convert(buffer, at: nil) else { return }
+        try inputNode.installAudioTap(onBus: 0, bufferSize: 4096, format: inputFormat) { buffer, _ in
+            guard let inputs = try? converter.convert(AVAudioPCMBuffer(copying: buffer), at: nil) else { return }
             for input in inputs {
                 builder.yield(input)
             }
@@ -355,7 +355,7 @@ enum SpeechCaptureUnavailableReason: Equatable {
         if let lastSampleTime {
             try? await analyzer.finalizeAndFinish(through: lastSampleTime)
         } else {
-            try? await analyzer.cancelAndFinishNow()
+            await analyzer.cancelAndFinishNow()
         }
     }
 

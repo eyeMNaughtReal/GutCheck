@@ -23,6 +23,8 @@ struct ProfileAvatarButton: View {
                 profileImage: profileImage,
                 isLoadingImage: isLoadingImage
             )
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(PlainButtonStyle())
         .accessibilityLabel("Profile Menu")
@@ -112,7 +114,7 @@ struct ProfileAvatarContent: View {
                     .frame(width: size, height: size)
                     .overlay(
                         Group {
-                            if let user = user {
+                            if let user, !user.initials.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                                 Text(user.initials)
                                     .font(.system(size: size * 0.4, weight: .semibold))
                                     .foregroundStyle(ColorTheme.accent)

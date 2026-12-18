@@ -1,6 +1,10 @@
 import SwiftUI
 
 struct MealDetailView: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    private var nutrientLayout: AnyLayout {
+        typeSize >= .xLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: 16))
+    }
     @State private var viewModel: MealDetailViewModel
     @Environment(\.dismiss) private var dismiss
     @Environment(AppRouter.self) var router
@@ -40,7 +44,7 @@ struct MealDetailView: View {
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
             .background(mealTypeColor(type).opacity(0.2))
-            .foregroundStyle(mealTypeColor(type))
+            .foregroundStyle(ColorTheme.primaryText)
             .clipShape(.rect(cornerRadius: 12))
     }
     
@@ -265,12 +269,12 @@ struct MealDetailView: View {
     private func nutritionSummaryCard(nutrition: NutritionInfo) -> some View {
         VStack(spacing: 12) {
             // Header
-            HStack {
+            nutrientLayout {
                 Text("Total Nutrition")
                     .typography(Typography.headline)
                     .foregroundStyle(ColorTheme.primaryText)
                 
-                Spacer()
+                if typeSize < .xLarge { Spacer() }
                 
                 Text("\(nutrition.calories ?? 0) calories")
                     .typography(Typography.headline)
@@ -280,14 +284,14 @@ struct MealDetailView: View {
             Divider()
             
             // Macros
-            HStack(spacing: 16) {
+            nutrientLayout {
                 nutritionItem(name: "Protein", value: nutrition.protein, unit: "g", color: .blue)
                 nutritionItem(name: "Carbs", value: nutrition.carbs, unit: "g", color: .green)
                 nutritionItem(name: "Fat", value: nutrition.fat, unit: "g", color: .red)
             }
             
             if let fiber = nutrition.fiber, fiber > 0 {
-                HStack(spacing: 16) {
+                nutrientLayout {
                     nutritionItem(name: "Fiber", value: fiber, unit: "g", color: .orange)
                     nutritionItem(name: "Sugar", value: nutrition.sugar, unit: "g", color: .purple)
                     nutritionItem(name: "Sodium", value: nutrition.sodium, unit: "mg", color: .gray)
@@ -307,11 +311,15 @@ struct MealDetailView: View {
             
             Text("\((value ?? 0).formatted(.number.precision(.fractionLength(1))))\(unit)")
                 .font(.subheadline.bold())
-                .foregroundStyle(color)
+                .foregroundStyle(ColorTheme.primaryText)
+            Capsule().fill(color).frame(width: 32, height: 3).accessibilityHidden(true)
         }
         .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(name)
+        .accessibilityValue("\((value ?? 0).formatted(.number.precision(.fractionLength(1)))) \(unit == "mg" ? "milligrams" : "grams")")
     }
-    
+
     // MARK: - Helper Functions
     
     private func calculateTotalNutrition() -> NutritionInfo {

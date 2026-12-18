@@ -6,14 +6,13 @@
 //
 
 import Foundation
-import UserNotifications
 
 @MainActor
 @Observable class LogSymptomViewModel: HasLoadingState {
     // Form state (unchanged)
     var symptomDate = Date.now
     var selectedStoolType: StoolType?
-    var selectedPainLevel: Int = 0
+    var discomfortScore: Int = 0
     var selectedUrgencyLevel: UrgencyLevel = .none
     var selectedTags: Set<String> = []
     var customTag: String = ""
@@ -37,6 +36,15 @@ import UserNotifications
     
     init(symptomRepository: any SymptomRepositoryProtocol = SymptomRepository.shared) {
         self.symptomRepository = symptomRepository
+    }
+
+    static func category(forDiscomfort score: Int) -> PainLevel {
+        switch score {
+        case 1...3: .mild
+        case 4...6: .moderate
+        case 7...10: .severe
+        default: .none
+        }
     }
 
     // MARK: - Pain Level Mapping
@@ -68,7 +76,7 @@ import UserNotifications
     
     var hasChanges: Bool {
         selectedStoolType != nil ||
-        selectedPainLevel > 0 ||
+        discomfortScore > 0 ||
         selectedUrgencyLevel != .none ||
         !selectedTags.isEmpty ||
         !notes.isEmpty ||
@@ -117,12 +125,13 @@ import UserNotifications
         loadingState.startSaving()
         loadingState.clearError()
         
-        let painLevel = Self.painLevel(forPickerIndex: selectedPainLevel)
+        let painLevel = Self.category(forDiscomfort: discomfortScore)
 
         let symptom = Symptom(
             date: symptomDate,
             stoolType: stoolType,
             painLevel: painLevel,
+            discomfortScore: discomfortScore,
             urgencyLevel: selectedUrgencyLevel,
             notes: notes.isEmpty ? nil : notes,
             tags: Array(selectedTags),
@@ -165,32 +174,10 @@ import UserNotifications
         try? await HealthKitManager.shared.writeSymptomToHealthKit(symptom)
     }
     
-    // Other methods remain unchanged
-    func remindMeLater() {
-        let permissionManager = PermissionManager.shared
-        
-        // Check permission through centralized system
-        guard permissionManager.notificationStatus.isGranted else {
-            return
-        }
-        
-        let interval = UserDefaults.standard.object(forKey: "remindMeLaterInterval") as? Int ?? 15
-        
-        let content = UNMutableNotificationContent()
-        content.title = "Symptom Reminder"
-        content.body = "Don't forget to log your symptoms!"
-        content.sound = .default
-        
-        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: TimeInterval(interval * 60), repeats: false)
-        let request = UNNotificationRequest(identifier: "symptomReminder_\(UUID().uuidString)", content: content, trigger: trigger)
-        
-        UNUserNotificationCenter.current().add(request)
-    }
-    
     func resetForm() {
         symptomDate = Date.now
         selectedStoolType = nil
-        selectedPainLevel = 0
+        discomfortScore = 0
         selectedUrgencyLevel = .none
         selectedTags.removeAll()
         customTag = ""

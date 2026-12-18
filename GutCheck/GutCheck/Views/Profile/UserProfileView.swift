@@ -87,6 +87,10 @@ struct ProfileImageView: View {
                             if isLoadingImage {
                                 ProgressView()
                                     .progressViewStyle(CircularProgressViewStyle(tint: GutCheckBrand.link(scheme)))
+                            } else if user.initials.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                                Image(systemName: "person.fill")
+                                    .font(.system(size: 46))
+                                    .foregroundStyle(GutCheckBrand.link(scheme))
                             } else {
                                 Text(user.initials)
                                     .font(.system(size: 36, weight: .bold))
@@ -106,7 +110,7 @@ struct ProfileImageView: View {
                             .font(.system(size: 16, weight: .semibold))
                             .foregroundStyle(.white)
                             .padding(8)
-                            .background(Circle().fill(GutCheckBrand.link(scheme)))
+                            .background(Circle().fill(GutCheckBrand.plum))
                             .offset(x: -8, y: -8)
                     }
                 }
@@ -289,7 +293,7 @@ struct UserProfileView: View {
             }
             .sheet(isPresented: $showSettings) {
                 NavigationStack {
-                    SettingsView()
+                    SettingsView(presentedModally: true)
                         .environment(settingsVM)
                         .environment(userService)
                 }
@@ -311,6 +315,8 @@ struct UserProfileView: View {
                     .accessibilityAddTraits(.isHeader)
                 if !user.email.isEmpty {
                     Text(user.email)
+                        .accessibilityLabel("Email address")
+                        .accessibilityValue(user.email)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)

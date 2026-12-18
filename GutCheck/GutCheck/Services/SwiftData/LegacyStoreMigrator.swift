@@ -166,7 +166,7 @@ final class LegacyStoreMigrator {
     /// A file that fails to decrypt or decode is skipped rather than aborting
     /// the import — one unreadable record should not cost the user the rest of
     /// their history.
-    private func decodeAll<T: Codable>(
+    private func decodeAll<T: Sendable & Codable>(
         _ type: T.Type,
         typeName: String,
         from storage: LocalStorageService

@@ -2,6 +2,9 @@ import SwiftUI
 import Charts
 
 struct SymptomChartsView: View {
+    @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @State private var showDailyList: Bool?
     @State private var viewModel = SymptomChartsViewModel()
 
     var body: some View {
@@ -13,8 +16,13 @@ struct SymptomChartsView: View {
                 } else if let error = viewModel.error {
                     errorState(error)
                 } else {
-                    filterBar
-                    chartTabPicker
+                    if textSize >= .xLarge {
+                        filterBar.pickerStyle(.menu)
+                        chartTabPicker.pickerStyle(.menu)
+                    } else {
+                        filterBar.pickerStyle(.segmented)
+                        chartTabPicker.pickerStyle(.segmented)
+                    }
                     chartContent
                 }
             }
@@ -43,7 +51,6 @@ struct SymptomChartsView: View {
                     Text(range.displayName).tag(range)
                 }
             }
-            .pickerStyle(.segmented)
             .accessibilityIdentifier(AccessibilityIdentifiers.Insights.chartTimeRangePicker)
 
             Picker("Filter", selection: $viewModel.selectedFilter) {
@@ -51,7 +58,6 @@ struct SymptomChartsView: View {
                     Text(filter.rawValue).tag(filter)
                 }
             }
-            .pickerStyle(.segmented)
             .accessibilityIdentifier(AccessibilityIdentifiers.Insights.chartSymptomFilterPicker)
         }
     }
@@ -61,10 +67,13 @@ struct SymptomChartsView: View {
     private var chartTabPicker: some View {
         Picker("Chart Type", selection: $viewModel.selectedTab) {
             ForEach(ChartTab.allCases) { tab in
-                Label(tab.rawValue, systemImage: tab.icon).tag(tab)
+                if textSize >= .xLarge {
+                    Text(tab.rawValue).tag(tab)
+                } else {
+                    Label(tab.rawValue, systemImage: tab.icon).tag(tab)
+                }
             }
         }
-        .pickerStyle(.segmented)
         .accessibilityIdentifier(AccessibilityIdentifiers.Insights.chartTabPicker)
     }
 
@@ -91,34 +100,48 @@ struct SymptomChartsView: View {
             if viewModel.timelineData.isEmpty {
                 chartEmptyState("No symptom data for this period")
             } else {
-                Chart(viewModel.timelineData) { point in
-                    PointMark(
-                        x: .value("Date", point.date, unit: .day),
-                        y: .value("Severity", point.severityLevel)
-                    )
-                    .foregroundStyle(point.severityColor)
-                    .symbolSize(CGFloat(point.symptomCount * 40 + 40))
-                }
-                .chartYScale(domain: 0...3)
-                .chartYAxis {
-                    AxisMarks(values: [0, 1, 2, 3]) { value in
-                        AxisValueLabel {
-                            if let intVal = value.as(Int.self) {
-                                Text(severityAxisLabel(intVal))
-                                    .typography(Typography.caption)
-                            }
+                let list = showDailyList ?? (voiceOver || textSize.isAccessibilitySize)
+                Button(list ? "Show chart" : "Show daily values") { showDailyList = !list }
+                    .frame(minHeight: 44)
+                if list {
+                    ForEach(viewModel.timelineData) { point in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(point.date.formatted(date: .abbreviated, time: .omitted)).font(.headline)
+                            Text("Entries \(point.symptomCount) · Highest severity \(severityAxisLabel(point.severityLevel))")
                         }
-                        AxisGridLine()
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .accessibilityElement(children: .combine)
                     }
-                }
-                .chartXAxis {
-                    AxisMarks(values: .stride(by: .day,
-                        count: viewModel.selectedTimeRange == .last7Days ? 1 : 7)) { _ in
-                        AxisValueLabel(format: .dateTime.month(.abbreviated).day())
-                        AxisGridLine()
+                } else {
+                    Chart(viewModel.timelineData) { point in
+                        PointMark(
+                            x: .value("Date", point.date, unit: .day),
+                            y: .value("Severity", point.severityLevel)
+                        )
+                        .foregroundStyle(point.severityColor)
+                        .symbolSize(CGFloat(point.symptomCount * 40 + 40))
                     }
+                    .chartYScale(domain: 0...3)
+                    .chartYAxis {
+                        AxisMarks(values: [0, 1, 2, 3]) { value in
+                            AxisValueLabel {
+                                if let intVal = value.as(Int.self) {
+                                    Text(severityAxisLabel(intVal))
+                                        .typography(Typography.caption)
+                                }
+                            }
+                            AxisGridLine()
+                        }
+                    }
+                    .chartXAxis {
+                        AxisMarks(values: .stride(by: .day,
+                            count: viewModel.selectedTimeRange == .last7Days ? 1 : 7)) { _ in
+                            AxisValueLabel(format: .dateTime.month(.abbreviated).day())
+                            AxisGridLine()
+                        }
+                    }
+                    .frame(height: 250)
                 }
-                .frame(height: 250)
             }
         }
     }

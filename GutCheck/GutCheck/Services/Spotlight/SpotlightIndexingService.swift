@@ -12,7 +12,7 @@ import UIKit
 final class SpotlightIndexingService: Sendable {
     static let shared = SpotlightIndexingService()
 
-    private let index = CSSearchableIndex.default()
+    private var index: CSSearchableIndex { .default() }
 
     // Domain identifiers for batch operations
     private static let mealDomain = "com.gutcheck.meals"

@@ -305,10 +305,15 @@ import SwiftUI
         return items
     }
 
-    var canAddToMeal: Bool { !itemsToAdd.isEmpty }
+    var hasUnresolvedSelection: Bool {
+        candidates.contains { $0.isIncluded && ($0.lookupState != .matched || $0.selectedItem == nil) }
+    }
+
+    var canAddToMeal: Bool { !hasUnresolvedSelection && !itemsToAdd.isEmpty }
 
     /// Adds everything to the meal builder.
     func addToMeal() {
+        guard canAddToMeal else { return }
         for item in itemsToAdd {
             MealBuilderService.shared.addFoodItem(item)
         }

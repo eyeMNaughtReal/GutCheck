@@ -23,6 +23,15 @@ struct CalendarView: View {
     @State private var viewModel = CalendarViewModel()
     @State private var isShowingActionMenu = false
     @State private var showNutritionDetail = false
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.verticalSizeClass) private var verticalSize
+    // Keep the date controls within the scrolling list when a pinned header
+    // would consume most of the screen.
+    private var scrollFilters: Bool { selectedTab == nil || verticalSize == .compact || typeSize.isAccessibilitySize }
+
+    @State private var showDailyCheckIn = false
+    @Environment(\.colorScheme) private var journalScheme
+    @AppStorage("gutcheck.journal.timeline") private var chronological = false
     @State private var journalFilter: JournalFilter = .all
     @State private var journalDoses: [MedicationDoseLog] = []
     @State private var wellnessStore = WellnessJournalStore.shared
@@ -45,35 +54,82 @@ struct CalendarView: View {
         self.selectedDate = selectedDate
     }
 
+    private var filters: some View {
+        VStack(spacing: 8) {
+            if selectedTab == nil {
+                JournalWeek(date: $viewModel.selectedDate, wellness: wellness)
+            } else {
+                WeekSelector(selectedDate: $viewModel.selectedDate)
+            }
+        }
+        .padding(.vertical, 3)
+    }
+
+    private var dateHeaderLayout: AnyLayout {
+        typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+            : AnyLayout(HStackLayout())
+    }
+
+    private var filterPicker: some View {
+        Picker("Journal filter", selection: $journalFilter) {
+            ForEach(JournalFilter.allCases, id: \.self) { filter in
+                Text(filter.rawValue).tag(filter)
+            }
+        }
+    }
+
     var body: some View {
         VStack(spacing: 0) {
-            // Week Selector
-            WeekSelector(selectedDate: $viewModel.selectedDate) { date in
-                viewModel.selectedDate = date
+            if selectedTab == nil && !typeSize.isAccessibilitySize {
+                filterPicker.pickerStyle(.segmented).padding(.horizontal).frame(minHeight: 44)
             }
-            .padding(.horizontal)
-            .padding(.vertical, 12)
-            .background(ColorTheme.background)
-            
-            if selectedTab == nil {
-                Picker("Journal filter", selection: $journalFilter) {
-                    ForEach(JournalFilter.allCases, id: \.self) { filter in
-                        Text(filter.rawValue).tag(filter)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .padding(.horizontal)
-                .padding(.bottom, 8)
-            }
+            if !scrollFilters { filters }
 
             // Content List
             // Each meal/symptom card is its own List row so .swipeActions aligns correctly.
             List {
-                if selectedTab == nil {
-                    GutCheckFirstUseTip(id: "journal", title: "Your day in one place",
-                        message: "Choose a date or filter to see meals, bowel and symptom entries, and recorded medication doses.", icon: "book.closed")
+                if selectedTab == .meals {
+                    NavigationLink { NutrientIntakeView() } label: {
+                        Label("Recorded nutrient intake", systemImage: "chart.bar")
+                            .frame(minHeight: 44)
+                    }
+                }
+                if scrollFilters {
+                    filters
+                        .buttonStyle(.plain)
+                        .accessibilityElement(children: .contain)
+                        .listRowInsets(EdgeInsets())
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
+                }
+                if selectedTab == nil {
+                    if typeSize.isAccessibilitySize {
+                        filterPicker.pickerStyle(.menu)
+                            .frame(minHeight: 44)
+                            .tint(ColorTheme.primaryText)
+                            .listRowBackground(ColorTheme.cardBackground)
+                            .listRowSeparator(.hidden)
+                    }
+                    dateHeaderLayout {
+                        Text(viewModel.selectedDate.formatted(.dateTime.month(.wide).day()))
+                            .font(.headline).accessibilityAddTraits(.isHeader)
+                        if !typeSize.isAccessibilitySize { Spacer() }
+                        if journalFilter == .all {
+                            Picker("Journal layout", selection: $chronological) {
+                                Text("Grouped").tag(false)
+                                Text("Timeline").tag(true)
+                            }
+                            .pickerStyle(.menu)
+                            .labelsHidden()
+                            .tint(ColorTheme.primaryText)
+                            .frame(minHeight: 44)
+                            .accessibilityIdentifier("journal.layout")
+                        }
+                    }
+                    .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
                 }
                 if selectedTab == nil && journalFilter == .wellness {
                     if wellnessUnavailable { Text("Wellness history could not be loaded.") }
@@ -144,7 +200,7 @@ struct CalendarView: View {
                                 } label: {
                                     Label("Edit", systemImage: "pencil")
                                 }
-                                .tint(.blue)
+                                .tint(GutCheckBrand.plum)
                             }
                             .listRowInsets(EdgeInsets())
                             .listRowSeparator(.hidden)
@@ -177,7 +233,7 @@ struct CalendarView: View {
                         EmptyStateView(
                             title: "No Symptoms Logged",
                             systemImage: "heart.text.square",
-                            description: "Tap Log Symptom below to get started."
+                            description: "Record a bowel movement to get started."
                         )
                         .padding(.bottom, 16)
                         .listRowInsets(EdgeInsets())
@@ -209,7 +265,7 @@ struct CalendarView: View {
                                 } label: {
                                     Label("Edit", systemImage: "pencil")
                                 }
-                                .tint(.blue)
+                                .tint(GutCheckBrand.plum)
                             }
                             .listRowInsets(EdgeInsets())
                             .listRowSeparator(.hidden)
@@ -224,6 +280,7 @@ struct CalendarView: View {
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
+            .clipped()
             .sheet(isPresented: $showNutritionDetail) {
                 DailyNutritionDetailView(
                     nutrition: viewModel.dailyNutrition,
@@ -232,21 +289,18 @@ struct CalendarView: View {
                     meals: viewModel.meals
                 )
             }
-        }
-        .background(ColorTheme.background)
-        // Primary action pinned full-width at the bottom, in the thumb zone.
-        // Stacks above the tab bar, which is itself a safeAreaInset in ContentView.
-        .safeAreaInset(edge: .bottom) {
+
+            // Reserve space for the action outside the scrolling list.
             if selectedTab == nil {
-                BottomLogButton(title: "Add Journal Entry", systemImage: "plus.circle.fill", accessibilityHint: "Choose an entry type") {
+                BottomLogButton(title: typeSize.isAccessibilitySize ? "Add entry" : "Add Journal Entry", systemImage: "plus.circle.fill", accessibilityHint: "Choose an entry type") {
                     router.presentLogEntryView()
                 }
                 .accessibilityIdentifier(AccessibilityIdentifiers.Calendar.floatingActionButton)
             } else if selectedTab == .symptoms {
                 BottomLogButton(
-                    title: "Log Symptom",
+                    title: typeSize.isAccessibilitySize ? "Log stool" : "Log bowel movement",
                     systemImage: "plus.circle.fill",
-                    accessibilityHint: "Tap to log a new symptom"
+                    accessibilityHint: "Record a bowel movement"
                 ) {
                     router.startSymptomLogging()
                 }
@@ -261,9 +315,8 @@ struct CalendarView: View {
                 }
             }
         }
-        // The tab bar already names this screen, and each section carries its own
-        // header — a large title here just duplicates both and costs ~100pt above the fold.
-        .navigationTitle("")
+        .background(ColorTheme.background)
+        .navigationTitle(selectedTab == nil ? "Journal" : selectedTab == .symptoms ? "Symptom history" : "Meal history")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -297,6 +350,7 @@ struct CalendarView: View {
             await loadJournalDoses()
         }
         .onChange(of: wellnessStore.revision) { _, _ in loadWellness() }
+        .sheet(isPresented: $showDailyCheckIn) { WellnessEntryView(mode: .checkIn) }
         .sheet(item: $symptomToEdit) { WellnessEntryView(mode: .symptom, symptom: $0) }
         .sheet(item: $checkInToEdit) { WellnessEntryView(mode: .checkIn, checkIn: $0) }
         .refreshable {
@@ -385,49 +439,136 @@ struct CalendarView: View {
         if viewModel.isLoadingMeals || viewModel.isLoadingSymptoms || dosesLoading {
             ProgressView().accessibilityLabel("Loading journal")
         } else if journalEntries.isEmpty {
-            Text("No journal entries available for this date.")
-                .foregroundStyle(ColorTheme.secondaryText)
-        } else {
+            if wellnessUnavailable || doseLoadFailed {
+                Text("No entries available for this date.")
+            } else {
+                VStack(spacing: 14) {
+                    let welcome = JournalWelcome(title: "A little space for you",
+                                   detail: "No entries for this day. Start with whatever you remember.",
+                                   tint: .sky)
+                    if !typeSize.isAccessibilitySize { welcome }
+                    if Calendar.current.isDateInToday(viewModel.selectedDate) {
+                        Button { showDailyCheckIn = true } label: {
+                            JournalChoice(title: typeSize.isAccessibilitySize ? "Daily check-in" : "How did you feel today?", detail: "Take a quick daily check-in", icon: "heart.fill", tint: .sage)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    if typeSize.isAccessibilitySize { welcome }
+                }
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+            }
+        } else if chronological {
             ForEach(journalEntries) { entry in
                 switch entry {
                 case .meal(let meal):
-                    MealCalendarRow(meal: meal) {
-                        router.viewMealDetails(id: meal.id)
-                    }
-                case .dose(let dose):
-                    DoseCalendarRow(dose: dose)
+                    MealCalendarRow(meal: meal) { router.viewMealDetails(id: meal.id) }
+                case .symptom(let symptom):
+                    SymptomCalendarRow(symptom: symptom) { router.viewSymptomDetails(id: symptom.id) }
                 case .general, .checkIn:
                     wellnessRow(entry)
-                case .symptom(let symptom):
-                    SymptomCalendarRow(symptom: symptom) {
-                        router.viewSymptomDetails(id: symptom.id)
+                case .dose(let dose):
+                    DoseCalendarRow(dose: dose)
+                }
+            }
+        } else {
+            if !viewModel.meals.isEmpty {
+                Button { showNutritionDetail = true } label: {
+                    JournalMacros(nutrition: viewModel.dailyNutrition)
+                }
+                .accessibilityLabel("Daily nutrition")
+                .listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 2, trailing: 16))
+                .accessibilityValue(macroSummary)
+                .accessibilityHint("Rings show share by weight. Opens the full nutrient breakdown.")
+                .buttonStyle(.plain)
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+                groupTitle("Meals")
+                ForEach(viewModel.meals.sorted { $0.date < $1.date }) { meal in
+                    compactRow(title: meal.type.rawValue.capitalized, detail: meal.name,
+                               date: meal.date, icon: meal.type == .breakfast ? "cup.and.saucer" : "fork.knife", tint: JournalTint.sage.symbol(journalScheme)) {
+                        router.viewMealDetails(id: meal.id)
                     }
                 }
             }
+            if !viewModel.symptoms.isEmpty || !wellnessEntries.isEmpty {
+                groupTitle("Symptoms & bowel movements")
+                ForEach(viewModel.symptoms.sorted { $0.date < $1.date }) { symptom in
+                    let rating = symptom.discomfortScore.map { "\($0)/10 discomfort" } ?? symptom.painLevel.displayName
+                    compactRow(title: "Bowel movement", detail: "Bristol type \(symptom.stoolType.rawValue) · \(rating)",
+                               date: symptom.date, icon: "list.clipboard", tint: ColorTheme.primary) {
+                        router.viewSymptomDetails(id: symptom.id)
+                    }
+                }
+                ForEach(wellnessEntries) { entry in wellnessRow(entry) }
+            }
+            if !journalDoses.isEmpty {
+                groupTitle("Medications")
+                ForEach(journalDoses, id: \.id) { dose in DoseCalendarRow(dose: dose) }
+            }
         }
+    }
+
+    private var macroSummary: String {
+        let totals = viewModel.dailyNutrition
+        func amount(_ grams: Double?) -> String {
+            grams.map { $0.formatted(.number.precision(.fractionLength(0...1))) + " grams" } ?? "not recorded"
+        }
+        return "Protein \(amount(totals.protein)), carbs \(amount(totals.carbs)), fat \(amount(totals.fat))"
+    }
+
+    private func groupTitle(_ title: String) -> some View {
+        Text(title).font(.headline).accessibilityAddTraits(.isHeader)
+            .listRowBackground(Color.clear).listRowSeparator(.hidden)
+    }
+
+    private func compactRow(title: String, detail: String, date: Date, icon: String,
+                            tint: Color, notes: String = "", action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Image(systemName: icon).foregroundStyle(tint)
+                    .frame(width: 38, height: 38)
+                    .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
+                VStack(alignment: .leading, spacing: 4) {
+                    dateHeaderLayout {
+                        Text(title).font(.headline)
+                        if !typeSize.isAccessibilitySize { Spacer() }
+                        Text(date, style: .time).font(.subheadline).foregroundStyle(ColorTheme.secondaryText)
+                    }
+                    if !detail.isEmpty { Text(detail).font(.subheadline) }
+                    if !notes.isEmpty { Text(notes).font(.caption) }
+                }
+                Spacer()
+                Image(systemName: "chevron.right").foregroundStyle(ColorTheme.primary)
+            }
+            .padding(12)
+            .foregroundStyle(ColorTheme.primaryText)
+            .background(ColorTheme.cardBackground, in: RoundedRectangle(cornerRadius: 16))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+        .accessibilityValue([detail, notes, date.formatted(date: .omitted, time: .shortened)].filter { !$0.isEmpty }.joined(separator: ", "))
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
     }
 
     @ViewBuilder
     private func wellnessRow(_ entry: JournalEntry) -> some View {
         switch entry {
         case .general(let symptom):
-            Button { symptomToEdit = symptom } label: {
-                VStack(alignment: .leading, spacing: 4) {
-                    Label(symptom.kind.rawValue, systemImage: "waveform.path").font(.headline)
-                    Text("Severity \(symptom.severity)/10 · \(symptom.date.formatted(date: .omitted, time: .shortened))").font(.subheadline)
-                    if !symptom.notes.isEmpty { Text(symptom.notes).font(.caption) }
-                }
+            compactRow(title: symptom.kind.rawValue,
+                       detail: "Severity \(symptom.severity)/10", date: symptom.date,
+                       icon: "waveform.path", tint: ColorTheme.primary, notes: symptom.notes) {
+                symptomToEdit = symptom
             }
-            .buttonStyle(.plain)
         case .checkIn(let checkIn):
-            Button { checkInToEdit = checkIn } label: {
-                VStack(alignment: .leading, spacing: 4) {
-                    Label("Daily wellness check-in", systemImage: "heart.circle").font(.headline)
-                    Text("Digestive discomfort \(checkIn.discomfort)/10").font(.subheadline)
-                    if !checkIn.notes.isEmpty { Text(checkIn.notes).font(.caption) }
-                }
+            compactRow(title: "Daily wellness check-in",
+                       detail: "Digestive discomfort \(checkIn.discomfort)/10", date: checkIn.date,
+                       icon: "heart", tint: ColorTheme.primary, notes: checkIn.notes) {
+                checkInToEdit = checkIn
             }
-            .buttonStyle(.plain)
         default: EmptyView()
         }
     }
@@ -774,7 +915,7 @@ private struct MealMacroLabel: View {
                 .fill(color)
                 .frame(height: 2)
         }
-        .fixedSize()
+        .fixedSize(horizontal: false, vertical: true)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(name) \(grams.map { "\(Int($0)) grams" } ?? "not recorded")")
     }
@@ -782,6 +923,10 @@ private struct MealMacroLabel: View {
 
 // MARK: - Meal Row
 struct MealCalendarRow: View {
+    @Environment(\.dynamicTypeSize) private var textSize
+    private var details: AnyLayout {
+        textSize >= .xLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 5)) : AnyLayout(HStackLayout(spacing: 8))
+    }
     let meal: Meal
     let onTap: () -> Void
     @State private var isNavigating = false
@@ -813,7 +958,7 @@ struct MealCalendarRow: View {
                 
                 // Content
                 VStack(alignment: .leading, spacing: 6) {
-                    HStack(alignment: .firstTextBaseline) {
+                    details {
                         Text(displayTitle)
                             .typography(Typography.headline)
                             .foregroundStyle(ColorTheme.primaryText)
@@ -821,27 +966,27 @@ struct MealCalendarRow: View {
                         if let calories = meal.nutrition.calories {
                             Text("\(calories) kcal")
                                 .typography(Typography.subheadline)
-                                .foregroundStyle(ColorTheme.success)
+                                .foregroundStyle(ColorTheme.primary)
                         }
 
-                        Spacer()
+                        if textSize < .xLarge { Spacer() }
 
                         Text(formattedTime)
                             .typography(Typography.subheadline)
                             .foregroundStyle(ColorTheme.secondaryText)
                     }
 
-                    if !meal.foodItems.isEmpty {
+                    if !foodItemsPreview.isEmpty {
                         Text(foodItemsPreview)
                             .typography(Typography.subheadline)
                             .foregroundStyle(ColorTheme.secondaryText)
-                            .lineLimit(2)
+                            .lineLimit(textSize.isAccessibilitySize ? nil : 2)
                             .multilineTextAlignment(.leading)
                     }
 
                     // Per-meal macro breakdown, shown only when there's data.
                     if meal.nutrition.protein != nil || meal.nutrition.carbs != nil || meal.nutrition.fat != nil {
-                        HStack(spacing: 14) {
+                        details {
                             MealMacroLabel(name: "Protein", grams: meal.nutrition.protein, color: .blue)
                             MealMacroLabel(name: "Carbs",   grams: meal.nutrition.carbs,   color: .green)
                             MealMacroLabel(name: "Fat",     grams: meal.nutrition.fat,     color: .red)
@@ -853,7 +998,8 @@ struct MealCalendarRow: View {
                 // Chevron
                 Image(systemName: "chevron.right")
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(ColorTheme.secondaryText.opacity(0.3))
+                    .foregroundStyle(ColorTheme.secondaryText)
+                    .accessibilityHidden(true)
             }
             .padding(16)
             .contentShape(Rectangle())
@@ -924,17 +1070,35 @@ struct MealCalendarRow: View {
     }
     
     private var foodItemsPreview: String {
-        let names = meal.foodItems.prefix(3).map { $0.name }
-        let preview = names.joined(separator: ", ")
-        if meal.foodItems.count > 3 {
-            return preview + ", ..."
+        func words(_ text: String) -> [String] {
+            text.lowercased().split { !$0.isLetter && !$0.isNumber }.filter { $0 != "and" }.map(String.init)
         }
-        return preview
+        let title = words(displayTitle)
+        let names = meal.foodItems.map(\.name)
+        // Generated titles often name only the first few items. Keep the rest visible.
+        var prefix: [String] = []
+        var start = 0
+        for (index, name) in names.enumerated() where !title.isEmpty {
+            prefix += words(name)
+            guard title.starts(with: prefix) else { break }
+            if prefix == title {
+                start = index + 1
+                break
+            }
+        }
+        let remaining = names.dropFirst(start)
+        guard !remaining.isEmpty else { return "" }
+        let preview = remaining.prefix(3).joined(separator: ", ")
+        return (start > 0 ? "Also: " : "") + preview + (remaining.count > 3 ? ", …" : "")
     }
 }
 
 // MARK: - Symptom Row
 struct SymptomCalendarRow: View {
+    @Environment(\.dynamicTypeSize) private var textSize
+    private var details: AnyLayout {
+        textSize >= .xLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 5)) : AnyLayout(HStackLayout(spacing: 8))
+    }
     let symptom: Symptom
     let onTap: () -> Void
     @State private var isNavigating = false
@@ -966,7 +1130,7 @@ struct SymptomCalendarRow: View {
                 
                 // Content
                 VStack(alignment: .leading, spacing: 8) {
-                    HStack(alignment: .firstTextBaseline) {
+                    details {
                         // "Type 7" alone is meaningless — always pair it with the
                         // plain-language summary the Bristol picker already shows.
                         Text("Type \(symptom.stoolType.rawValue)")
@@ -976,16 +1140,16 @@ struct SymptomCalendarRow: View {
                         Text(symptom.stoolType.summary)
                             .typography(Typography.subheadline)
                             .foregroundStyle(ColorTheme.secondaryText)
-                            .lineLimit(1)
+                            .fixedSize(horizontal: false, vertical: true)
 
-                        Spacer()
+                        if textSize < .xLarge { Spacer() }
 
                         Text(formattedTime)
                             .typography(Typography.subheadline)
                             .foregroundStyle(ColorTheme.secondaryText)
                     }
 
-                    HStack(spacing: 16) {
+                    details {
                         HStack(spacing: 6) {
                             Image(systemName: "bolt.fill")
                                 .typography(Typography.caption)
@@ -1007,9 +1171,9 @@ struct SymptomCalendarRow: View {
                     
                     if let notes = symptom.notes, !notes.isEmpty {
                         Text(notes)
-                            .font(.system(size: 15))
+                            .font(.subheadline)
                             .foregroundStyle(ColorTheme.secondaryText)
-                            .lineLimit(2)
+                            .lineLimit(textSize.isAccessibilitySize ? nil : 2)
                             .multilineTextAlignment(.leading)
                     }
                 }
@@ -1017,7 +1181,8 @@ struct SymptomCalendarRow: View {
                 // Chevron
                 Image(systemName: "chevron.right")
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(ColorTheme.secondaryText.opacity(0.3))
+                    .foregroundStyle(ColorTheme.secondaryText)
+                    .accessibilityHidden(true)
             }
             .padding(16)
             .contentShape(Rectangle())
@@ -1081,7 +1246,7 @@ struct DailyNutritionCard: View {
 
                 // Macro pills — spelled out rather than P/C/F, which forces the
                 // user to decode single letters (and "F" reads as fat or fiber).
-                HStack(spacing: 8) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 126))], spacing: 8) {
                     MacroPill(label: "Protein", value: nutrition.protein, color: .blue)
                     MacroPill(label: "Carbs",   value: nutrition.carbs,   color: .green)
                     MacroPill(label: "Fat",     value: nutrition.fat,     color: .red)
@@ -1124,17 +1289,18 @@ private struct MacroPill: View {
     let color: Color
 
     var body: some View {
-        HStack(spacing: 3) {
+        VStack(spacing: 3) {
             Text(label)
                 .typography(Typography.caption)
                 .fontWeight(.semibold)
-                .foregroundStyle(color)
+                .foregroundStyle(ColorTheme.primaryText)
             Text(value.map { "\($0.formatted(.number.precision(.fractionLength(1))))g" } ?? "--")
                 .typography(Typography.caption)
                 .foregroundStyle(ColorTheme.primaryText)
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
+        .frame(maxWidth: .infinity)
         .background(color.opacity(0.12))
         .clipShape(.rect(cornerRadius: 8))
     }
@@ -1143,6 +1309,7 @@ private struct MacroPill: View {
 // MARK: - Daily Symptom Card
 
 struct DailySymptomCard: View {
+    @Environment(\.dynamicTypeSize) private var textSize
     let symptoms: [Symptom]
 
     private var maxPain: PainLevel {
@@ -1183,8 +1350,8 @@ struct DailySymptomCard: View {
                     Spacer()
                 }
 
-                // Stat pills
-                HStack(spacing: 8) {
+                let stats = textSize >= .xLarge ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout(spacing: 8))
+                stats {
                     SymptomStatPill(label: "Pain",    value: maxPain.displayName,    color: maxPain.pillColor)
                     SymptomStatPill(label: "Urgency", value: maxUrgency.displayName, color: maxUrgency.pillColor)
                     if let stoolType = mostCommonStoolType {
@@ -1214,17 +1381,18 @@ private struct SymptomStatPill: View {
     let color: Color
 
     var body: some View {
-        HStack(spacing: 3) {
+        VStack(spacing: 3) {
             Text(label)
                 .typography(Typography.caption)
                 .fontWeight(.semibold)
-                .foregroundStyle(color)
+                .foregroundStyle(ColorTheme.primaryText)
             Text(value)
                 .typography(Typography.caption)
                 .foregroundStyle(ColorTheme.primaryText)
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
+        .frame(maxWidth: .infinity)
         .background(color.opacity(0.12))
         .clipShape(.rect(cornerRadius: 8))
     }
@@ -1250,7 +1418,7 @@ struct DailyNutritionDetailView: View {
     @Environment(\.dismiss) private var dismiss
 
     // Known mineral keys stored in nutritionDetails
-    private let mineralKeys = ["Sodium", "Potassium", "Calcium", "Iron",
+    private let mineralKeys = ["Potassium", "Calcium", "Iron",
                                "Magnesium", "Phosphorus", "Zinc", "Copper", "Manganese", "Selenium"]
     private let vitaminKeys = ["Vitamin A", "Vitamin C", "Vitamin D", "Vitamin E", "Vitamin K",
                                "Thiamin", "Riboflavin", "Niacin", "Vitamin B6", "Folate",
@@ -1258,41 +1426,17 @@ struct DailyNutritionDetailView: View {
     private let fatKeys = ["Saturated Fat", "Trans Fat", "Polyunsaturated Fat", "Monounsaturated Fat",
                            "Cholesterol"]
 
-    // Snake_case / alternate-casing aliases from external food data sources (OpenFoodFacts, USDA, etc.)
-    // These duplicate data already shown in Macronutrients or the sections above, so we suppress them
-    // from the catch-all "Other Nutrients" section.
-    private let suppressedAliases: Set<String> = [
-        // Macronutrient duplicates
-        "calories", "energy", "energy_kcal",
-        "protein",
-        "carbohydrates", "carbs", "total_carbohydrate", "total_carbohydrates",
-        "fat", "total_fat",
-        "fiber", "dietary_fiber", "total_dietary_fiber",
-        "sugar", "sugars", "total_sugars",
-        "sodium",
-        // Fat duplicates
-        "saturated_fat", "saturated_fatty_acids",
-        "trans_fat", "trans_fatty_acids",
-        "polyunsaturated_fat", "polyunsaturated_fatty_acids",
-        "monounsaturated_fat", "monounsaturated_fatty_acids",
-        "cholesterol",
-        // Mineral duplicates
-        "potassium", "calcium", "iron", "magnesium",
-        "phosphorus", "zinc", "copper", "manganese", "selenium",
-        // Vitamin duplicates
-        "vitamin_a", "vitamin_c", "vitamin_d", "vitamin_e", "vitamin_k",
-        "thiamin", "riboflavin", "niacin", "vitamin_b6", "folate",
-        "vitamin_b12", "biotin", "pantothenic_acid"
-    ]
-
     private var dateTitle: String {
-        let cal = Calendar.current
-        if cal.isDateInToday(date) { return "Today's Nutrition" }
-        if cal.isDateInYesterday(date) { return "Yesterday's Nutrition" }
-        let f = DateFormatter()
-        f.dateFormat = "MMMM d"
-        return f.string(from: date)
+        let calendar = Calendar.current
+        if calendar.isDateInToday(date) { return "Today's Nutrition" }
+        if calendar.isDateInYesterday(date) { return "Yesterday's Nutrition" }
+        return date.formatted(.dateTime.month(.wide).day())
     }
+
+    // Daily totals are keyed by RecordedNutrient. The summary already displays these.
+    private let summaryKeys: Set<RecordedNutrient> = [
+        .calories, .protein, .carbs, .fat, .fiber, .sugar, .sodium
+    ]
 
     var body: some View {
         NavigationStack {
@@ -1312,7 +1456,7 @@ struct DailyNutritionDetailView: View {
                         .font(.footnote)
                 }
                 // MARK: Macronutrients
-                Section(header: Text("Macronutrients")) {
+                Section(header: Text("Macronutrients").foregroundStyle(ColorTheme.primaryText)) {
                     // Calories are shown in the header above, so they're not repeated here.
                     NutritionDetailRow(label: "Protein",      value: nutrition.protein,   unit: "g",    color: .blue)
                     NutritionDetailRow(label: "Carbohydrates",value: nutrition.carbs,     unit: "g",    color: .green)
@@ -1328,7 +1472,7 @@ struct DailyNutritionDetailView: View {
                     return (key, v)
                 }
                 if !fatData.isEmpty {
-                    Section(header: Text("Fats")) {
+                    Section(header: Text("Fats").foregroundStyle(ColorTheme.primaryText)) {
                         ForEach(fatData, id: \.0) { key, value in
                             NutritionDetailRow(label: key, value: value,
                                                unit: key == "Cholesterol" ? "mg" : "g",
@@ -1343,7 +1487,7 @@ struct DailyNutritionDetailView: View {
                     return (key, v)
                 }
                 if !mineralData.isEmpty {
-                    Section(header: Text("Minerals")) {
+                    Section(header: Text("Minerals").foregroundStyle(ColorTheme.primaryText)) {
                         ForEach(mineralData, id: \.0) { key, value in
                             NutritionDetailRow(label: key, value: value, unit: RecordedNutrient(rawValue: key)?.unit ?? "", color: .teal)
                         }
@@ -1356,7 +1500,7 @@ struct DailyNutritionDetailView: View {
                     return (key, v)
                 }
                 if !vitaminData.isEmpty {
-                    Section(header: Text("Vitamins")) {
+                    Section(header: Text("Vitamins").foregroundStyle(ColorTheme.primaryText)) {
                         ForEach(vitaminData, id: \.0) { key, value in
                             NutritionDetailRow(label: key, value: value, unit: RecordedNutrient(rawValue: key)?.unit ?? "", color: .purple)
                         }
@@ -1364,12 +1508,15 @@ struct DailyNutritionDetailView: View {
                 }
 
                 // MARK: Other tracked nutrients (anything not in above lists)
-                let knownKeys = Set(mineralKeys + vitaminKeys + fatKeys).union(suppressedAliases)
-                let otherData = details.filter { !knownKeys.contains($0.key) }.sorted { $0.key < $1.key }
+                let knownKeys = Set(mineralKeys + vitaminKeys + fatKeys)
+                let otherData = RecordedNutrient.allCases.filter {
+                    !summaryKeys.contains($0) && !knownKeys.contains($0.rawValue) && details[$0.rawValue] != nil
+                }
                 if !otherData.isEmpty {
-                    Section(header: Text("Other Nutrients")) {
-                        ForEach(otherData, id: \.key) { key, value in
-                            NutritionDetailRow(label: key, value: value, unit: "", color: .gray)
+                    Section(header: Text("Other Nutrients").foregroundStyle(ColorTheme.primaryText)) {
+                        ForEach(otherData) { nutrient in
+                            NutritionDetailRow(label: nutrient.rawValue, value: details[nutrient.rawValue],
+                                               unit: nutrient.unit, color: .gray)
                         }
                     }
                 }
@@ -1381,18 +1528,19 @@ struct DailyNutritionDetailView: View {
                         Section(header:
                             HStack {
                                 Text(meal.type.rawValue.capitalized)
+                                    .foregroundStyle(ColorTheme.primaryText)
                                     .textCase(nil)
                                 Spacer()
                                 Text(mealCalories.map { "\($0) kcal" } ?? "Calories unavailable")
                                     .typography(Typography.caption)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(ColorTheme.secondaryText)
                                     .monospacedDigit()
                                     .textCase(nil)
                             }
                         ) {
                             if meal.foodItems.isEmpty {
                                 Text("No food items logged")
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(ColorTheme.secondaryText)
                                     .typography(Typography.subheadline)
                             } else {
                                 ForEach(meal.foodItems) { item in
@@ -1406,7 +1554,7 @@ struct DailyNutritionDetailView: View {
                 if nutrition.calories == nil && details.isEmpty {
                     Section {
                         Text("No nutrition data for this day. Log a meal to see your breakdown.")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(ColorTheme.secondaryText)
                             .typography(Typography.subheadline)
                     }
                 }
@@ -1420,7 +1568,9 @@ struct DailyNutritionDetailView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Done") { dismiss() }
+                    Button("Done", systemImage: "checkmark") { dismiss() }
+                        .labelStyle(.iconOnly)
+                        .tint(ColorTheme.primaryText)
                 }
             }
         }
@@ -1428,6 +1578,7 @@ struct DailyNutritionDetailView: View {
 }
 
 struct NutritionDetailRow: View {
+    @Environment(\.dynamicTypeSize) private var textSize
     let label: String
     let value: Double?
     let unit: String
@@ -1442,16 +1593,18 @@ struct NutritionDetailRow: View {
     }
 
     var body: some View {
-        HStack {
-            Circle()
-                .fill(color.opacity(0.2))
-                .frame(width: 8, height: 8)
-            Text(label)
-                .foregroundStyle(.primary)
-            Spacer()
+        let layout = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 5)) : AnyLayout(HStackLayout())
+        layout {
+            HStack {
+                Circle().fill(color).frame(width: 8, height: 8)
+                Text(label).foregroundStyle(ColorTheme.primaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if !textSize.isAccessibilitySize { Spacer() }
             Text(formattedValue)
-                .foregroundStyle(value != nil ? .primary : .secondary)
+                .foregroundStyle(value != nil ? ColorTheme.primaryText : ColorTheme.secondaryText)
                 .monospacedDigit()
+                .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(label): \(formattedValue)")
@@ -1547,6 +1700,7 @@ private struct NutritionDetailFoodRow: View {
 /// "less fat" when by energy it's the opposite. The bar is weighted by calories
 /// (4/4/9 per gram) so proportion reflects what actually drove the total.
 private struct NutritionSummaryHeader: View {
+    @Environment(\.dynamicTypeSize) private var textSize
     let nutrition: NutritionInfo
     let mealCount: Int
 
@@ -1576,7 +1730,8 @@ private struct NutritionSummaryHeader: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             // Calories — the headline figure, not just another row.
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
+            let layout = textSize >= .xxLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 6))
+            layout {
                 Text("\(nutrition.calories ?? 0)")
                     .font(.system(size: 44, weight: .bold, design: .rounded))
                     .foregroundStyle(ColorTheme.primaryText)
@@ -1584,7 +1739,7 @@ private struct NutritionSummaryHeader: View {
                     .typography(Typography.headline)
                     .foregroundStyle(ColorTheme.secondaryText)
 
-                Spacer()
+                if textSize < .xxLarge { Spacer() }
 
                 Text("\(mealCount) meal\(mealCount == 1 ? "" : "s")")
                     .typography(Typography.subheadline)
@@ -1598,7 +1753,7 @@ private struct NutritionSummaryHeader: View {
                         ForEach(macros) { macro in
                             Capsule()
                                 .fill(macro.color)
-                                .frame(width: max(2, geo.size.width * (macro.calories / macroCalorieTotal)))
+                                .frame(width: max(0, geo.size.width - 2 * CGFloat(macros.count - 1)) * (macro.calories / macroCalorieTotal))
                         }
                     }
                 }
@@ -1606,9 +1761,9 @@ private struct NutritionSummaryHeader: View {
 
                 // Legend: grams plus share of energy, so the bar is readable
                 // without having to interpret color alone.
-                HStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 8) {
                     ForEach(macros) { macro in
-                        HStack(spacing: 6) {
+                        layout {
                             Circle()
                                 .fill(macro.color)
                                 .frame(width: 8, height: 8)
@@ -1623,7 +1778,6 @@ private struct NutritionSummaryHeader: View {
                                 .foregroundStyle(ColorTheme.secondaryText)
                         }
                     }
-                    Spacer(minLength: 0)
                 }
             }
         }
@@ -1638,5 +1792,197 @@ private struct NutritionSummaryHeader: View {
             parts.append("\(macro.name) \(Int(macro.grams.rounded())) grams, \(share) percent of energy")
         }
         return parts.joined(separator: ". ")
+    }
+}
+
+private struct JournalWeek: View {
+    @Binding var date: Date
+    let wellness: WellnessJournal
+    @Environment(LocalUserService.self) private var user
+    @Environment(RefreshManager.self) private var refresh
+    @State private var summaries: [Date: DayLogSummary] = [:]
+    @State private var showCalendar = false
+    private let calendar = Calendar.current
+    @Environment(\.dynamicTypeSize) private var weekTypeSize
+
+    private var dates: [Date] {
+        let day = calendar.startOfDay(for: date)
+        let offset = (calendar.component(.weekday, from: day) + 5) % 7
+        return (0..<7).compactMap { calendar.date(byAdding: .day, value: $0 - offset, to: day) }
+    }
+
+    private func hasEntry(_ day: Date) -> Bool {
+        summaries[day]?.isEmpty == false || wellness.checkIn(on: day) != nil ||
+            wellness.symptoms.contains { calendar.isDate($0.date, inSameDayAs: day) }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            VStack(spacing: 4) {
+                let header = weekTypeSize >= .xxxLarge ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
+                header {
+                    HStack(spacing: 4) {
+                        Group {
+                            if weekTypeSize.isAccessibilitySize {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(date.formatted(.dateTime.month(.wide)))
+                                    Text(date.formatted(.dateTime.year())).font(.subheadline)
+                                }
+                                .accessibilityElement(children: .combine)
+                            } else {
+                                Text(date.formatted(.dateTime.month(.wide).year()))
+                            }
+                        }
+                        .font(.headline)
+                        .foregroundStyle(ColorTheme.primaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .layoutPriority(1)
+                        .accessibilityAddTraits(.isHeader)
+                        Button { showCalendar = true } label: {
+                            Image(systemName: "calendar")
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(Rectangle())
+                                .fixedSize()
+                        }
+                        .accessibilityLabel("Choose journal date")
+                    }
+                    HStack {
+                        Spacer()
+                        if !calendar.isDateInToday(date) {
+                            Button("Today") { date = .now }.frame(minHeight: 44)
+                        }
+                        weekButton(-1)
+                        weekButton(1)
+                    }
+                }
+                if weekTypeSize.isAccessibilitySize {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 88))], spacing: 10) { dayButtons }
+                } else {
+                    ViewThatFits(in: .horizontal) {
+                        days
+                        ScrollViewReader { reader in
+                            ScrollView(.horizontal) { days.fixedSize(horizontal: true, vertical: false) }
+                                .onAppear { reader.scrollTo(calendar.startOfDay(for: date), anchor: .center) }
+                                .onChange(of: date) { reader.scrollTo(calendar.startOfDay(for: date), anchor: .center) }
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .background(ColorTheme.cardBackground, in: RoundedRectangle(cornerRadius: 18))
+        }
+        .padding(.horizontal, 14)
+        .buttonStyle(.plain)
+        .sheet(isPresented: $showCalendar) {
+            NavigationStack {
+                DatePicker("Journal date", selection: $date, displayedComponents: .date)
+                    .datePickerStyle(.graphical)
+                    .padding()
+                    .toolbar { Button("Done") { showCalendar = false } }
+            }.presentationDetents([.medium, .large])
+        }
+        .task(id: "\(dates.first?.timeIntervalSince1970 ?? 0)-\(refresh.refreshToken)-\(user.currentUser?.id ?? "")") {
+            summaries = [:]
+            guard let id = user.currentUser?.id else { return }
+            let values = await WeekLogSummaryService.shared.summaries(for: dates, userId: id)
+            if !Task.isCancelled { summaries = values }
+        }
+    }
+
+    private func weekButton(_ step: Int) -> some View {
+        Button { date = calendar.date(byAdding: .weekOfYear, value: step, to: date) ?? date } label: {
+            Image(systemName: step < 0 ? "chevron.left" : "chevron.right").frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }.accessibilityLabel(step < 0 ? "Previous week" : "Next week")
+    }
+
+    private var days: some View {
+        HStack(spacing: 0) { dayButtons }
+    }
+
+    private var dayButtons: some View {
+        ForEach(dates, id: \.self) { day in
+            let selected = calendar.isDate(date, inSameDayAs: day)
+            let recorded = hasEntry(day)
+            Button { date = day } label: {
+                VStack(spacing: 5) {
+                    Text(day.formatted(.dateTime.weekday(.narrow))).font(.subheadline)
+                    Text(day.formatted(.dateTime.day()))
+                        .font(.body.weight(.medium)).fixedSize().padding(4)
+                        .frame(minWidth: 34, minHeight: 34)
+                        .foregroundStyle(selected ? .white : ColorTheme.primaryText)
+                        .background(selected ? GutCheckBrand.plum : ColorTheme.background, in: Capsule())
+                    Circle().fill(recorded ? ColorTheme.primary : Color.clear).frame(width: 6, height: 6)
+                }
+                .frame(minWidth: weekTypeSize.isAccessibilitySize ? 88 : 44, maxWidth: .infinity)
+                .contentShape(Rectangle())
+            }
+            .accessibilityLabel(day.formatted(date: .complete, time: .omitted))
+            .accessibilityValue(recorded ? "Entries recorded" : "")
+            .accessibilityAddTraits(selected ? .isSelected : [])
+            .id(day)
+        }
+    }
+}
+
+private struct JournalMacros: View {
+    let nutrition: NutritionInfo
+    @ScaledMetric private var width: CGFloat = 60
+
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text("Daily nutrition").font(.headline).foregroundStyle(ColorTheme.primaryText)
+                Spacer()
+                Image(systemName: "chevron.right").accessibilityHidden(true)
+            }
+            if typeSize.isAccessibilitySize {
+                metric("Protein", nutrition.protein)
+                metric("Carbs", nutrition.carbs)
+                metric("Fat", nutrition.fat)
+            } else {
+                rings
+            }
+        }
+        .padding(10)
+        .background(ColorTheme.cardBackground, in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private func metric(_ label: String, _ grams: Double?) -> some View {
+        VStack(alignment: .leading) {
+            Text(label).font(.headline).foregroundStyle(ColorTheme.primaryText)
+            Text(grams.map { $0.formatted(.number.precision(.fractionLength(0...1))) + " g" } ?? "Not recorded")
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.vertical, 6)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var rings: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: max(width, 96)))]) {
+            ring("Protein", nutrition.protein, JournalTint.lilac.symbol(scheme))
+            ring("Carbs", nutrition.carbs, JournalTint.sage.symbol(scheme))
+            ring("Fat", nutrition.fat, GutCheckBrand.plum)
+        }
+    }
+
+    private func ring(_ name: String, _ grams: Double?, _ tint: Color) -> some View {
+        let total = (nutrition.protein ?? 0) + (nutrition.carbs ?? 0) + (nutrition.fat ?? 0)
+        let value = grams.map { $0.formatted(.number.precision(.fractionLength(0...1))) + " g" } ?? "—"
+        return VStack {
+            Text(value).font(.caption.bold()).padding(7)
+                .frame(minWidth: width * 0.8, minHeight: width * 0.8)
+                .background {
+                    Circle().stroke(Color.secondary.opacity(0.15), lineWidth: 5)
+                    Circle().trim(from: 0, to: total > 0 ? (grams ?? 0) / total : 0)
+                        .stroke(tint, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                }
+            Text(name).font(.subheadline)
+        }.accessibilityElement(children: .combine)
     }
 }

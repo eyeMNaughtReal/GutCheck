@@ -48,6 +48,10 @@ struct RankedItem: Identifiable {
         var doses: [MedicationDoseLog]?
     }
     private var observationInput: ObservationInput?
+    private(set) var weeklyFoodEvidence: [FoodExposureEvidence] = []
+    var recentMeals: [Meal] {
+        (observationInput?.meals ?? []).deduplicatedKeepingNewest().sorted { $0.date > $1.date }
+    }
     private let wellnessLoader: @MainActor () throws -> WellnessJournal
     private let enableLegacyAnalysis: Bool
 
@@ -63,7 +67,11 @@ struct RankedItem: Identifiable {
         let symptoms = input.symptoms
         let general = input.general
         let end = input.end
-        foodExposureEvidence = FoodExposureCalculator.calculate(meals: meals, symptoms: symptoms, observationEnd: end, window: window, generalSymptoms: general)
+        let weekStart = Calendar.current.date(byAdding: .day, value: -7, to: end) ?? end
+        weeklyFoodEvidence = FoodExposureCalculator.calculate(
+            meals: meals.filter { $0.date >= weekStart }, symptoms: symptoms,
+            observationEnd: end, window: window, generalSymptoms: general, groupSharedMeals: true)
+        foodExposureEvidence = FoodExposureCalculator.calculate(meals: meals, symptoms: symptoms, observationEnd: end, window: window, generalSymptoms: general, groupSharedMeals: true)
         compoundExposureEvidence = CompoundExposureCatalog.evidence(meals: meals, symptoms: symptoms, observationEnd: end, window: window, generalSymptoms: general)
         compoundContextEvidence = CompoundContextCalculator.calculate(meals: meals, symptoms: symptoms, observationEnd: end, window: window, generalSymptoms: general)
         portionEvidence = PortionEvidenceCalculator.calculate(meals: meals, symptoms: symptoms, observationEnd: end, window: window, generalSymptoms: general)
@@ -101,6 +109,9 @@ struct RankedItem: Identifiable {
         observationInput = nil
         wellnessEvidenceUnavailable = false
         error = nil
+        weeklyMealCount = 0
+        weeklySymptomCount = 0
+        weeklyFoodEvidence = []
         foodExposureEvidence = []
         compoundExposureEvidence = []
         compoundContextEvidence = [:]
@@ -151,6 +162,10 @@ struct RankedItem: Identifiable {
             } catch {
                 wellnessEvidenceUnavailable = true
             }
+            // Count all journal entries, including those still inside a reporting window.
+            let weekStart = Calendar.current.date(byAdding: .day, value: -7, to: endDate) ?? endDate
+            weeklyMealCount = meals.deduplicatedKeepingNewest().filter { (weekStart...endDate).contains($0.date) }.count
+            weeklySymptomCount = symptoms.deduplicatedKeepingNewest().filter { (weekStart...endDate).contains($0.date) }.count
             observationInput = ObservationInput(meals: meals, symptoms: symptoms, general: general,
                                                 start: startDate, end: endDate, doses: nil)
             recomputeMealObservations()
@@ -276,11 +291,8 @@ struct RankedItem: Identifiable {
         let now = Date.now
         let weekAgo = calendar.date(byAdding: .day, value: -7, to: now) ?? now
 
-        let weekMeals = meals.filter { $0.date >= weekAgo }
         let weekSymptoms = symptoms.filter { $0.date >= weekAgo }
 
-        weeklyMealCount = weekMeals.count
-        weeklySymptomCount = weekSymptoms.count
 
         computeTopSymptoms(from: weekSymptoms)
         computeTriggerFoods(meals: meals, symptoms: symptoms)

@@ -162,7 +162,7 @@ struct NotificationPermissionView: View {
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
                 .padding()
-                .background(ColorTheme.primary)
+                .background(GutCheckBrand.plum)
                 .clipShape(.rect(cornerRadius: 12))
                 .disabled(isRequesting)
                 
@@ -180,7 +180,7 @@ struct NotificationPermissionView: View {
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
                 .padding()
-                .background(ColorTheme.primary)
+                .background(GutCheckBrand.plum)
                 .clipShape(.rect(cornerRadius: 12))
                 
                 Button("Continue Without Notifications") {

@@ -1,106 +1,55 @@
-//
-//  AddWaterView.swift
-//  GutCheck
-//
-//  Created on 8/2/25.
-//
-
 import SwiftUI
-import UIKit
 
-struct AddWaterView: View {
-    @Environment(\.dismiss) private var dismiss
-    @State private var cups: Double = 0
-    
-    var body: some View {
-        VStack(spacing: 16) {
-            // Simple input
-            HStack {
-                TextField("0", value: $cups, format: .number)
-                    .font(.system(size: 28, weight: .bold))
-                    .foregroundStyle(ColorTheme.primaryText)
-                    .multilineTextAlignment(.center)
-                    .keyboardType(.decimalPad)
-                    .padding()
-                    .background(ColorTheme.surface)
-                    .clipShape(.rect(cornerRadius: 8))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 8)
-                            .stroke(ColorTheme.primary.opacity(0.3), lineWidth: 1)
-                    )
-                
-                Text("cup(s)")
-                    .typography(Typography.title3)
-                    .foregroundStyle(ColorTheme.secondaryText)
-            }
-            .padding(.horizontal)
-            
-            // Single action button
-            Button(action: {
-                addWater()
-            }) {
-                Text("Add Water")
-                    .typography(Typography.headline)
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(Color.blue)
-                    .clipShape(.rect(cornerRadius: 8))
-            }
-            .disabled(cups <= 0)
-            .opacity(cups <= 0 ? 0.6 : 1)
-            .padding(.horizontal)
+enum WaterUnit: String, CaseIterable {
+    case cups = "cups", ounces = "US fl oz", milliliters = "mL"
+
+    func volume(_ amount: Double) -> Double? {
+        let multiplier: Double = switch self {
+        case .cups: 236.5882365
+        case .ounces: 29.5735295625
+        case .milliliters: 1
         }
-        .padding()
-    }
-    
-    // MARK: - Computed Properties
-    
-    private var cupsValue: Double {
-        cups
-    }
-    
-    private var fluidOunces: String {
-        let oz = cups * 8.0
-        return oz.formatted(.number.precision(.fractionLength(1)))
-    }
-    
-    private var milliliters: String {
-        let ml = cups * 236.6 // 1 cup ≈ 236.6 mL
-        return ml.formatted(.number.precision(.fractionLength(0)))
-    }
-    
-    // MARK: - Actions
-    
-    private func addWater() {
-        guard cups > 0 else { return }
-        
-        let waterItem = FoodItem(
-            name: "Water",
-            quantity: "\(cups) cup\(cups == 1 ? "" : "s")",
-            estimatedWeightInGrams: Double(Int(cups * 236.6)), // Convert to grams
-            nutrition: NutritionInfo(calories: 0, protein: 0, carbs: 0, fat: 0)
-        )
-        
-        // Add to meal builder service
-        MealBuilderService.shared.addFoodItem(waterItem)
-        
-        // Write water intake to HealthKit
-        let millilitersAmount = cups * 236.6
-        Task {
-            try? await HealthKitManager.shared.writeWaterIntakeToHealthKit(amount: millilitersAmount)
-        }
-        
-        // Provide haptic feedback
-        let impactFeedback = UIImpactFeedbackGenerator(style: .medium)
-        impactFeedback.impactOccurred()
-        
-        dismiss()
+        let result = amount * multiplier
+        guard result.isFinite, result > 0, result < Double(Int.max) else { return nil }
+        return result
     }
 }
 
-// MARK: - Preview
+struct AddWaterView: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var amount = ""
+    @State private var unit = WaterUnit.milliliters
 
-#Preview {
-    AddWaterView()
+    private var volume: Double? {
+        guard let number = try? Double(amount, format: .number, lenient: false) else { return nil }
+        return unit.volume(number)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("How much water?") {
+                    TextField("Amount", text: $amount).keyboardType(.decimalPad)
+                        .accessibilityLabel("Water amount in \(unit.rawValue)")
+                        .accessibilityIdentifier("water.amount")
+                    Picker("Unit", selection: $unit) {
+                        ForEach(WaterUnit.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                    }
+                    if let volume, unit != .milliliters {
+                        Text("About \(volume.formatted(.number.precision(.fractionLength(0...1)))) mL")
+                    }
+                }
+                Button("Add water to meal") {
+                    guard let volume else { return }
+                    let item = FoodItem(name: "Water", quantity: "\(amount) \(unit.rawValue)",
+                                        estimatedWeightInGrams: volume,
+                                        nutrition: NutritionInfo(calories: 0, protein: 0, carbs: 0, fat: 0))
+                    MealBuilderService.shared.addFoodItem(item)
+                    dismiss()
+                }.disabled(volume == nil)
+            }
+            .navigationTitle("Water")
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+        }
+    }
 }

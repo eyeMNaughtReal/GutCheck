@@ -15,6 +15,9 @@ struct DailyMedLabel: Decodable, Identifiable, Equatable {
     }
 
     var sourceURL: URL? {
+#if DEBUG && targetEnvironment(simulator) && GUTCHECK_DEMO
+        if splVersion == "Example" { return nil }
+#endif
         var components = URLComponents()
         components.scheme = "https"
         components.host = "dailymed.nlm.nih.gov"

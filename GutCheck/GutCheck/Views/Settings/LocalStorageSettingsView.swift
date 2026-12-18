@@ -32,27 +32,27 @@ struct LocalStorageSettingsView: View {
             Section("Storage Status") {
                 HStack {
                     Image(systemName: "internaldrive")
-                        .foregroundStyle(.blue)
+                        .foregroundStyle(ColorTheme.primary)
                     Text("SwiftData Store")
                     Spacer()
                     Text("Active")
-                        .foregroundStyle(.green)
+                        .foregroundStyle(ColorTheme.primary)
                         .typography(Typography.caption)
                 }
 
                 HStack {
                     Image(systemName: "lock.shield")
-                        .foregroundStyle(.green)
+                        .foregroundStyle(ColorTheme.primary)
                     Text("Data Protection")
                     Spacer()
                     Text("Configured")
-                        .foregroundStyle(.green)
+                        .foregroundStyle(ColorTheme.primary)
                         .typography(Typography.caption)
                 }
 
                 HStack {
                     Image(systemName: "iphone")
-                        .foregroundStyle(.blue)
+                        .foregroundStyle(ColorTheme.primary)
                     Text("Location")
                     Spacer()
                     Text("This device only")
@@ -77,7 +77,7 @@ struct LocalStorageSettingsView: View {
             Section("Storage Information") {
                 HStack {
                     Image(systemName: "info.circle")
-                        .foregroundStyle(.blue)
+                        .foregroundStyle(ColorTheme.primary)
                     Text("Database Size")
                     Spacer()
                     Text(storeSize)
@@ -98,6 +98,8 @@ struct LocalStorageSettingsView: View {
                 .disabled(isErasing)
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(ColorTheme.background)
         .navigationTitle("Local Storage")
         .navigationBarTitleDisplayMode(.inline)
         .task {

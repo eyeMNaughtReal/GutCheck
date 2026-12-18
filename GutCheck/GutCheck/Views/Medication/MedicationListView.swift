@@ -21,7 +21,7 @@ struct MedicationListView: View {
             if viewModel.isLoading {
                 loadingView
             } else if viewModel.allMedications.isEmpty {
-                emptyStateView
+                ScrollView { emptyStateView }
             } else {
                 medicationList
             }
@@ -29,7 +29,7 @@ struct MedicationListView: View {
         .scrollContentBackground(.hidden)
         .background(ColorTheme.background)
         .navigationTitle("My Medications")
-        .navigationBarTitleDisplayMode(.large)
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
@@ -85,9 +85,16 @@ struct MedicationListView: View {
             if !viewModel.activeMedications.isEmpty {
                 Section(header: Text("Current")) {
                     ForEach(viewModel.activeMedications) { med in
-                        MedicationRowView(medication: med)
+                        Button { beginEditing(med) } label: {
+                            HStack {
+                                MedicationRowView(medication: med)
+                                Spacer()
+                                Image(systemName: "chevron.right").accessibilityHidden(true)
+                            }
                             .contentShape(Rectangle())
-                            .onTapGesture { beginEditing(med) }
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Opens medication details")
                             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                                 deleteButton(for: med)
                                 editButton(for: med)
@@ -100,9 +107,16 @@ struct MedicationListView: View {
             if !viewModel.inactiveMedications.isEmpty {
                 Section(header: Text("Past Medications")) {
                     ForEach(viewModel.inactiveMedications) { med in
-                        MedicationRowView(medication: med)
+                        Button { beginEditing(med) } label: {
+                            HStack {
+                                MedicationRowView(medication: med)
+                                Spacer()
+                                Image(systemName: "chevron.right").accessibilityHidden(true)
+                            }
                             .contentShape(Rectangle())
-                            .onTapGesture { beginEditing(med) }
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Opens medication details")
                             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                                 deleteButton(for: med)
                                 editButton(for: med)
@@ -115,21 +129,8 @@ struct MedicationListView: View {
     }
 
     private var emptyStateView: some View {
-        VStack(spacing: 20) {
-            Image(systemName: "pills.circle")
-                .font(.system(size: 64))
-                .foregroundStyle(.secondary)
-
-            Text("No Medications Yet")
-                .typography(Typography.title2)
-                .fontWeight(.semibold)
-
-            Text("Add your current medications to track dosages and timing, and help GutCheck surface insights about how they affect your gut health.")
-                .typography(Typography.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 32)
-
+        VStack(spacing: 18) {
+            JournalWelcome(title: "Your medications", detail: "Add a medication once, then choose it from your list each time you log a dose.", tint: .lilac)
             Button {
                 viewModel.showingAddMedication = true
             } label: {
@@ -137,7 +138,7 @@ struct MedicationListView: View {
                     .typography(Typography.headline)
                     .padding(.horizontal, 8)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(GutCheckPrimaryButtonStyle())
             .accessibilityLabel("Add your first medication")
         }
         .padding()
@@ -178,20 +179,24 @@ struct MedicationListView: View {
 // MARK: - Medication Row
 
 private struct MedicationRowView: View {
+    @Environment(\.dynamicTypeSize) private var textSize
+    private var layout: AnyLayout {
+        textSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 4))
+    }
     let medication: MedicationRecord
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             // Name + active badge
-            HStack(alignment: .firstTextBaseline) {
+            layout {
                 Text(medication.name)
                     .typography(Typography.headline)
-                Spacer()
+                if !textSize.isAccessibilitySize { Spacer() }
                 if medication.isActive {
                     Text("Active")
                         .typography(Typography.caption)
                         .fontWeight(.semibold)
-                        .foregroundStyle(.green)
+                        .foregroundStyle(ColorTheme.primaryText)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
                         .background(Color.green.opacity(0.12), in: Capsule())
@@ -199,27 +204,26 @@ private struct MedicationRowView: View {
             }
 
             // Dosage + frequency
-            HStack(spacing: 4) {
+            layout {
                 if medication.dosage.amount > 0 {
                     Text(formattedDosage)
                         .typography(Typography.subheadline)
-                        .foregroundStyle(.secondary)
-                    Text("·")
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(ColorTheme.secondaryText)
+                    if !textSize.isAccessibilitySize { Text("·") }
                 }
                 Text(medication.dosage.frequency.displayName)
                     .typography(Typography.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(ColorTheme.secondaryText)
             }
 
             // Source + start date
             HStack(spacing: 4) {
                 Image(systemName: sourceIcon)
                     .typography(Typography.caption)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(ColorTheme.secondaryText)
                 Text(dateLabel)
                     .typography(Typography.caption)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(ColorTheme.secondaryText)
             }
         }
         .padding(.vertical, 4)

@@ -11,9 +11,9 @@ struct DigestiveConditionProfileView: View {
 
     var body: some View {
         Form {
-            Section {
-                Text("Optional context for your journal. GutCheck does not diagnose conditions, infer a diagnosis from symptoms, or change restrictions or medication instructions automatically.")
-            }
+            JournalWelcome(title: "A little more context", detail: "Share only what you want to track. Your choices won’t change food restrictions or medication instructions.", tint: .sky)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
             Section("Conditions you report") {
                 if !loaded {
                     Button("Retry loading profile") { load() }
@@ -76,6 +76,8 @@ struct DigestiveConditionProfileView: View {
                     .font(.footnote)
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(ColorTheme.background)
         .navigationTitle("Digestive conditions")
         .task { load() }
     }

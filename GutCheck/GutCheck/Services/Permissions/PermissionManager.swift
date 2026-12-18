@@ -293,9 +293,7 @@ import UIKit
             return
         }
         
-        if UIApplication.shared.canOpenURL(settingsUrl) {
-            UIApplication.shared.open(settingsUrl)
-        }
+        UIApplication.shared.open(settingsUrl)
     }
     
     // MARK: - Permission Checking
